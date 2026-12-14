@@ -8,6 +8,7 @@ export interface IUser extends Document {
   department: string;
   batchYear: string;
   role: "student" | "faculty" | "admin";
+  isBanned: boolean;
   bio?: string;
   createdAt: Date;
   updatedAt: Date;
@@ -32,6 +33,7 @@ const UserSchema = new Schema<IUser>(
       enum: ["student", "faculty", "admin"],
       default: "student",
     },
+    isBanned: { type: Boolean, default: false },
     bio: { type: String, default: "", maxlength: 300 },
   },
   { timestamps: true }

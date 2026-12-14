@@ -1,56 +1,14 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { connectDB } from "@/lib/db";
-import { PREVIEW_COMMUNITIES, PREVIEW_POSTS } from "@/lib/preview-data";
-import { ensureSeededCommunities } from "@/lib/seed";
 import { Community } from "@/models/Community";
 import { Membership } from "@/models/Membership";
 import { Post } from "@/models/Post";
 import { Vote } from "@/models/Vote";
 
 export async function GET(req: Request) {
-  if (!process.env.MONGODB_URI) {
-    const { searchParams } = new URL(req.url);
-    const communitySlug = searchParams.get("community")?.trim() || "all";
-    const sort = searchParams.get("sort")?.trim() || "hot";
-    const flair = searchParams.get("flair")?.trim() || "";
-    const q = searchParams.get("q")?.trim().toLowerCase() || "";
-
-    const joinedSlugs = new Set(
-      PREVIEW_COMMUNITIES.filter((c) => c.joined).map((c) => c.slug)
-    );
-
-    let filtered = [...PREVIEW_POSTS];
-    if (communitySlug === "home") {
-      filtered = filtered.filter((p) => joinedSlugs.has(p.community.slug));
-    } else if (communitySlug !== "all") {
-      filtered = filtered.filter((p) => p.community.slug === communitySlug);
-    }
-    if (flair) {
-      filtered = filtered.filter((p) => p.flair === flair);
-    }
-    if (q) {
-      filtered = filtered.filter(
-        (p) =>
-          p.title.toLowerCase().includes(q) ||
-          p.content.toLowerCase().includes(q)
-      );
-    }
-    if (sort === "new") {
-      filtered.sort(
-        (a, b) =>
-          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-      );
-    } else {
-      filtered.sort((a, b) => b.score - a.score);
-    }
-
-    return NextResponse.json({ posts: filtered, previewMode: true });
-  }
-
   try {
     await connectDB();
-    await ensureSeededCommunities();
 
     const { searchParams } = new URL(req.url);
     const communitySlug = searchParams.get("community")?.trim() || "all";

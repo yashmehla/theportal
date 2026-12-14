@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
+import { isAdminSession } from "@/lib/admin";
 import { connectDB } from "@/lib/db";
-import { PREVIEW_COMMENTS, PREVIEW_POSTS } from "@/lib/preview-data";
 import { Comment } from "@/models/Comment";
 import { Post } from "@/models/Post";
 import { Vote } from "@/models/Vote";
@@ -11,34 +11,6 @@ export async function GET(
   context: { params: Promise<{ id: string }> }
 ) {
   const { id } = await context.params;
-  if (!process.env.MONGODB_URI) {
-    const post = PREVIEW_POSTS.find((p) => p._id === id) ?? null;
-    if (!post) {
-      return NextResponse.json({ error: "Post not found." }, { status: 404 });
-    }
-    const others = PREVIEW_POSTS.filter((p) => p._id !== id);
-    const relatedPosts = others
-      .filter(
-        (p) =>
-          p.community.slug === post.community.slug || p.flair === post.flair
-      )
-      .slice(0, 4);
-    const latestPosts = [...others]
-      .sort(
-        (a, b) =>
-          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-      )
-      .slice(0, 4);
-
-    return NextResponse.json({
-      post,
-      comments: PREVIEW_COMMENTS[id] ?? [],
-      relatedPosts: relatedPosts.length > 0 ? relatedPosts : others.slice(0, 3),
-      latestPosts,
-      previewMode: true,
-    });
-  }
-
   try {
     await connectDB();
 
@@ -100,6 +72,7 @@ export async function GET(
         mediaUrl: post.mediaUrl ?? null,
         score: post.score,
         commentsCount: post.commentsCount,
+        isPinned: Boolean(post.isPinned),
         createdAt: post.createdAt,
         userVote: postVote,
         author: post.authorId,
@@ -138,6 +111,87 @@ export async function GET(
     console.error("GET /api/posts/[id] error:", err);
     return NextResponse.json(
       { error: "Failed to load thread." },
+      { status: 500 }
+    );
+  }
+}
+
+export async function PATCH(
+  req: Request,
+  context: { params: Promise<{ id: string }> }
+) {
+  const session = await auth();
+  if (!isAdminSession(session)) {
+    return NextResponse.json({ error: "Admin access required." }, { status: 403 });
+  }
+
+  try {
+    const { id } = await context.params;
+    const body = await req.json();
+    await connectDB();
+
+    const updated = await Post.findByIdAndUpdate(
+      id,
+      { $set: { isPinned: Boolean(body.isPinned) } },
+      { new: true }
+    ).lean();
+
+    if (!updated) {
+      return NextResponse.json({ error: "Post not found." }, { status: 404 });
+    }
+
+    return NextResponse.json({ isPinned: Boolean(updated.isPinned) });
+  } catch (err) {
+    console.error("PATCH /api/posts/[id] error:", err);
+    return NextResponse.json(
+      { error: "Failed to update post." },
+      { status: 500 }
+    );
+  }
+}
+
+export async function DELETE(
+  _req: Request,
+  context: { params: Promise<{ id: string }> }
+) {
+  const session = await auth();
+  if (!session?.user?.id) {
+    return NextResponse.json({ error: "Sign in required." }, { status: 401 });
+  }
+
+  try {
+    const { id } = await context.params;
+    await connectDB();
+
+    const post = await Post.findById(id);
+    if (!post) {
+      return NextResponse.json({ error: "Post not found." }, { status: 404 });
+    }
+
+    const isOwner = post.authorId.toString() === session.user.id;
+    if (!isOwner && !isAdminSession(session)) {
+      return NextResponse.json({ error: "Forbidden." }, { status: 403 });
+    }
+
+    const commentIds = await Comment.find({ postId: post._id })
+      .select("_id")
+      .lean();
+
+    await Promise.all([
+      Comment.deleteMany({ postId: post._id }),
+      Vote.deleteMany({ targetId: post._id, targetType: "post" }),
+      Vote.deleteMany({
+        targetId: { $in: commentIds.map((c) => c._id) },
+        targetType: "comment",
+      }),
+      Post.deleteOne({ _id: post._id }),
+    ]);
+
+    return NextResponse.json({ deleted: true });
+  } catch (err) {
+    console.error("DELETE /api/posts/[id] error:", err);
+    return NextResponse.json(
+      { error: "Failed to delete post." },
       { status: 500 }
     );
   }

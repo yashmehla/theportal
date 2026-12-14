@@ -1,16 +1,11 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { connectDB } from "@/lib/db";
-import { PREVIEW_CHAT } from "@/lib/preview-data";
 import { getPusherServer } from "@/lib/pusher";
 import { ChatMessage } from "@/models/ChatMessage";
 import { Community } from "@/models/Community";
 
 export async function GET(req: Request) {
-  if (!process.env.MONGODB_URI) {
-    return NextResponse.json({ messages: PREVIEW_CHAT, previewMode: true });
-  }
-
   try {
     const { searchParams } = new URL(req.url);
     const slug = searchParams.get("community")?.trim() || "general";

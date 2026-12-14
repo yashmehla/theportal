@@ -22,6 +22,8 @@ import {
   Users,
   ExternalLink,
   Layers,
+  Shield,
+  Pin,
 } from "lucide-react";
 import type {
   CommunityDTO,
@@ -71,7 +73,6 @@ export function PortalShell({
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [posts, setPosts] = useState<PostDTO[]>([]);
   const [loadingPosts, setLoadingPosts] = useState(true);
-  const [previewMode, setPreviewMode] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const [authOpen, setAuthOpen] = useState(false);
@@ -94,7 +95,6 @@ export function PortalShell({
       .then((r) => r.json())
       .then((d) => {
         setCommunities(d.communities ?? []);
-        if (d.previewMode) setPreviewMode(true);
       })
       .catch(() => {});
   }, []);
@@ -112,7 +112,6 @@ export function PortalShell({
       .then((r) => r.json())
       .then((d) => {
         setPosts(d.posts ?? []);
-        if (d.previewMode) setPreviewMode(true);
       })
       .finally(() => setLoadingPosts(false));
   }, [activeSlug, sort, flairFilter, searchQuery]);
@@ -248,7 +247,21 @@ export function PortalShell({
           </button>
         </div>
 
-        {SECTION_LABELS.map(({ type, label }) => {
+        {communities.length === 0 ? (
+          <div className="rounded-md border border-dashed border-zinc-200 p-3 text-center">
+            <p className="text-xs text-zinc-500">No spaces created yet.</p>
+            <button
+              onClick={() =>
+                user ? setCreateCommunityOpen(true) : setAuthOpen(true)
+              }
+              className="mt-2 inline-flex items-center gap-1 rounded-md bg-[#5c8a73] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#4d7661]"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              New Space
+            </button>
+          </div>
+        ) : (
+          SECTION_LABELS.map(({ type, label }) => {
           const items = groupedCommunities.get(type) ?? [];
           if (items.length === 0) return null;
           return (
@@ -296,7 +309,8 @@ export function PortalShell({
               </div>
             </div>
           );
-        })}
+        })
+        )}
       </div>
     </div>
   );
@@ -343,6 +357,16 @@ export function PortalShell({
 
         {/* Right Actions */}
         <div className="flex items-center gap-2">
+          {user?.role === "admin" && (
+            <Link
+              href="/admin"
+              className="inline-flex items-center gap-1 rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-zinc-800 hover:bg-zinc-50"
+            >
+              <Shield className="h-3.5 w-3.5 text-[#5c8a73]" />
+              <span className="hidden sm:inline">Admin</span>
+            </Link>
+          )}
+
           <button
             onClick={() => (user ? setNewPostOpen(true) : setAuthOpen(true))}
             className="inline-flex items-center gap-1.5 rounded-md bg-[#5c8a73] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#4d7661]"
@@ -571,15 +595,24 @@ export function PortalShell({
                       No posts here yet
                     </h3>
                     <p className="mt-1 text-sm text-zinc-500">
-                      Be the first to start a discussion in this community.
+                      {communities.length === 0
+                        ? "Create your first campus space to start posting."
+                        : "Be the first to start a discussion in this community."}
                     </p>
                     <button
-                      onClick={() =>
-                        user ? setNewPostOpen(true) : setAuthOpen(true)
-                      }
+                      onClick={() => {
+                        if (!user) return setAuthOpen(true);
+                        if (communities.length === 0) {
+                          setCreateCommunityOpen(true);
+                        } else {
+                          setNewPostOpen(true);
+                        }
+                      }}
                       className="mt-4 rounded-md bg-[#5c8a73] px-4 py-2 text-xs font-semibold text-white hover:bg-[#4d7661]"
                     >
-                      Create Post
+                      {communities.length === 0
+                        ? "Create First Space"
+                        : "Create Post"}
                     </button>
                   </div>
                 ) : (
@@ -649,6 +682,12 @@ export function PortalShell({
                             </span>
                             <span>·</span>
                             <span>{formatRelativeTime(post.createdAt)}</span>
+                            {post.isPinned && (
+                              <span className="inline-flex items-center gap-1 rounded bg-[#5c8a73] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-white">
+                                <Pin className="h-2.5 w-2.5" />
+                                PINNED
+                              </span>
+                            )}
                             <span
                               className={`ml-auto rounded border px-2 py-0.5 text-[11px] font-medium ${getTagStyle(
                                 post.flair
@@ -813,26 +852,6 @@ export function PortalShell({
                 </div>
               </div>
             )}
-
-            {previewMode && (
-              <div className="rounded-lg border border-[#d1b0b3] bg-[#d1b0b3]/15 p-4">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[#6b4347]">
-                  Preview Mode
-                </span>
-                <p className="mt-1 text-xs leading-relaxed text-zinc-600">
-                  Showing sample posts. Add{" "}
-                  <code className="rounded bg-zinc-100 px-1 py-0.5 font-mono text-[11px]">
-                    MONGODB_URI
-                  </code>{" "}
-                  and{" "}
-                  <code className="rounded bg-zinc-100 px-1 py-0.5 font-mono text-[11px]">
-                    AUTH_SECRET
-                  </code>{" "}
-                  in <code className="font-mono text-[11px]">.env.local</code>{" "}
-                  for live persistence.
-                </p>
-              </div>
-            )}
           </div>
         </aside>
       </div>
@@ -914,9 +933,13 @@ export function PortalShell({
                   className="w-full rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-sm"
                 >
                   <option value="club">Club</option>
-                  <option value="department">Department</option>
-                  <option value="year">Batch / Year</option>
-                  <option value="college">Campus-Wide</option>
+                  {user?.role === "admin" && (
+                    <>
+                      <option value="department">Department</option>
+                      <option value="year">Batch / Year</option>
+                      <option value="college">Campus-Wide</option>
+                    </>
+                  )}
                 </select>
               </div>
               <div>

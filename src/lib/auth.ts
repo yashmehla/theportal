@@ -3,6 +3,7 @@ import Google from "next-auth/providers/google";
 import Credentials from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
 import { connectDB } from "@/lib/db";
+import { isAdminEmail } from "@/lib/admin";
 import { inferBatchYearFromEmail } from "@/lib/batch-year";
 import { isEmailAllowed } from "@/lib/domain";
 import { User } from "@/models/User";
@@ -34,10 +35,15 @@ providers.push(
 
       await connectDB();
       const user = await User.findOne({ email }).select("+passwordHash");
-      if (!user || !user.passwordHash) return null;
+      if (!user || !user.passwordHash || user.isBanned) return null;
 
       const valid = await bcrypt.compare(password, user.passwordHash);
       if (!valid) return null;
+
+      if (isAdminEmail(email) && user.role !== "admin") {
+        user.role = "admin";
+        await user.save();
+      }
 
       return {
         id: user._id.toString(),
@@ -46,7 +52,7 @@ providers.push(
         image: user.image,
         department: user.department,
         batchYear: user.batchYear,
-        role: user.role,
+        role: isAdminEmail(email) ? "admin" : user.role,
       };
     },
   })
@@ -73,6 +79,10 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       if (account?.provider === "google") {
         await connectDB();
         let dbUser = await User.findOne({ email });
+        if (dbUser?.isBanned) {
+          return false;
+        }
+        const shouldBeAdmin = isAdminEmail(email);
         if (!dbUser) {
           dbUser = await User.create({
             name: user.name || email.split("@")[0],
@@ -80,8 +90,11 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             image: user.image || undefined,
             department: "General",
             batchYear: inferBatchYearFromEmail(email),
-            role: "student",
+            role: shouldBeAdmin ? "admin" : "student",
           });
+        } else if (shouldBeAdmin && dbUser.role !== "admin") {
+          dbUser.role = "admin";
+          await dbUser.save();
         }
         user.id = dbUser._id.toString();
         (user as unknown as Record<string, unknown>).department =

@@ -1,22 +1,13 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
+import { isAdminSession } from "@/lib/admin";
 import { connectDB } from "@/lib/db";
-import { PREVIEW_COMMUNITIES } from "@/lib/preview-data";
-import { ensureSeededCommunities } from "@/lib/seed";
 import { Community } from "@/models/Community";
 import { Membership } from "@/models/Membership";
 
 export async function GET() {
-  if (!process.env.MONGODB_URI) {
-    return NextResponse.json({
-      communities: PREVIEW_COMMUNITIES,
-      previewMode: true,
-    });
-  }
-
   try {
     await connectDB();
-    await ensureSeededCommunities();
 
     const session = await auth();
     const communities = await Community.find()
@@ -74,7 +65,20 @@ export async function POST(req: Request) {
     const type = ["college", "department", "year", "club"].includes(body.type)
       ? body.type
       : "club";
-    const icon = String(body.icon ?? "✨").trim() || "✨";
+    const icon = String(body.icon ?? "SPC").trim() || "SPC";
+    const flairs = Array.isArray(body.flairs)
+      ? body.flairs.map((f: unknown) => String(f).trim()).filter(Boolean)
+      : undefined;
+
+    if (type !== "club" && !isAdminSession(session)) {
+      return NextResponse.json(
+        {
+          error:
+            "Only admins can create Campus, Department, or Batch spaces. You can still create Club spaces.",
+        },
+        { status: 403 }
+      );
+    }
 
     if (!name || !rawSlug || !description) {
       return NextResponse.json(
@@ -98,6 +102,7 @@ export async function POST(req: Request) {
       description,
       type,
       icon,
+      ...(flairs && flairs.length > 0 ? { flairs } : {}),
       memberCount: 1,
       createdBy: session.user.id,
     });

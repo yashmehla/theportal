@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { connectDB } from "@/lib/db";
+import { isAdminEmail } from "@/lib/admin";
 import { inferBatchYearFromEmail } from "@/lib/batch-year";
 import { getAllowedEmailDomain, isEmailAllowed } from "@/lib/domain";
 import { User } from "@/models/User";
@@ -48,7 +49,7 @@ export async function POST(req: Request) {
       passwordHash,
       department,
       batchYear,
-      role: "student",
+      role: isAdminEmail(email) ? "admin" : "student",
     });
 
     return NextResponse.json(

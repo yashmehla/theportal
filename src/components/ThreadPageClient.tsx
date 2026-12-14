@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { signOut } from "next-auth/react";
 import {
   ArrowLeft,
@@ -13,6 +14,9 @@ import {
   LogOut,
   Share2,
   Check,
+  Pin,
+  Trash2,
+  Shield,
 } from "lucide-react";
 import type { CommentDTO, PostDTO, SessionUser } from "@/types/portal";
 import { getTagStyle } from "@/lib/tag-colors";
@@ -42,19 +46,26 @@ function CommentNode({
   comment,
   childrenMap,
   depth,
+  user,
   onReply,
   onVote,
+  onDelete,
 }: {
   comment: CommentDTO;
   childrenMap: Map<string, CommentDTO[]>;
   depth: number;
+  user: SessionUser | null;
   onReply: (parentId: string, content: string) => Promise<void>;
   onVote: (commentId: string, val: 1 | -1) => Promise<void>;
+  onDelete: (commentId: string) => Promise<void>;
 }) {
   const [replyOpen, setReplyOpen] = useState(false);
   const [replyText, setReplyText] = useState("");
   const [sending, setSending] = useState(false);
   const replies = childrenMap.get(comment._id) ?? [];
+  const canDelete =
+    user?.role === "admin" ||
+    (user?.id && comment.author?._id === user.id);
 
   async function submitReply(e: React.FormEvent) {
     e.preventDefault();
@@ -126,6 +137,16 @@ function CommentNode({
             <CornerDownRight className="h-3.5 w-3.5" />
             Reply
           </button>
+
+          {canDelete && (
+            <button
+              onClick={() => onDelete(comment._id)}
+              className="flex items-center gap-1 rounded px-2 py-1 font-medium text-zinc-400 hover:bg-red-50 hover:text-red-600"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              Delete
+            </button>
+          )}
         </div>
 
         {replyOpen && (
@@ -154,8 +175,10 @@ function CommentNode({
           comment={child}
           childrenMap={childrenMap}
           depth={depth + 1}
+          user={user}
           onReply={onReply}
           onVote={onVote}
+          onDelete={onDelete}
         />
       ))}
     </div>
@@ -168,6 +191,7 @@ export function ThreadPageClient({
   googleEnabled,
   allowedDomain,
 }: ThreadPageClientProps) {
+  const router = useRouter();
   const [post, setPost] = useState<PostDTO | null>(null);
   const [comments, setComments] = useState<CommentDTO[]>([]);
   const [relatedPosts, setRelatedPosts] = useState<SidebarPostSummary[]>([]);
@@ -276,6 +300,42 @@ export function ThreadPageClient({
     }
   }
 
+  async function handleTogglePin() {
+    if (!post || user?.role !== "admin") return;
+    const res = await fetch(`/api/posts/${post._id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ isPinned: !post.isPinned }),
+    });
+    if (res.ok) {
+      const data = await res.json();
+      setPost({ ...post, isPinned: data.isPinned });
+    }
+  }
+
+  async function handleDeletePost() {
+    if (!post) return;
+    const res = await fetch(`/api/posts/${post._id}`, { method: "DELETE" });
+    if (res.ok) {
+      router.push("/");
+    }
+  }
+
+  async function handleDeleteComment(commentId: string) {
+    const res = await fetch(`/api/comments/${commentId}`, { method: "DELETE" });
+    if (res.ok) {
+      const data = await res.json();
+      const deleted = new Set<string>(data.deletedIds ?? [commentId]);
+      setComments((prev) => prev.filter((c) => !deleted.has(c._id)));
+      if (post) {
+        setPost({
+          ...post,
+          commentsCount: Math.max(0, post.commentsCount - deleted.size),
+        });
+      }
+    }
+  }
+
   function handleShare() {
     if (typeof window !== "undefined") {
       navigator.clipboard?.writeText(window.location.href);
@@ -300,6 +360,15 @@ export function ThreadPageClient({
         </Link>
 
         <div className="flex items-center gap-2">
+          {user?.role === "admin" && (
+            <Link
+              href="/admin"
+              className="inline-flex items-center gap-1 rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-zinc-800 hover:bg-zinc-50"
+            >
+              <Shield className="h-3.5 w-3.5 text-[#5c8a73]" />
+              Admin
+            </Link>
+          )}
           <Link
             href="/"
             className="rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-xs font-semibold text-zinc-700 hover:bg-zinc-50"
@@ -475,12 +544,38 @@ export function ThreadPageClient({
                     </a>
                   )}
 
-                  <div className="mt-5 flex items-center gap-4 border-t border-zinc-100 pt-3 text-xs font-medium text-zinc-500">
+                  <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-zinc-100 pt-3 text-xs font-medium text-zinc-500">
                     <span className="inline-flex items-center gap-1.5">
                       <MessageSquare className="h-4 w-4" />
                       {post.commentsCount}{" "}
                       {post.commentsCount === 1 ? "comment" : "comments"}
                     </span>
+
+                    <div className="flex items-center gap-2">
+                      {user?.role === "admin" && (
+                        <button
+                          onClick={handleTogglePin}
+                          className={`inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-semibold transition ${
+                            post.isPinned
+                              ? "bg-[#5c8a73] text-white"
+                              : "border border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50"
+                          }`}
+                        >
+                          <Pin className="h-3.5 w-3.5" />
+                          {post.isPinned ? "Pinned" : "Pin"}
+                        </button>
+                      )}
+                      {(user?.role === "admin" ||
+                        (user?.id && post.author?._id === user.id)) && (
+                        <button
+                          onClick={handleDeletePost}
+                          className="inline-flex items-center gap-1 rounded border border-zinc-200 bg-white px-2 py-1 text-xs font-semibold text-zinc-600 hover:border-red-300 hover:bg-red-50 hover:text-red-600"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                          Delete
+                        </button>
+                      )}
+                    </div>
                   </div>
                 </div>
               </article>
@@ -567,10 +662,12 @@ export function ThreadPageClient({
                       comment={c}
                       childrenMap={childrenMap}
                       depth={0}
+                      user={user}
                       onReply={async (parentId, content) =>
                         submitComment(parentId, content)
                       }
                       onVote={handleCommentVote}
+                      onDelete={handleDeleteComment}
                     />
                   ))
                 )}
