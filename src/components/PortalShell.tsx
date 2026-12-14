@@ -595,6 +595,83 @@ export function PortalShell({
         })
         )}
       </div>
+
+      {/* Bottom Account & Settings Bar (Discord-style) */}
+      <div className="shrink-0 border-t border-zinc-200 bg-zinc-50/90 p-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))]">
+        {user ? (
+          <div className="flex items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setProfileOpen(true);
+                setMobileMenuOpen(false);
+              }}
+              className="flex min-w-0 flex-1 items-center gap-2 rounded-md p-1 text-left transition hover:bg-zinc-200/60"
+              title="Account Settings"
+            >
+              <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[#5c8a73]/15 font-mono text-xs font-semibold text-[#3d5e4d]">
+                {(user.name?.[0] || "J").toUpperCase()}
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-1 truncate text-xs font-semibold text-zinc-900">
+                  <span className="truncate">{user.name}</span>
+                  <VerifiedBadge verified={user.emailVerified} />
+                </div>
+                <div className="font-mono text-[10px] text-zinc-500">
+                  {user.department || "GEN"} &apos;
+                  {user.batchYear?.slice(-2) || "27"}
+                </div>
+              </div>
+            </button>
+
+            <div className="flex shrink-0 items-center gap-0.5">
+              {isModOrAdmin && (
+                <Link
+                  href="/admin"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="rounded p-1.5 text-zinc-500 hover:bg-zinc-200/70 hover:text-[#5c8a73]"
+                  title={user.role === "admin" ? "Admin Panel" : "Mod Panel"}
+                  aria-label="Admin Panel"
+                >
+                  <Shield className="h-4 w-4" />
+                </Link>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  setProfileOpen(true);
+                  setMobileMenuOpen(false);
+                }}
+                className="rounded p-1.5 text-zinc-500 hover:bg-zinc-200/70 hover:text-zinc-900"
+                title="Account Settings"
+                aria-label="Account Settings"
+              >
+                <Settings className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => signOut()}
+                className="rounded p-1.5 text-zinc-500 hover:bg-red-50 hover:text-red-600"
+                title="Log out"
+                aria-label="Log out"
+              >
+                <LogOut className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => {
+              setAuthOpen(true);
+              setMobileMenuOpen(false);
+            }}
+            className="w-full rounded-md border border-zinc-300 bg-white py-1.5 text-xs font-semibold text-zinc-800 transition hover:bg-zinc-100"
+          >
+            Log In
+          </button>
+        )}
+      </div>
     </div>
   );
 
@@ -689,7 +766,7 @@ export function PortalShell({
         </div>
 
         {/* Right Actions */}
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           {user && (
             <button
               type="button"
@@ -710,17 +787,6 @@ export function PortalShell({
               )}
             </button>
           )}
-          {isModOrAdmin && (
-            <Link
-              href="/admin"
-              className="inline-flex items-center gap-1 rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-zinc-800 hover:bg-zinc-50"
-            >
-              <Shield className="h-3.5 w-3.5 text-[#5c8a73]" />
-              <span className="hidden sm:inline">
-                {user?.role === "admin" ? "Admin" : "Mod"}
-              </span>
-            </Link>
-          )}
 
           <button
             disabled={isUnverified}
@@ -730,44 +796,14 @@ export function PortalShell({
                 ? "Verify your email address to publish posts"
                 : "Create new post"
             }
-            className="inline-flex items-center gap-1.5 rounded-md bg-[#5c8a73] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#4d7661] disabled:cursor-not-allowed disabled:opacity-50"
+            aria-label="Create new post"
+            className="inline-flex items-center gap-1.5 rounded-md bg-[#5c8a73] px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-[#4d7661] disabled:cursor-not-allowed disabled:opacity-50 sm:px-3"
           >
-            <Plus className="h-3.5 w-3.5" />
-            <span>New Post</span>
+            <Plus className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+            <span className="hidden sm:inline">New Post</span>
           </button>
 
-          {user ? (
-            <div className="flex items-center gap-1 rounded-md border border-zinc-200 bg-white py-1 pl-2.5 pr-1">
-              <button
-                onClick={() => setProfileOpen(true)}
-                className="flex items-center gap-2 text-left"
-                title="Account Settings"
-              >
-                <span className="hidden text-xs font-medium text-zinc-800 sm:inline">
-                  {user.name}
-                </span>
-                <span className="font-mono text-[11px] font-medium text-zinc-500">
-                  {user.department || "GEN"} &apos;
-                  {user.batchYear?.slice(-2) || "27"}
-                </span>
-              </button>
-              <button
-                onClick={() => setProfileOpen(true)}
-                className="rounded p-1 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-800"
-                title="Account Settings"
-                aria-label="Account Settings"
-              >
-                <Settings className="h-3.5 w-3.5" />
-              </button>
-              <button
-                onClick={() => signOut()}
-                className="rounded p-1 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-800"
-                title="Log out"
-              >
-                <LogOut className="h-3.5 w-3.5" />
-              </button>
-            </div>
-          ) : (
+          {!user && (
             <button
               onClick={() => setAuthOpen(true)}
               className="rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-xs font-semibold text-zinc-800 transition hover:bg-zinc-50"
