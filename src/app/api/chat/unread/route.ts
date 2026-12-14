@@ -4,6 +4,7 @@ import { auth } from "@/lib/auth";
 import { connectDB } from "@/lib/db";
 import { ChatMessage } from "@/models/ChatMessage";
 import { Community } from "@/models/Community";
+import { Membership } from "@/models/Membership";
 
 export async function POST(req: Request) {
   const session = await auth();
@@ -14,45 +15,77 @@ export async function POST(req: Request) {
 
   try {
     const body = await req.json().catch(() => ({}));
-    const lastRead: Record<string, string> =
-      body && typeof body.lastRead === "object" && body.lastRead !== null
-        ? body.lastRead
-        : {};
-    const slugs: string[] = Array.isArray(body?.slugs)
-      ? body.slugs.filter((s: unknown) => typeof s === "string").slice(0, 50)
-      : [];
+    const markReadSlug =
+      typeof body?.markReadSlug === "string" ? body.markReadSlug.trim() : "";
 
-    if (slugs.length === 0) {
+    await connectDB();
+    const meObj = new mongoose.Types.ObjectId(me);
+    const now = new Date();
+
+    if (markReadSlug) {
+      const targetComm = await Community.findOne({ slug: markReadSlug })
+        .select("_id")
+        .lean();
+      if (targetComm) {
+        await Membership.updateOne(
+          { userId: meObj, communityId: targetComm._id },
+          { $set: { lastReadAt: now } }
+        );
+      }
+      if (!Array.isArray(body?.slugs)) {
+        return NextResponse.json({ ok: true });
+      }
+    }
+
+    const memberships = await Membership.find({ userId: meObj })
+      .select("communityId lastReadAt")
+      .lean();
+
+    if (memberships.length === 0) {
       return NextResponse.json({ counts: {} });
     }
 
-    await connectDB();
-    const communities = await Community.find({ slug: { $in: slugs } })
+    const commIds = memberships.map((m) => m.communityId);
+    const communities = await Community.find({ _id: { $in: commIds } })
       .select("_id slug")
       .lean();
 
-    const meObj = new mongoose.Types.ObjectId(me);
-    const defaultSince = new Date(Date.now() - 24 * 60 * 60 * 1000);
+    const slugByCommId = new Map(
+      communities.map((c) => [c._id.toString(), c.slug])
+    );
 
+    const missingLastReadIds: mongoose.Types.ObjectId[] = [];
     const counts: Record<string, number> = {};
+
     await Promise.all(
-      communities.map(async (c) => {
-        const raw = lastRead[c.slug];
-        const parsed = raw ? new Date(raw) : null;
-        const since =
-          parsed && !Number.isNaN(parsed.getTime()) ? parsed : defaultSince;
+      memberships.map(async (m) => {
+        const slug = slugByCommId.get(m.communityId.toString());
+        if (!slug) return;
+        if (markReadSlug && slug === markReadSlug) return;
+
+        if (!m.lastReadAt) {
+          missingLastReadIds.push(m.communityId);
+          return;
+        }
 
         const count = await ChatMessage.countDocuments({
-          communityId: c._id,
+          communityId: m.communityId,
           isDeleted: { $ne: true },
           authorId: { $ne: meObj },
-          createdAt: { $gt: since },
+          createdAt: { $gt: m.lastReadAt },
         });
         if (count > 0) {
-          counts[c.slug] = count;
+          counts[slug] = count;
         }
       })
     );
+
+    if (missingLastReadIds.length > 0) {
+      await Membership.updateMany(
+        { userId: meObj, communityId: { $in: missingLastReadIds } },
+        { $set: { lastReadAt: now } }
+      ).catch(() => {});
+    }
 
     return NextResponse.json({ counts });
   } catch (err) {

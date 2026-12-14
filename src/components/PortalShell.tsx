@@ -87,26 +87,15 @@ export function PortalShell({
   const urlInitializedRef = useRef(false);
   const swipeRef = useRef<{ x: number; y: number; time: number } | null>(null);
 
-  function getReadMap(): Record<string, string> {
-    if (!user || typeof window === "undefined") return {};
-    try {
-      const raw = localStorage.getItem(`portal_chat_read_${user.id}`);
-      return raw ? (JSON.parse(raw) as Record<string, string>) : {};
-    } catch {
-      return {};
-    }
-  }
-
-  function markChannelRead(slug: string) {
-    if (!user || !slug || slug === "all" || slug === "home" || slug === "__dm__") {
+  function markChannelRead(slug: string, syncServer = true) {
+    if (
+      !user ||
+      !slug ||
+      slug === "all" ||
+      slug === "home" ||
+      slug === "__dm__"
+    ) {
       return;
-    }
-    try {
-      const map = getReadMap();
-      map[slug] = new Date().toISOString();
-      localStorage.setItem(`portal_chat_read_${user.id}`, JSON.stringify(map));
-    } catch {
-      // Ignore storage errors
     }
     setChatUnread((prev) => {
       if (!prev[slug]) return prev;
@@ -114,6 +103,13 @@ export function PortalShell({
       delete next[slug];
       return next;
     });
+    if (syncServer) {
+      fetch("/api/chat/unread", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ markReadSlug: slug }),
+      }).catch(() => {});
+    }
   }
 
   const [authOpen, setAuthOpen] = useState(false);
@@ -252,18 +248,19 @@ export function PortalShell({
 
       if (joinedSlugs.length > 0) {
         try {
+          const isViewingChat = activeTab === "chat" && activeSlug !== "__dm__";
           const res = await fetch("/api/chat/unread", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
-              lastRead: getReadMap(),
               slugs: joinedSlugs,
+              markReadSlug: isViewingChat ? activeSlug : undefined,
             }),
           });
           if (res.ok && active) {
             const data = await res.json();
             const counts = (data.counts ?? {}) as Record<string, number>;
-            if (activeTab === "chat" && activeSlug) {
+            if (isViewingChat) {
               delete counts[activeSlug];
             }
             setChatUnread(counts);
@@ -944,6 +941,7 @@ export function PortalShell({
                 onJoin={() => handleToggleJoin(activeCommunity.slug)}
                 user={user}
                 onRequireAuth={() => setAuthOpen(true)}
+                onViewed={() => markChannelRead(activeCommunity.slug)}
                 onStartDM={(partnerId) => {
                   setDmPartnerId(partnerId);
                   setActiveSlug("__dm__");

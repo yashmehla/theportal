@@ -24,6 +24,13 @@ export async function GET(req: Request) {
     const session = await auth();
     const viewerId = session?.user?.id ?? "";
 
+    if (viewerId) {
+      await Membership.updateOne(
+        { userId: viewerId, communityId: community._id },
+        { $set: { lastReadAt: new Date() } }
+      ).catch(() => {});
+    }
+
     const messages = await ChatMessage.find({ communityId: community._id })
       .sort({ createdAt: -1 })
       .limit(60)
@@ -149,6 +156,11 @@ export async function POST(req: Request) {
       content: cleanContent.slice(0, 2000),
       replyTo,
     });
+
+    await Membership.updateOne(
+      { userId: session.user.id, communityId: community._id },
+      { $set: { lastReadAt: new Date() } }
+    ).catch(() => {});
 
     const populated = await ChatMessage.findById(msg._id)
       .populate(

@@ -32,6 +32,7 @@ interface LiveChatPanelProps {
   user: SessionUser | null;
   onRequireAuth: () => void;
   onStartDM?: (userId: string) => void;
+  onViewed?: () => void;
 }
 
 const APPLE_EMOJI_CDN =
@@ -180,6 +181,7 @@ export function LiveChatPanel({
   user,
   onRequireAuth,
   onStartDM,
+  onViewed,
 }: LiveChatPanelProps) {
   const [messages, setMessages] = useState<ChatMessageDTO[]>([]);
   const [loadingMessages, setLoadingMessages] = useState(true);
@@ -268,6 +270,7 @@ export function LiveChatPanel({
         const data = await res.json();
         if (active) {
           setMessages(data.messages ?? []);
+          onViewed?.();
         }
       } catch {
         // Ignore transient network errors
@@ -289,6 +292,7 @@ export function LiveChatPanel({
         setMessages((prev) =>
           prev.some((m) => m._id === incoming._id) ? prev : [...prev, incoming]
         );
+        onViewed?.();
       });
       channel.bind(
         "delete-message",
