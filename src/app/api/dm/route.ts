@@ -4,6 +4,7 @@ import { auth } from "@/lib/auth";
 import { connectDB } from "@/lib/db";
 import { DirectMessage } from "@/models/DirectMessage";
 import { User } from "@/models/User";
+import { isUserOnline } from "@/app/api/presence/route";
 
 export async function GET(req: Request) {
   const session = await auth();
@@ -68,7 +69,7 @@ export async function GET(req: Request) {
               ),
             },
           })
-            .select("name department batchYear role image emailVerified")
+            .select("name department batchYear role image emailVerified lastActiveAt")
             .lean()
         : [];
 
@@ -83,6 +84,7 @@ export async function GET(req: Request) {
           role: u.role,
           image: u.image,
           emailVerified: Boolean(u.emailVerified),
+          isOnline: isUserOnline(u.lastActiveAt),
         },
       ])
     );
@@ -117,7 +119,7 @@ export async function GET(req: Request) {
         _id: { $ne: meObj },
         $or: [{ name: regex }, { email: regex }, { department: regex }],
       })
-        .select("name department batchYear role emailVerified")
+        .select("name department batchYear role emailVerified lastActiveAt")
         .limit(12)
         .lean();
 
@@ -128,6 +130,7 @@ export async function GET(req: Request) {
         batchYear: u.batchYear,
         role: u.role,
         emailVerified: Boolean(u.emailVerified),
+        isOnline: isUserOnline(u.lastActiveAt),
       }));
     }
 

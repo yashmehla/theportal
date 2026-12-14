@@ -712,8 +712,16 @@ export function LiveChatPanel({
                     </div>
                   ) : (
                     <div className="flex items-start gap-2.5">
-                      <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-zinc-100 font-mono text-xs font-semibold text-zinc-700">
+                      <div className="relative flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-zinc-100 font-mono text-xs font-semibold text-zinc-700">
                         {(m.author?.name?.[0] || "J").toUpperCase()}
+                        <span
+                          className={`absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full ring-2 ring-white ${
+                            m.author?.isOnline
+                              ? "bg-emerald-500"
+                              : "bg-zinc-300"
+                          }`}
+                          title={m.author?.isOnline ? "Online" : "Offline"}
+                        />
                       </div>
                       <div className="min-w-0 flex-1">
                         <div className="flex min-h-7 flex-wrap items-center gap-1.5">

@@ -17,6 +17,7 @@ export interface IUser extends Document {
   resetTokenHash?: string;
   resetExpires?: Date;
   bio?: string;
+  lastActiveAt?: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -43,6 +44,7 @@ const UserSchema = new Schema<IUser>(
     isBanned: { type: Boolean, default: false },
     timeoutUntil: { type: Date, default: null },
     moderationStrikes: { type: Number, default: 0 },
+    lastActiveAt: { type: Date, default: null },
     emailVerified: { type: Boolean, default: false },
     verificationTokenHash: { type: String, select: false },
     verificationExpires: { type: Date, select: false },

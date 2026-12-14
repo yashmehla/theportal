@@ -8,6 +8,7 @@ export interface AuthorDTO {
   role?: "student" | "faculty" | "admin";
   image?: string;
   emailVerified?: boolean;
+  isOnline?: boolean;
 }
 
 export interface CommunityDTO {

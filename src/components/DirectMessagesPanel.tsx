@@ -553,8 +553,14 @@ export function DirectMessagesPanel({
                     }}
                     className="flex w-full items-center gap-2.5 rounded-md px-2 py-2 text-left transition hover:bg-zinc-200/70"
                   >
-                    <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[#5c8a73]/15 font-mono text-xs font-semibold text-[#3d5e4d]">
+                    <div className="relative flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[#5c8a73]/15 font-mono text-xs font-semibold text-[#3d5e4d]">
                       {(u.name?.[0] || "J").toUpperCase()}
+                      <span
+                        className={`absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full ring-2 ring-zinc-50 ${
+                          u.isOnline ? "bg-emerald-500" : "bg-zinc-300"
+                        }`}
+                        title={u.isOnline ? "Online" : "Offline"}
+                      />
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1 truncate text-xs font-semibold text-zinc-900">
@@ -610,8 +616,14 @@ export function DirectMessagesPanel({
                       : "hover:bg-zinc-200/60"
                   }`}
                 >
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-zinc-200 font-mono text-xs font-semibold text-zinc-700">
+                  <div className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-zinc-200 font-mono text-xs font-semibold text-zinc-700">
                     {(c.partner.name?.[0] || "J").toUpperCase()}
+                    <span
+                      className={`absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full ring-2 ring-zinc-50 ${
+                        c.partner.isOnline ? "bg-emerald-500" : "bg-zinc-300"
+                      }`}
+                      title={c.partner.isOnline ? "Online" : "Offline"}
+                    />
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-1">
@@ -690,8 +702,14 @@ export function DirectMessagesPanel({
                 >
                   <ArrowLeft className="h-4 w-4" />
                 </button>
-                <div className="flex h-7 w-7 items-center justify-center rounded-md bg-zinc-200 font-mono text-xs font-semibold text-zinc-700">
+                <div className="relative flex h-7 w-7 items-center justify-center rounded-md bg-zinc-200 font-mono text-xs font-semibold text-zinc-700">
                   {(partner?.name?.[0] || "J").toUpperCase()}
+                  <span
+                    className={`absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full ring-2 ring-zinc-50 ${
+                      partner?.isOnline ? "bg-emerald-500" : "bg-zinc-300"
+                    }`}
+                    title={partner?.isOnline ? "Online" : "Offline"}
+                  />
                 </div>
                 <div>
                   <div className="flex items-center gap-1 font-semibold text-zinc-900">
@@ -936,8 +954,16 @@ export function DirectMessagesPanel({
                           </div>
                         ) : (
                           <div className="flex items-start gap-2.5">
-                            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-zinc-100 font-mono text-xs font-semibold text-zinc-700">
+                            <div className="relative flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-zinc-100 font-mono text-xs font-semibold text-zinc-700">
                               {(m.author?.name?.[0] || "J").toUpperCase()}
+                              <span
+                                className={`absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full ring-2 ring-white ${
+                                  m.author?.isOnline
+                                    ? "bg-emerald-500"
+                                    : "bg-zinc-300"
+                                }`}
+                                title={m.author?.isOnline ? "Online" : "Offline"}
+                              />
                             </div>
                             <div className="min-w-0 flex-1">
                               <div className="flex min-h-7 flex-wrap items-center gap-1.5">

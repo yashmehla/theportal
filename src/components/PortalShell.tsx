@@ -208,6 +208,22 @@ export function PortalShell({
   }, [activeSlug, activeTab, dmPartnerId, sort, flairFilter, searchQuery]);
 
   useEffect(() => {
+    if (!user) return;
+    const ping = () => {
+      if (document.visibilityState === "visible") {
+        fetch("/api/presence", { method: "POST" }).catch(() => {});
+      }
+    };
+    ping();
+    const timer = setInterval(ping, 45000);
+    document.addEventListener("visibilitychange", ping);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", ping);
+    };
+  }, [user]);
+
+  useEffect(() => {
     const vv = window.visualViewport;
     if (!vv) return;
     const syncViewport = () => {
@@ -609,8 +625,12 @@ export function PortalShell({
               className="flex min-w-0 flex-1 items-center gap-2 rounded-md p-1 text-left transition hover:bg-zinc-200/60"
               title="Account Settings"
             >
-              <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[#5c8a73]/15 font-mono text-xs font-semibold text-[#3d5e4d]">
+              <div className="relative flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[#5c8a73]/15 font-mono text-xs font-semibold text-[#3d5e4d]">
                 {(user.name?.[0] || "J").toUpperCase()}
+                <span
+                  className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-emerald-500 ring-2 ring-zinc-50"
+                  title="Online"
+                />
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-1 truncate text-xs font-semibold text-zinc-900">

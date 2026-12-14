@@ -7,6 +7,7 @@ import { enforceModeration } from "@/lib/moderation";
 import { getPusherServer } from "@/lib/pusher";
 import { DirectMessage, getDmConversationKey } from "@/models/DirectMessage";
 import { User } from "@/models/User";
+import { isUserOnline } from "@/app/api/presence/route";
 
 function serializeDm(
   m: {
@@ -31,6 +32,7 @@ function serializeDm(
     role?: string;
     image?: string;
     emailVerified?: boolean;
+    lastActiveAt?: Date;
   } | null;
 
   const replyDoc = m.replyTo as {
@@ -71,6 +73,7 @@ function serializeDm(
       role: sender?.role,
       image: sender?.image,
       emailVerified: Boolean(sender?.emailVerified),
+      isOnline: isUserOnline(sender?.lastActiveAt),
     },
   };
 }
@@ -93,7 +96,7 @@ export async function GET(
 
     await connectDB();
     const partnerDoc = await User.findById(userId)
-      .select("name department batchYear role image emailVerified")
+      .select("name department batchYear role image emailVerified lastActiveAt")
       .lean();
     if (!partnerDoc) {
       return NextResponse.json({ error: "User not found." }, { status: 404 });
@@ -113,7 +116,7 @@ export async function GET(
     const messages = await DirectMessage.find({ conversationKey: key })
       .sort({ createdAt: -1 })
       .limit(80)
-      .populate("senderId", "name department batchYear role image emailVerified")
+      .populate("senderId", "name department batchYear role image emailVerified lastActiveAt")
       .populate({
         path: "replyTo",
         select: "content isDeleted senderId",
@@ -130,6 +133,7 @@ export async function GET(
         role: partnerDoc.role,
         image: partnerDoc.image,
         emailVerified: Boolean(partnerDoc.emailVerified),
+        isOnline: isUserOnline(partnerDoc.lastActiveAt),
       },
       messages: messages.reverse().map((m) => serializeDm(m, me)),
     });
@@ -209,7 +213,7 @@ export async function POST(
     });
 
     const populated = await DirectMessage.findById(created._id)
-      .populate("senderId", "name department batchYear role image emailVerified")
+      .populate("senderId", "name department batchYear role image emailVerified lastActiveAt")
       .populate({
         path: "replyTo",
         select: "content isDeleted senderId",

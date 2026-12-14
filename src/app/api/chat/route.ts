@@ -9,6 +9,7 @@ import { getPusherServer } from "@/lib/pusher";
 import { ChatMessage } from "@/models/ChatMessage";
 import { Community } from "@/models/Community";
 import { Membership } from "@/models/Membership";
+import { isUserOnline } from "@/app/api/presence/route";
 
 export async function GET(req: Request) {
   try {
@@ -36,7 +37,7 @@ export async function GET(req: Request) {
       .limit(60)
       .populate(
         "authorId",
-        "name department batchYear role image emailVerified"
+        "name department batchYear role image emailVerified lastActiveAt"
       )
       .populate({
         path: "replyTo",
@@ -76,7 +77,29 @@ export async function GET(req: Request) {
                 : false,
             })),
           createdAt: m.createdAt,
-          author: m.authorId,
+          author: (() => {
+            const a = m.authorId as unknown as {
+              _id?: mongoose.Types.ObjectId;
+              name?: string;
+              department?: string;
+              batchYear?: string;
+              role?: string;
+              image?: string;
+              emailVerified?: boolean;
+              lastActiveAt?: Date;
+            } | null;
+            if (!a) return a;
+            return {
+              _id: a._id?.toString() ?? "",
+              name: a.name ?? "JMIT Student",
+              department: a.department,
+              batchYear: a.batchYear,
+              role: a.role,
+              image: a.image,
+              emailVerified: Boolean(a.emailVerified),
+              isOnline: isUserOnline(a.lastActiveAt),
+            };
+          })(),
         };
       }),
     });
@@ -165,7 +188,7 @@ export async function POST(req: Request) {
     const populated = await ChatMessage.findById(msg._id)
       .populate(
         "authorId",
-        "name department batchYear role image emailVerified"
+        "name department batchYear role image emailVerified lastActiveAt"
       )
       .populate({
         path: "replyTo",
@@ -194,7 +217,29 @@ export async function POST(req: Request) {
         : null,
       reactions: [],
       createdAt: msg.createdAt,
-      author: populated?.authorId,
+      author: (() => {
+        const a = populated?.authorId as unknown as {
+          _id?: mongoose.Types.ObjectId;
+          name?: string;
+          department?: string;
+          batchYear?: string;
+          role?: string;
+          image?: string;
+          emailVerified?: boolean;
+          lastActiveAt?: Date;
+        } | null;
+        if (!a) return a;
+        return {
+          _id: a._id?.toString() ?? "",
+          name: a.name ?? "JMIT Student",
+          department: a.department,
+          batchYear: a.batchYear,
+          role: a.role,
+          image: a.image,
+          emailVerified: Boolean(a.emailVerified),
+          isOnline: true,
+        };
+      })(),
     };
 
     const pusher = getPusherServer();
