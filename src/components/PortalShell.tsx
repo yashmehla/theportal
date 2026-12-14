@@ -773,24 +773,24 @@ export function PortalShell({
         </aside>
 
         <div
-          className={`fixed inset-0 z-40 flex lg:hidden ${
+          className={`fixed inset-0 z-40 lg:hidden ${
             mobileMenuOpen ? "pointer-events-auto" : "pointer-events-none"
           }`}
           aria-hidden={!mobileMenuOpen}
         >
           <div
-            className={`w-64 shrink-0 border-r border-zinc-200 transition-transform duration-200 ease-out will-change-transform ${
+            className={`fixed inset-0 bg-black/30 transition-opacity duration-200 ease-out ${
+              mobileMenuOpen ? "opacity-100" : "opacity-0"
+            }`}
+            onClick={() => setMobileMenuOpen(false)}
+          />
+          <div
+            className={`fixed inset-y-0 left-0 w-64 border-r border-zinc-200 bg-white transition-transform duration-200 ease-out will-change-transform ${
               mobileMenuOpen ? "translate-x-0" : "-translate-x-full"
             }`}
           >
             {sidebarContent}
           </div>
-          <div
-            className={`flex-1 bg-black/30 transition-opacity duration-200 ease-out ${
-              mobileMenuOpen ? "opacity-100" : "opacity-0"
-            }`}
-            onClick={() => setMobileMenuOpen(false)}
-          />
         </div>
 
         {/* Center Feed / Full-bleed DM Workspace */}

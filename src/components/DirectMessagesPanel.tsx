@@ -576,8 +576,19 @@ export function DirectMessagesPanel({
             Conversations
           </div>
           {loadingList && conversations.length === 0 ? (
-            <div className="px-2 py-4 text-xs text-zinc-400 animate-pulse">
-              Loading conversations...
+            <div className="space-y-1.5 px-2 py-2">
+              {[0, 1, 2, 3].map((i) => (
+                <div
+                  key={i}
+                  className="flex items-center gap-3 rounded-md px-2 py-2 animate-pulse"
+                >
+                  <div className="h-9 w-9 shrink-0 rounded-md bg-zinc-200" />
+                  <div className="flex-1 space-y-1.5">
+                    <div className="h-3 w-28 rounded bg-zinc-200" />
+                    <div className="h-2.5 w-40 rounded bg-zinc-200/70" />
+                  </div>
+                </div>
+              ))}
             </div>
           ) : conversations.length === 0 ? (
             <div className="px-2 py-4 text-xs text-zinc-400">
@@ -679,8 +690,16 @@ export function DirectMessagesPanel({
 
             <div className="flex-1 overflow-y-auto bg-white p-4">
               {loadingThread && messages.length === 0 ? (
-                <div className="flex h-full items-center justify-center text-sm text-zinc-400 animate-pulse">
-                  Loading messages...
+                <div className="space-y-4 py-2">
+                  {[0, 1, 2, 3].map((i) => (
+                    <div key={i} className="flex items-start gap-2.5 animate-pulse">
+                      <div className="h-7 w-7 shrink-0 rounded-md bg-zinc-200" />
+                      <div className="flex-1 space-y-2">
+                        <div className="h-3 w-32 rounded bg-zinc-200" />
+                        <div className="h-3.5 w-3/4 rounded bg-zinc-100" />
+                      </div>
+                    </div>
+                  ))}
                 </div>
               ) : messages.length === 0 ? (
                 <div className="flex h-full items-center justify-center text-sm text-zinc-400">
