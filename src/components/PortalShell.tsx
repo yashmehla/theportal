@@ -27,6 +27,7 @@ import {
   Lock,
   Unlock,
   Trash2,
+  Settings,
 } from "lucide-react";
 import type {
   CommunityDTO,
@@ -413,7 +414,7 @@ export function PortalShell({
               <button
                 onClick={() => setProfileOpen(true)}
                 className="flex items-center gap-2 text-left"
-                title="Edit campus profile"
+                title="Account Settings"
               >
                 <span className="hidden text-xs font-medium text-zinc-800 sm:inline">
                   {user.name}
@@ -422,6 +423,14 @@ export function PortalShell({
                   {user.department || "GEN"} &apos;
                   {user.batchYear?.slice(-2) || "27"}
                 </span>
+              </button>
+              <button
+                onClick={() => setProfileOpen(true)}
+                className="rounded p-1 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-800"
+                title="Account Settings"
+                aria-label="Account Settings"
+              >
+                <Settings className="h-3.5 w-3.5" />
               </button>
               <button
                 onClick={() => signOut()}
@@ -909,6 +918,12 @@ export function PortalShell({
                     {user.department || "General"} · Batch{" "}
                     {user.batchYear || "2027"}
                   </p>
+                  <button
+                    onClick={() => setProfileOpen(true)}
+                    className="mt-3 w-full rounded-md border border-zinc-300 bg-white py-1.5 text-xs font-semibold text-zinc-800 transition hover:bg-zinc-50"
+                  >
+                    Account Settings
+                  </button>
                 </div>
               ) : (
                 <div className="mt-2">

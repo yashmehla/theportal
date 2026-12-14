@@ -19,10 +19,12 @@ import {
   Shield,
   Lock,
   Unlock,
+  Settings,
 } from "lucide-react";
 import type { CommentDTO, PostDTO, SessionUser } from "@/types/portal";
 import { getTagStyle } from "@/lib/tag-colors";
 import { AuthModal } from "./AuthModal";
+import { ProfileModal } from "./ProfileModal";
 
 interface SidebarPostSummary {
   _id: string;
@@ -204,6 +206,7 @@ export function ThreadPageClient({
   const [newComment, setNewComment] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [authOpen, setAuthOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -392,14 +395,28 @@ export function ThreadPageClient({
           </Link>
 
           {user ? (
-            <div className="flex items-center gap-1.5 rounded-md border border-zinc-200 bg-white py-1 pl-2.5 pr-1">
-              <span className="hidden text-xs font-medium text-zinc-800 sm:inline">
-                {user.name}
-              </span>
-              <span className="font-mono text-[11px] text-zinc-500">
-                {user.department || "GEN"} &apos;
-                {user.batchYear?.slice(-2) || "27"}
-              </span>
+            <div className="flex items-center gap-1 rounded-md border border-zinc-200 bg-white py-1 pl-2.5 pr-1">
+              <button
+                onClick={() => setProfileOpen(true)}
+                className="flex items-center gap-1.5 text-left"
+                title="Account Settings"
+              >
+                <span className="hidden text-xs font-medium text-zinc-800 sm:inline">
+                  {user.name}
+                </span>
+                <span className="font-mono text-[11px] text-zinc-500">
+                  {user.department || "GEN"} &apos;
+                  {user.batchYear?.slice(-2) || "27"}
+                </span>
+              </button>
+              <button
+                onClick={() => setProfileOpen(true)}
+                className="rounded p-1 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-800"
+                title="Account Settings"
+                aria-label="Account Settings"
+              >
+                <Settings className="h-3.5 w-3.5" />
+              </button>
               <button
                 onClick={() => signOut()}
                 className="rounded p-1 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-800"
@@ -812,6 +829,14 @@ export function ThreadPageClient({
         googleEnabled={googleEnabled}
         allowedDomain={allowedDomain}
       />
+
+      {user && (
+        <ProfileModal
+          open={profileOpen}
+          onClose={() => setProfileOpen(false)}
+          user={user}
+        />
+      )}
     </div>
   );
 }
