@@ -158,6 +158,36 @@ export async function sendVerificationEmail(params: {
   return true;
 }
 
+export async function sendWelcomeEmail(params: {
+  to: string;
+  name: string;
+}): Promise<boolean> {
+  const apiKey = process.env.RESEND_API_KEY?.trim();
+  if (!apiKey) return false;
+
+  const resend = new Resend(apiKey);
+  const homeUrl = getBaseUrl();
+
+  await resend.emails.send({
+    from: getSender(),
+    to: params.to,
+    subject: "Welcome to The Portal",
+    html: buildEmailTemplate({
+      preheader: "Your account is verified. Explore campus spaces and discussions.",
+      badge: "Welcome",
+      title: "Welcome to The Portal",
+      greeting: `Hi ${params.name},`,
+      body: "Thank you for verifying your account. You can now join your department, batch, and club spaces, publish discussions, showcase projects, and chat in live rooms.",
+      ctaLabel: "Open The Portal",
+      ctaUrl: homeUrl,
+      expiryNote:
+        "You are receiving this email because your account on The Portal was just activated.",
+    }),
+  });
+
+  return true;
+}
+
 export async function sendPasswordResetEmail(params: {
   to: string;
   name: string;

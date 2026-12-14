@@ -6,7 +6,7 @@ import { connectDB } from "@/lib/db";
 import { isAdminEmail } from "@/lib/admin";
 import { inferBatchYearFromEmail } from "@/lib/batch-year";
 import { isEmailAllowed } from "@/lib/domain";
-import { isResendConfigured } from "@/lib/email";
+import { isResendConfigured, sendWelcomeEmail } from "@/lib/email";
 import { User } from "@/models/User";
 
 const providers = [];
@@ -99,6 +99,12 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             role: shouldBeAdmin ? "admin" : "student",
             emailVerified: true,
           });
+          if (isResendConfigured()) {
+            await sendWelcomeEmail({
+              to: dbUser.email,
+              name: dbUser.name,
+            }).catch(() => {});
+          }
         } else if (shouldBeAdmin && dbUser.role !== "admin") {
           dbUser.role = "admin";
           dbUser.emailVerified = true;

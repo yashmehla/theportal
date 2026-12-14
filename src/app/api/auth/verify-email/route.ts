@@ -5,6 +5,7 @@ import {
   hashEmailToken,
   isResendConfigured,
   sendVerificationEmail,
+  sendWelcomeEmail,
 } from "@/lib/email";
 import { User } from "@/models/User";
 
@@ -37,6 +38,13 @@ export async function POST(req: Request) {
     user.verificationTokenHash = undefined;
     user.verificationExpires = undefined;
     await user.save();
+
+    await sendWelcomeEmail({
+      to: user.email,
+      name: user.name,
+    }).catch((e) => {
+      console.error("Failed to send welcome email:", e);
+    });
 
     return NextResponse.json({ verified: true, email: user.email });
   } catch (err) {
