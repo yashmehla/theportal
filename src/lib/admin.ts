@@ -82,7 +82,7 @@ export async function logAdminAction(params: {
   actorId: string;
   actorEmail: string;
   action: string;
-  targetType: "user" | "post" | "comment" | "space";
+  targetType: "user" | "post" | "comment" | "space" | "chat";
   targetLabel: string;
   details?: string;
 }): Promise<void> {
