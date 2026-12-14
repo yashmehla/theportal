@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import mongoose from "mongoose";
 import { auth } from "@/lib/auth";
 import { isAdminSession } from "@/lib/admin";
 import { connectDB } from "@/lib/db";
@@ -11,6 +12,9 @@ export async function GET(
   context: { params: Promise<{ id: string }> }
 ) {
   const { id } = await context.params;
+  if (!mongoose.isValidObjectId(id)) {
+    return NextResponse.json({ error: "Post not found." }, { status: 404 });
+  }
   try {
     await connectDB();
 

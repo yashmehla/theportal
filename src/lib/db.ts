@@ -1,4 +1,11 @@
 import mongoose from "mongoose";
+import "@/models/User";
+import "@/models/Community";
+import "@/models/Membership";
+import "@/models/Post";
+import "@/models/Comment";
+import "@/models/Vote";
+import "@/models/ChatMessage";
 
 interface MongooseCache {
   conn: typeof mongoose | null;
@@ -24,15 +31,16 @@ export async function connectDB(): Promise<typeof mongoose> {
     );
   }
 
-  if (cached.conn) {
+  if (cached.conn && mongoose.connection.readyState === 1) {
     return cached.conn;
   }
 
-  if (!cached.promise) {
+  if (!cached.promise || mongoose.connection.readyState === 0) {
     cached.promise = mongoose
       .connect(uri, {
         bufferCommands: false,
         maxPoolSize: 10,
+        serverSelectionTimeoutMS: 8000,
       })
       .then((m) => m);
   }
@@ -41,6 +49,7 @@ export async function connectDB(): Promise<typeof mongoose> {
     cached.conn = await cached.promise;
   } catch (err) {
     cached.promise = null;
+    cached.conn = null;
     throw err;
   }
 

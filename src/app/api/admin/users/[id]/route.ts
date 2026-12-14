@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import mongoose from "mongoose";
 import { auth } from "@/lib/auth";
 import { isAdminEmail, isAdminSession } from "@/lib/admin";
 import { connectDB } from "@/lib/db";
@@ -15,6 +16,9 @@ export async function PATCH(
 
   try {
     const { id } = await context.params;
+    if (!mongoose.isValidObjectId(id)) {
+      return NextResponse.json({ error: "User not found." }, { status: 404 });
+    }
     const body = await req.json();
 
     await connectDB();

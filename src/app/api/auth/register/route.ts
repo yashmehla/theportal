@@ -64,8 +64,27 @@ export async function POST(req: Request) {
       },
       { status: 201 }
     );
-  } catch (err) {
+  } catch (err: unknown) {
     console.error("Register error:", err);
+    const mongoErr = err as { code?: number; name?: string; message?: string };
+    if (mongoErr?.code === 11000) {
+      return NextResponse.json(
+        { error: "An account with this email already exists." },
+        { status: 409 }
+      );
+    }
+    if (
+      mongoErr?.name === "MongooseServerSelectionError" ||
+      mongoErr?.message?.includes("MONGODB_URI")
+    ) {
+      return NextResponse.json(
+        {
+          error:
+            "Database connection failed. Check MONGODB_URI and MongoDB Atlas Network Access (0.0.0.0/0).",
+        },
+        { status: 500 }
+      );
+    }
     return NextResponse.json(
       { error: "Failed to register account." },
       { status: 500 }

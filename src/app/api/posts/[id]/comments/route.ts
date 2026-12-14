@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import mongoose from "mongoose";
 import { auth } from "@/lib/auth";
 import { connectDB } from "@/lib/db";
 import { Comment } from "@/models/Comment";
@@ -16,6 +17,9 @@ export async function POST(
 
   try {
     const { id } = await context.params;
+    if (!mongoose.isValidObjectId(id)) {
+      return NextResponse.json({ error: "Post not found." }, { status: 404 });
+    }
     const body = await req.json();
     const content = String(body.content ?? "").trim();
     const parentId = body.parentId ? String(body.parentId) : null;

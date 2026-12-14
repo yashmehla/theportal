@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import mongoose from "mongoose";
 import { auth } from "@/lib/auth";
 import { isAdminSession } from "@/lib/admin";
 import { connectDB } from "@/lib/db";
@@ -17,6 +18,12 @@ export async function DELETE(
 
   try {
     const { id } = await context.params;
+    if (!mongoose.isValidObjectId(id)) {
+      return NextResponse.json(
+        { error: "Comment not found." },
+        { status: 404 }
+      );
+    }
     await connectDB();
 
     const comment = await Comment.findById(id);
