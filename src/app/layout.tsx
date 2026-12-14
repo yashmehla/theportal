@@ -19,7 +19,7 @@ const jetbrains = JetBrains_Mono({
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  viewportFit: "cover",
+  maximumScale: 1,
   themeColor: "#ffffff",
 };
 
@@ -33,7 +33,6 @@ export const metadata: Metadata = {
   icons: {
     icon: [{ url: "/portal-logo.png", type: "image/png" }],
     shortcut: "/portal-logo.png",
-    apple: [{ url: "/portal-logo.png", sizes: "180x180", type: "image/png" }],
   },
   appleWebApp: {
     capable: true,
@@ -56,7 +55,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           }}
         />
       </head>
-      <body className="min-h-full bg-[#f5f5f5] font-sans text-[#111111] selection:bg-[#d1b0b3]/35 selection:text-[#111111]">
+      <body className="min-h-full bg-white font-sans text-[#111111] selection:bg-[#d1b0b3]/35 selection:text-[#111111]">
         <Providers>
           <FirstVisitPreloader />
           {children}

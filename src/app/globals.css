@@ -6,10 +6,12 @@
   --font-mono: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
 }
 
+html,
 body {
-  background-color: #f5f5f5;
+  background-color: #ffffff;
   color: #111111;
   font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+  touch-action: manipulation;
 }
 
 ::-webkit-scrollbar {
@@ -60,7 +62,7 @@ html[data-first-visit="1"] #portal-preloader {
 }
 
 /* Prevent iOS/mobile browsers from auto-zooming on input focus */
-@media (max-width: 767px) {
+@media (pointer: coarse), (max-width: 767px) {
   input,
   textarea,
   select {
