@@ -480,13 +480,13 @@ export function LiveChatPanel({
             No messages in {communityName} yet. Start the conversation.
           </div>
         ) : (
-          <div className="space-y-0.5">
+          <div>
             {messages.map((m, idx) => {
               if (m.isDeleted) {
                 return (
                   <div
                     key={m._id}
-                    className="my-1.5 flex items-center gap-2 rounded bg-zinc-50 px-3 py-1.5 text-xs italic text-zinc-400"
+                    className="flex items-center gap-2 border-t border-zinc-100 bg-zinc-50/70 px-3 py-1.5 text-xs italic text-zinc-400 first:border-t-0"
                   >
                     <span>Message deleted by {m.deletedBy || "a user"}</span>
                     <span className="ml-auto font-mono text-[10px] not-italic text-zinc-400">
@@ -544,10 +544,10 @@ export function LiveChatPanel({
                       prev === m._id ? null : m._id
                     );
                   }}
-                  className={`group relative rounded-md border-b border-zinc-100/80 px-2 py-1 transition last:border-b-0 ${
+                  className={`group relative px-2 transition ${
                     isGrouped
-                      ? "mt-0"
-                      : "mt-2.5 border-t border-zinc-200/80 pt-2.5 first:mt-0 first:border-t-0 first:pt-1"
+                      ? "border-t border-zinc-100 py-1.5"
+                      : "border-t border-zinc-200/90 pb-2 pt-2.5 first:border-t-0 first:pt-1"
                   } ${
                     isContextSelected
                       ? "border-l-2 border-l-[#5c8a73] bg-[#5c8a73]/10"
