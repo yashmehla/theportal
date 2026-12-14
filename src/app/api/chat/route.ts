@@ -1,0 +1,138 @@
+import { NextResponse } from "next/server";
+import { auth } from "@/lib/auth";
+import { isAdminSession } from "@/lib/admin";
+import { checkVerifiedSession } from "@/lib/verify-guard";
+import { connectDB } from "@/lib/db";
+import { enforceModeration } from "@/lib/moderation";
+import { getPusherServer } from "@/lib/pusher";
+import { ChatMessage } from "@/models/ChatMessage";
+import { Community } from "@/models/Community";
+import { Membership } from "@/models/Membership";
+
+export async function GET(req: Request) {
+  try {
+    const { searchParams } = new URL(req.url);
+    const slug = searchParams.get("community")?.trim() || "general";
+
+    await connectDB();
+    const community = await Community.findOne({ slug }).select("_id").lean();
+    if (!community) {
+      return NextResponse.json({ messages: [] });
+    }
+
+    const messages = await ChatMessage.find({ communityId: community._id })
+      .sort({ createdAt: -1 })
+      .limit(60)
+      .populate("authorId", "name department batchYear role image")
+      .lean();
+
+    return NextResponse.json({
+      messages: messages.reverse().map((m) => ({
+        _id: m._id.toString(),
+        content: m.content,
+        isDeleted: Boolean(m.isDeleted),
+        deletedBy: m.deletedBy || undefined,
+        createdAt: m.createdAt,
+        author: m.authorId,
+      })),
+    });
+  } catch (err) {
+    console.error("GET /api/chat error:", err);
+    return NextResponse.json(
+      { error: "Failed to load chat." },
+      { status: 500 }
+    );
+  }
+}
+
+export async function POST(req: Request) {
+  const session = await auth();
+  const guard = checkVerifiedSession(session);
+  if (guard) return guard;
+  if (!session?.user?.id) {
+    return NextResponse.json({ error: "Sign in required." }, { status: 401 });
+  }
+
+  try {
+    const body = await req.json();
+    const slug = String(body.communitySlug ?? "general").trim();
+    const content = String(body.content ?? "").trim();
+
+    if (!content) {
+      return NextResponse.json(
+        { error: "Message cannot be empty." },
+        { status: 400 }
+      );
+    }
+
+    await connectDB();
+    const community = await Community.findOne({ slug }).select("_id").lean();
+    if (!community) {
+      return NextResponse.json(
+        { error: "Sub-community not found." },
+        { status: 404 }
+      );
+    }
+
+    if (!isAdminSession(session)) {
+      const membership = await Membership.findOne({
+        userId: session.user.id,
+        communityId: community._id,
+      })
+        .select("_id")
+        .lean();
+      if (!membership) {
+        return NextResponse.json(
+          { error: "Join this space to send messages in its live room." },
+          { status: 403 }
+        );
+      }
+    }
+
+    const modResult = await enforceModeration({
+      userId: session.user.id,
+      userEmail: session.user.email || "",
+      texts: [content],
+      targetType: "chat",
+    });
+    if (!modResult.allowed) {
+      return NextResponse.json(
+        { error: modResult.error },
+        { status: modResult.status ?? 403 }
+      );
+    }
+    const [cleanContent] = modResult.censoredTexts;
+
+    const msg = await ChatMessage.create({
+      communityId: community._id,
+      authorId: session.user.id,
+      content: cleanContent.slice(0, 2000),
+    });
+
+    const populated = await ChatMessage.findById(msg._id)
+      .populate("authorId", "name department batchYear role image")
+      .lean();
+
+    const payload = {
+      _id: msg._id.toString(),
+      content: msg.content,
+      createdAt: msg.createdAt,
+      author: populated?.authorId,
+    };
+
+    const pusher = getPusherServer();
+    if (pusher) {
+      await pusher.trigger(`chat-${slug}`, "new-message", payload).catch(() => {
+        // Non-fatal if Pusher is misconfigured
+      });
+    }
+
+    return NextResponse.json({ message: payload }, { status: 201 });
+  } catch (err) {
+    console.error("POST /api/chat error:", err);
+    return NextResponse.json(
+      { error: "Failed to send message." },
+      { status: 500 }
+    );
+  }
+}
