@@ -1,0 +1,55 @@
+"use client";
+
+import { useEffect, useState } from "react";
+
+const STORAGE_KEY = "the-portal-visited";
+
+export function FirstVisitPreloader() {
+  const [visible, setVisible] = useState(false);
+  const [fading, setFading] = useState(false);
+
+  useEffect(() => {
+    try {
+      const seen = localStorage.getItem(STORAGE_KEY);
+      if (seen) return;
+
+      setVisible(true);
+      localStorage.setItem(STORAGE_KEY, "1");
+
+      const fadeTimer = setTimeout(() => setFading(true), 1200);
+      const hideTimer = setTimeout(() => setVisible(false), 1700);
+
+      return () => {
+        clearTimeout(fadeTimer);
+        clearTimeout(hideTimer);
+      };
+    } catch {
+      // Ignore storage restrictions
+    }
+  }, []);
+
+  if (!visible) return null;
+
+  return (
+    <div
+      className={`fixed inset-0 z-[100] flex flex-col items-center justify-center bg-white transition-opacity duration-500 ${
+        fading ? "pointer-events-none opacity-0" : "opacity-100"
+      }`}
+      aria-label="Loading The Portal"
+    >
+      <div className="flex flex-col items-center">
+        <img
+          src="/portal-logo.png"
+          alt="The Portal"
+          className="h-32 w-32 animate-pulse object-contain sm:h-40 sm:w-40"
+        />
+        <span className="mt-4 text-xl font-bold tracking-tight text-zinc-900">
+          The Portal
+        </span>
+        <div className="mt-4 h-1 w-36 overflow-hidden rounded-full bg-zinc-200">
+          <div className="h-full w-full origin-left animate-[preloader_1.2s_ease-out_forwards] bg-[#5c8a73]" />
+        </div>
+      </div>
+    </div>
+  );
+}

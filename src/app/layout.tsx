@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { Providers } from "@/components/Providers";
+import { FirstVisitPreloader } from "@/components/FirstVisitPreloader";
 
 const jakarta = Plus_Jakarta_Sans({
   variable: "--font-sans",
@@ -34,7 +35,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${jakarta.variable} ${jetbrains.variable} h-full antialiased`}
     >
       <body className="min-h-full bg-[#f5f5f5] font-sans text-[#111111] selection:bg-[#d1b0b3]/35 selection:text-[#111111]">
-        <Providers>{children}</Providers>
+        <Providers>
+          <FirstVisitPreloader />
+          {children}
+        </Providers>
       </body>
     </html>
   );
