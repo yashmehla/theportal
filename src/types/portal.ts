@@ -62,12 +62,22 @@ export interface ChatReactionDTO {
   reacted: boolean;
 }
 
+export interface ChatReplyPreviewDTO {
+  _id: string;
+  content: string;
+  isDeleted?: boolean;
+  author?: {
+    name?: string;
+  };
+}
+
 export interface ChatMessageDTO {
   _id: string;
   content: string;
   isDeleted?: boolean;
   deletedBy?: string;
   reactions?: ChatReactionDTO[];
+  replyTo?: ChatReplyPreviewDTO | null;
   createdAt: string;
   author: AuthorDTO;
 }

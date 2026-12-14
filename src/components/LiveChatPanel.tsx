@@ -13,6 +13,9 @@ import {
   Flame,
   Laugh,
   Check,
+  CornerUpLeft,
+  Copy,
+  X,
 } from "lucide-react";
 import type {
   ChatMessageDTO,
@@ -61,10 +64,17 @@ export function LiveChatPanel({
   const [openPickerId, setOpenPickerId] = useState<string | null>(null);
   const [reportingId, setReportingId] = useState<string | null>(null);
   const [reportReason, setReportReason] = useState("");
+  const [replyingTo, setReplyingTo] = useState<ChatMessageDTO | null>(null);
+  const [contextMenu, setContextMenu] = useState<{
+    message: ChatMessageDTO;
+    x: number;
+    y: number;
+  } | null>(null);
   const [realtimeMode, setRealtimeMode] = useState<"pusher" | "polling">(
     "polling"
   );
   const bottomRef = useRef<HTMLDivElement | null>(null);
+  const inputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -158,13 +168,33 @@ export function LiveChatPanel({
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages.length]);
 
+  useEffect(() => {
+    if (!contextMenu) return;
+    function handleClose() {
+      setContextMenu(null);
+    }
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        setContextMenu(null);
+      }
+    }
+    window.addEventListener("click", handleClose);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      window.removeEventListener("click", handleClose);
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [contextMenu]);
+
   async function handleSend(e: React.FormEvent) {
     e.preventDefault();
     if (!user) return onRequireAuth();
     if (!text.trim() || sending) return;
 
     const draft = text.trim();
+    const prevReply = replyingTo;
     setText("");
+    setReplyingTo(null);
     setChatError("");
     setChatNotice("");
     setSending(true);
@@ -172,12 +202,17 @@ export function LiveChatPanel({
       const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ communitySlug, content: draft }),
+        body: JSON.stringify({
+          communitySlug,
+          content: draft,
+          replyTo: prevReply?._id ?? null,
+        }),
       });
       const data = await res.json();
       if (!res.ok) {
         setChatError(data.error || "Could not send message.");
         setText(draft);
+        setReplyingTo(prevReply);
         return;
       }
       setMessages((prev) =>
@@ -306,21 +341,46 @@ export function LiveChatPanel({
                 new Date(m.createdAt).getTime() -
                   new Date(prev.createdAt).getTime() <
                   5 * 60 * 1000;
-              const isGrouped = Boolean(isSameAuthor && withinFiveMins);
-
-              const canDelete =
-                user?.role === "admin" ||
-                user?.role === "mod" ||
-                (user?.id && m.author?._id === user.id);
+              const isGrouped = Boolean(
+                isSameAuthor && withinFiveMins && !m.replyTo
+              );
+              const isContextSelected = contextMenu?.message._id === m._id;
+              const isReplyTarget = replyingTo?._id === m._id;
 
               return (
                 <div
                   key={m._id}
-                  className={`group relative rounded-md px-2 py-0.5 transition hover:bg-zinc-50 ${
+                  onContextMenu={(e) => {
+                    if (!canInteract) return;
+                    e.preventDefault();
+                    const menuWidth = 210;
+                    const menuHeight = 230;
+                    const x = Math.min(
+                      e.clientX,
+                      window.innerWidth - menuWidth - 12
+                    );
+                    const y = Math.min(
+                      e.clientY,
+                      window.innerHeight - menuHeight - 12
+                    );
+                    setOpenPickerId(null);
+                    setContextMenu({
+                      message: m,
+                      x: Math.max(12, x),
+                      y: Math.max(12, y),
+                    });
+                  }}
+                  className={`group relative rounded-md px-2 py-0.5 transition ${
                     isGrouped ? "mt-0" : "mt-3 first:mt-0"
+                  } ${
+                    isContextSelected
+                      ? "border-l-2 border-[#5c8a73] bg-[#5c8a73]/10"
+                      : isReplyTarget
+                        ? "border-l-2 border-[#5c8a73]/60 bg-[#5c8a73]/5"
+                        : "hover:bg-zinc-50"
                   }`}
                 >
-                  {/* Discord-style hover action bar */}
+                  {/* Minimal hover action bar (React + Reply only) */}
                   {canInteract && (
                     <div className="absolute -top-3 right-2 z-10 flex items-center gap-0.5 rounded-md border border-zinc-200 bg-white p-0.5 opacity-0 shadow-sm transition group-hover:opacity-100">
                       <button
@@ -337,34 +397,35 @@ export function LiveChatPanel({
                         <SmilePlus className="h-3.5 w-3.5" />
                       </button>
 
-                      {m.author?._id !== user?.id && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setReportingId(
-                              reportingId === m._id ? null : m._id
-                            );
-                            setReportReason("");
-                          }}
-                          className="rounded p-1 text-zinc-500 hover:bg-amber-50 hover:text-amber-700"
-                          title="Report message"
-                          aria-label="Report message"
-                        >
-                          <Flag className="h-3.5 w-3.5" />
-                        </button>
-                      )}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setReplyingTo(m);
+                          setOpenPickerId(null);
+                          setTimeout(() => inputRef.current?.focus(), 0);
+                        }}
+                        className="rounded p-1 text-zinc-500 hover:bg-zinc-100 hover:text-[#5c8a73]"
+                        title="Reply"
+                        aria-label="Reply"
+                      >
+                        <CornerUpLeft className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  )}
 
-                      {canDelete && (
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteMessage(m._id)}
-                          className="rounded p-1 text-zinc-500 hover:bg-red-50 hover:text-red-600"
-                          title="Delete message"
-                          aria-label="Delete message"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      )}
+                  {/* Discord-style Reply Preview */}
+                  {m.replyTo && (
+                    <div className="mb-1 flex items-center gap-1.5 pl-3 text-[11px] text-zinc-500">
+                      <div className="h-2.5 w-3 rounded-tl border-l-2 border-t-2 border-zinc-300" />
+                      <CornerUpLeft className="h-3 w-3 shrink-0 text-zinc-400" />
+                      <span className="shrink-0 font-semibold text-zinc-700">
+                        {m.replyTo.author?.name || "JMIT Student"}
+                      </span>
+                      <span className="truncate text-zinc-500">
+                        {m.replyTo.isDeleted
+                          ? "Original message was deleted"
+                          : m.replyTo.content}
+                      </span>
                     </div>
                   )}
 
@@ -520,30 +581,137 @@ export function LiveChatPanel({
           </button>
         </div>
       ) : (
-        <form
-          onSubmit={handleSend}
-          className="flex items-center gap-2 border-t border-zinc-200 bg-zinc-50 p-3"
+        <div className="border-t border-zinc-200 bg-zinc-50">
+          {replyingTo && (
+            <div className="flex items-center justify-between gap-2 border-b border-zinc-200 bg-zinc-100/80 px-3.5 py-1.5 text-xs text-zinc-600">
+              <div className="flex min-w-0 items-center gap-1.5">
+                <CornerUpLeft className="h-3.5 w-3.5 shrink-0 text-[#5c8a73]" />
+                <span className="shrink-0">
+                  Replying to{" "}
+                  <strong className="text-zinc-900">
+                    {replyingTo.author?.name || "JMIT Student"}
+                  </strong>
+                </span>
+                <span className="truncate text-zinc-500">
+                  : {replyingTo.content}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setReplyingTo(null)}
+                className="rounded p-0.5 text-zinc-400 hover:bg-zinc-200 hover:text-zinc-700"
+                aria-label="Cancel reply"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          )}
+          <form onSubmit={handleSend} className="flex items-center gap-2 p-3">
+            <input
+              ref={inputRef}
+              type="text"
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              placeholder={
+                user
+                  ? `Message ${communityName}...`
+                  : `Log in to chat in ${communityName}...`
+              }
+              className="flex-1 rounded-md border border-zinc-300 bg-white px-3.5 py-1.5 text-sm text-zinc-900 placeholder-zinc-400 focus:border-[#5c8a73] focus:outline-none"
+            />
+            <button
+              type="submit"
+              disabled={sending}
+              className="inline-flex items-center gap-1.5 rounded-md bg-[#5c8a73] px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-[#4d7661] disabled:opacity-60"
+            >
+              <Send className="h-3.5 w-3.5" />
+              Send
+            </button>
+          </form>
+        </div>
+      )}
+
+      {/* Right-click Discord-style Context Menu */}
+      {contextMenu && (
+        <div
+          style={{ top: contextMenu.y, left: contextMenu.x }}
+          onClick={(e) => e.stopPropagation()}
+          className="fixed z-50 w-52 rounded-lg border border-zinc-200 bg-white p-1.5 shadow-lg"
         >
-          <input
-            type="text"
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            placeholder={
-              user
-                ? `Message ${communityName}...`
-                : `Log in to chat in ${communityName}...`
-            }
-            className="flex-1 rounded-md border border-zinc-300 bg-white px-3.5 py-1.5 text-sm text-zinc-900 placeholder-zinc-400 focus:border-[#5c8a73] focus:outline-none"
-          />
+          <div className="flex items-center justify-between gap-1 border-b border-zinc-100 pb-1.5 mb-1">
+            {REACTION_OPTIONS.map(({ key, label, Icon }) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => {
+                  handleReact(contextMenu.message._id, key);
+                  setContextMenu(null);
+                }}
+                className="flex-1 rounded p-1.5 text-zinc-600 transition hover:bg-zinc-100 hover:text-[#5c8a73] flex items-center justify-center"
+                title={label}
+              >
+                <Icon className="h-3.5 w-3.5" />
+              </button>
+            ))}
+          </div>
+
           <button
-            type="submit"
-            disabled={sending}
-            className="inline-flex items-center gap-1.5 rounded-md bg-[#5c8a73] px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-[#4d7661] disabled:opacity-60"
+            type="button"
+            onClick={() => {
+              setReplyingTo(contextMenu.message);
+              setContextMenu(null);
+              setTimeout(() => inputRef.current?.focus(), 0);
+            }}
+            className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs font-medium text-zinc-700 hover:bg-zinc-100 hover:text-zinc-900"
           >
-            <Send className="h-3.5 w-3.5" />
-            Send
+            <CornerUpLeft className="h-3.5 w-3.5 text-zinc-500" />
+            Reply
           </button>
-        </form>
+
+          <button
+            type="button"
+            onClick={() => {
+              navigator.clipboard?.writeText(contextMenu.message.content);
+              setChatNotice("Message copied to clipboard.");
+              setContextMenu(null);
+            }}
+            className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs font-medium text-zinc-700 hover:bg-zinc-100 hover:text-zinc-900"
+          >
+            <Copy className="h-3.5 w-3.5 text-zinc-500" />
+            Copy Message
+          </button>
+
+          {contextMenu.message.author?._id !== user?.id && (
+            <button
+              type="button"
+              onClick={() => {
+                setReportingId(contextMenu.message._id);
+                setReportReason("");
+                setContextMenu(null);
+              }}
+              className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs font-medium text-amber-700 hover:bg-amber-50"
+            >
+              <Flag className="h-3.5 w-3.5" />
+              Report Message
+            </button>
+          )}
+
+          {(user?.role === "admin" ||
+            user?.role === "mod" ||
+            (user?.id && contextMenu.message.author?._id === user.id)) && (
+            <button
+              type="button"
+              onClick={() => {
+                handleDeleteMessage(contextMenu.message._id);
+                setContextMenu(null);
+              }}
+              className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs font-medium text-red-600 hover:bg-red-50"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              Delete Message
+            </button>
+          )}
+        </div>
       )}
     </div>
   );

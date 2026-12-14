@@ -12,6 +12,7 @@ export interface IChatMessage extends Document {
   isDeleted?: boolean;
   deletedBy?: string;
   reactions: IChatReaction[];
+  replyTo?: mongoose.Types.ObjectId | null;
   createdAt: Date;
 }
 
@@ -36,6 +37,11 @@ const ChatMessageSchema = new Schema<IChatMessage>(
     isDeleted: { type: Boolean, default: false },
     deletedBy: { type: String, default: "" },
     reactions: { type: [ChatReactionSchema], default: [] },
+    replyTo: {
+      type: Schema.Types.ObjectId,
+      ref: "ChatMessage",
+      default: null,
+    },
   },
   { timestamps: true }
 );
