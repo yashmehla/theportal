@@ -10,6 +10,7 @@ export interface IPost extends Document {
   score: number;
   commentsCount: number;
   isPinned: boolean;
+  isLocked: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -35,6 +36,7 @@ const PostSchema = new Schema<IPost>(
     score: { type: Number, default: 1, index: true },
     commentsCount: { type: Number, default: 0 },
     isPinned: { type: Boolean, default: false },
+    isLocked: { type: Boolean, default: false },
   },
   { timestamps: true }
 );

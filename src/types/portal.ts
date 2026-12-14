@@ -31,6 +31,7 @@ export interface PostDTO {
   score: number;
   commentsCount: number;
   isPinned?: boolean;
+  isLocked?: boolean;
   createdAt: string;
   userVote: 1 | -1 | 0;
   author: AuthorDTO;

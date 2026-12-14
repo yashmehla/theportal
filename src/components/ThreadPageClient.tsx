@@ -17,6 +17,8 @@ import {
   Pin,
   Trash2,
   Shield,
+  Lock,
+  Unlock,
 } from "lucide-react";
 import type { CommentDTO, PostDTO, SessionUser } from "@/types/portal";
 import { getTagStyle } from "@/lib/tag-colors";
@@ -313,6 +315,19 @@ export function ThreadPageClient({
     }
   }
 
+  async function handleToggleLock() {
+    if (!post || user?.role !== "admin") return;
+    const res = await fetch(`/api/posts/${post._id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ isLocked: !post.isLocked }),
+    });
+    if (res.ok) {
+      const data = await res.json();
+      setPost({ ...post, isLocked: data.isLocked });
+    }
+  }
+
   async function handleDeletePost() {
     if (!post) return;
     const res = await fetch(`/api/posts/${post._id}`, { method: "DELETE" });
@@ -553,17 +568,40 @@ export function ThreadPageClient({
 
                     <div className="flex items-center gap-2">
                       {user?.role === "admin" && (
-                        <button
-                          onClick={handleTogglePin}
-                          className={`inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-semibold transition ${
-                            post.isPinned
-                              ? "bg-[#5c8a73] text-white"
-                              : "border border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50"
-                          }`}
-                        >
-                          <Pin className="h-3.5 w-3.5" />
-                          {post.isPinned ? "Pinned" : "Pin"}
-                        </button>
+                        <>
+                          <button
+                            onClick={handleTogglePin}
+                            className={`inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-semibold transition ${
+                              post.isPinned
+                                ? "bg-[#5c8a73] text-white"
+                                : "border border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50"
+                            }`}
+                          >
+                            <Pin className="h-3.5 w-3.5" />
+                            {post.isPinned ? "Pinned" : "Pin"}
+                          </button>
+
+                          <button
+                            onClick={handleToggleLock}
+                            className={`inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-semibold transition ${
+                              post.isLocked
+                                ? "bg-zinc-700 text-white"
+                                : "border border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50"
+                            }`}
+                          >
+                            {post.isLocked ? (
+                              <>
+                                <Unlock className="h-3.5 w-3.5" />
+                                Locked
+                              </>
+                            ) : (
+                              <>
+                                <Lock className="h-3.5 w-3.5" />
+                                Lock
+                              </>
+                            )}
+                          </button>
+                        </>
                       )}
                       {(user?.role === "admin" ||
                         (user?.id && post.author?._id === user.id)) && (
@@ -582,6 +620,12 @@ export function ThreadPageClient({
 
               {/* Comment Composer */}
               <div className="mt-4 rounded-lg border border-zinc-200 bg-white p-4">
+                {post.isLocked && user?.role !== "admin" ? (
+                  <p className="flex items-center gap-2 text-xs font-medium text-zinc-500">
+                    <Lock className="h-3.5 w-3.5" />
+                    Comments are locked on this post by an administrator.
+                  </p>
+                ) : (
                 <form
                   onSubmit={async (e) => {
                     e.preventDefault();
@@ -619,6 +663,7 @@ export function ThreadPageClient({
                     </button>
                   </div>
                 </form>
+                )}
               </div>
 
               {/* Comments Section */}

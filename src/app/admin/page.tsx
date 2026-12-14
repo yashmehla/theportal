@@ -2,14 +2,14 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
 import { auth } from "@/lib/auth";
-import { isAdminSession } from "@/lib/admin";
+import { isAdminSession, isSuperAdminEmail } from "@/lib/admin";
 import { AdminDashboardClient } from "@/components/AdminDashboardClient";
 
 async function AdminContent() {
   await connection();
   const session = await auth();
 
-  if (!isAdminSession(session)) {
+  if (!isAdminSession(session) || !session?.user?.id) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#f5f5f5] p-4">
         <div className="max-w-md rounded-lg border border-zinc-200 bg-white p-6 text-center">
@@ -29,7 +29,13 @@ async function AdminContent() {
     );
   }
 
-  return <AdminDashboardClient adminEmail={session?.user?.email || ""} />;
+  return (
+    <AdminDashboardClient
+      actorId={session.user.id}
+      adminEmail={session.user.email || ""}
+      isSuperAdmin={isSuperAdminEmail(session.user.email)}
+    />
+  );
 }
 
 export default function AdminPage() {

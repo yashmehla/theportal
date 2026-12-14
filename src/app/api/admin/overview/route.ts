@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
-import { isAdminSession } from "@/lib/admin";
+import { isAdminSession, isSuperAdminEmail } from "@/lib/admin";
 import { connectDB } from "@/lib/db";
+import { AuditLog } from "@/models/AuditLog";
 import { Comment } from "@/models/Comment";
 import { Community } from "@/models/Community";
 import { Post } from "@/models/Post";
@@ -16,19 +17,34 @@ export async function GET() {
   try {
     await connectDB();
 
-    const [usersCount, communitiesCount, postsCount, commentsCount, users, communities] =
-      await Promise.all([
-        User.countDocuments(),
-        Community.countDocuments(),
-        Post.countDocuments(),
-        Comment.countDocuments(),
-        User.find()
-          .sort({ createdAt: -1 })
-          .limit(100)
-          .select("name email department batchYear role isBanned createdAt")
-          .lean(),
-        Community.find().sort({ type: 1, name: 1 }).lean(),
-      ]);
+    const [
+      usersCount,
+      communitiesCount,
+      postsCount,
+      commentsCount,
+      users,
+      communities,
+      posts,
+      auditLogs,
+    ] = await Promise.all([
+      User.countDocuments(),
+      Community.countDocuments(),
+      Post.countDocuments(),
+      Comment.countDocuments(),
+      User.find()
+        .sort({ createdAt: -1 })
+        .limit(100)
+        .select("name email department batchYear role isBanned createdAt")
+        .lean(),
+      Community.find().sort({ type: 1, name: 1 }).lean(),
+      Post.find()
+        .sort({ isPinned: -1, createdAt: -1 })
+        .limit(50)
+        .populate("authorId", "name email department batchYear")
+        .populate("communityId", "slug name")
+        .lean(),
+      AuditLog.find().sort({ createdAt: -1 }).limit(50).lean(),
+    ]);
 
     return NextResponse.json({
       stats: {
@@ -44,6 +60,7 @@ export async function GET() {
         department: u.department,
         batchYear: u.batchYear,
         role: u.role,
+        isSuperAdmin: isSuperAdminEmail(u.email),
         isBanned: Boolean(u.isBanned),
         createdAt: u.createdAt,
       })),
@@ -56,6 +73,27 @@ export async function GET() {
         icon: c.icon,
         flairs: c.flairs,
         memberCount: c.memberCount,
+      })),
+      posts: posts.map((p) => ({
+        _id: p._id.toString(),
+        title: p.title,
+        flair: p.flair,
+        score: p.score,
+        commentsCount: p.commentsCount,
+        isPinned: Boolean(p.isPinned),
+        isLocked: Boolean(p.isLocked),
+        createdAt: p.createdAt,
+        author: p.authorId,
+        community: p.communityId,
+      })),
+      auditLogs: auditLogs.map((l) => ({
+        _id: l._id.toString(),
+        actorEmail: l.actorEmail,
+        action: l.action,
+        targetType: l.targetType,
+        targetLabel: l.targetLabel,
+        details: l.details,
+        createdAt: l.createdAt,
       })),
     });
   } catch (err) {

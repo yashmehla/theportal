@@ -24,6 +24,9 @@ import {
   Layers,
   Shield,
   Pin,
+  Lock,
+  Unlock,
+  Trash2,
 } from "lucide-react";
 import type {
   CommunityDTO,
@@ -79,6 +82,7 @@ export function PortalShell({
   const [profileOpen, setProfileOpen] = useState(false);
   const [newPostOpen, setNewPostOpen] = useState(false);
   const [createCommunityOpen, setCreateCommunityOpen] = useState(false);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   const [newCommName, setNewCommName] = useState("");
   const [newCommType, setNewCommType] = useState<CommunityType>("club");
@@ -189,6 +193,35 @@ export function PortalShell({
     setCreateCommunityOpen(false);
     setNewCommName("");
     setNewCommDesc("");
+  }
+
+  async function handleAdminModeratePost(
+    postId: string,
+    updates: { isPinned?: boolean; isLocked?: boolean }
+  ) {
+    const res = await fetch(`/api/posts/${postId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(updates),
+    });
+    if (res.ok) {
+      const data = await res.json();
+      setPosts((prev) =>
+        prev.map((p) =>
+          p._id === postId
+            ? { ...p, isPinned: data.isPinned, isLocked: data.isLocked }
+            : p
+        )
+      );
+    }
+  }
+
+  async function handleAdminDeletePost(postId: string) {
+    const res = await fetch(`/api/posts/${postId}`, { method: "DELETE" });
+    if (res.ok) {
+      setPosts((prev) => prev.filter((p) => p._id !== postId));
+      setConfirmDeleteId(null);
+    }
   }
 
   function selectSpace(slug: string) {
@@ -688,6 +721,12 @@ export function PortalShell({
                                 PINNED
                               </span>
                             )}
+                            {post.isLocked && (
+                              <span className="inline-flex items-center gap-1 rounded bg-zinc-700 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-white">
+                                <Lock className="h-2.5 w-2.5" />
+                                LOCKED
+                              </span>
+                            )}
                             <span
                               className={`ml-auto rounded border px-2 py-0.5 text-[11px] font-medium ${getTagStyle(
                                 post.flair
@@ -733,6 +772,70 @@ export function PortalShell({
                                 <ExternalLink className="h-3.5 w-3.5" />
                                 Link
                               </a>
+                            )}
+
+                            {user?.role === "admin" && (
+                              <div className="ml-auto flex items-center gap-1">
+                                <button
+                                  onClick={() =>
+                                    handleAdminModeratePost(post._id, {
+                                      isPinned: !post.isPinned,
+                                    })
+                                  }
+                                  className={`inline-flex items-center gap-1 rounded px-1.5 py-1 text-[11px] font-medium transition ${
+                                    post.isPinned
+                                      ? "bg-[#5c8a73] text-white"
+                                      : "text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900"
+                                  }`}
+                                  title={post.isPinned ? "Unpin" : "Pin"}
+                                >
+                                  <Pin className="h-3 w-3" />
+                                  {post.isPinned ? "Unpin" : "Pin"}
+                                </button>
+
+                                <button
+                                  onClick={() =>
+                                    handleAdminModeratePost(post._id, {
+                                      isLocked: !post.isLocked,
+                                    })
+                                  }
+                                  className={`inline-flex items-center gap-1 rounded px-1.5 py-1 text-[11px] font-medium transition ${
+                                    post.isLocked
+                                      ? "bg-zinc-700 text-white"
+                                      : "text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900"
+                                  }`}
+                                  title={
+                                    post.isLocked ? "Unlock replies" : "Lock replies"
+                                  }
+                                >
+                                  {post.isLocked ? (
+                                    <Unlock className="h-3 w-3" />
+                                  ) : (
+                                    <Lock className="h-3 w-3" />
+                                  )}
+                                  {post.isLocked ? "Unlock" : "Lock"}
+                                </button>
+
+                                {confirmDeleteId === post._id ? (
+                                  <button
+                                    onClick={() =>
+                                      handleAdminDeletePost(post._id)
+                                    }
+                                    className="rounded bg-red-600 px-2 py-1 text-[11px] font-semibold text-white hover:bg-red-700"
+                                  >
+                                    Confirm
+                                  </button>
+                                ) : (
+                                  <button
+                                    onClick={() => setConfirmDeleteId(post._id)}
+                                    className="inline-flex items-center gap-1 rounded px-1.5 py-1 text-[11px] font-medium text-zinc-500 hover:bg-red-50 hover:text-red-600"
+                                    title="Delete post"
+                                  >
+                                    <Trash2 className="h-3 w-3" />
+                                    Delete
+                                  </button>
+                                )}
+                              </div>
                             )}
                           </div>
                         </div>

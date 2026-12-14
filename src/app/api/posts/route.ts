@@ -82,7 +82,8 @@ export async function GET(req: Request) {
       mediaUrl: p.mediaUrl ?? null,
       score: p.score,
       commentsCount: p.commentsCount,
-      isPinned: p.isPinned,
+      isPinned: Boolean(p.isPinned),
+      isLocked: Boolean(p.isLocked),
       createdAt: p.createdAt,
       userVote: userVotes.get(p._id.toString()) ?? 0,
       author: p.authorId,
@@ -121,6 +122,15 @@ export async function POST(req: Request) {
     }
 
     await connectDB();
+    const { User } = await import("@/models/User");
+    const dbUser = await User.findById(session.user.id).select("isBanned").lean();
+    if (dbUser?.isBanned) {
+      return NextResponse.json(
+        { error: "Your account has been suspended." },
+        { status: 403 }
+      );
+    }
+
     const community = await Community.findOne({ slug: communitySlug });
     if (!community) {
       return NextResponse.json(

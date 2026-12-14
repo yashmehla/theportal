@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import mongoose from "mongoose";
 import { auth } from "@/lib/auth";
+import { isAdminSession } from "@/lib/admin";
 import { connectDB } from "@/lib/db";
 import { Comment } from "@/models/Comment";
 import { Post } from "@/models/Post";
@@ -32,9 +33,24 @@ export async function POST(
     }
 
     await connectDB();
+    const { User } = await import("@/models/User");
+    const dbUser = await User.findById(session.user.id).select("isBanned").lean();
+    if (dbUser?.isBanned) {
+      return NextResponse.json(
+        { error: "Your account has been suspended." },
+        { status: 403 }
+      );
+    }
+
     const post = await Post.findById(id);
     if (!post) {
       return NextResponse.json({ error: "Post not found." }, { status: 404 });
+    }
+    if (post.isLocked && !isAdminSession(session)) {
+      return NextResponse.json(
+        { error: "Comments are locked on this post." },
+        { status: 403 }
+      );
     }
 
     const comment = await Comment.create({

@@ -1,7 +1,12 @@
 import { NextResponse } from "next/server";
 import mongoose from "mongoose";
 import { auth } from "@/lib/auth";
-import { isAdminEmail, isAdminSession } from "@/lib/admin";
+import {
+  canManageUser,
+  getRoleRank,
+  isAdminSession,
+  logAdminAction,
+} from "@/lib/admin";
 import { connectDB } from "@/lib/db";
 import { User } from "@/models/User";
 
@@ -10,7 +15,7 @@ export async function PATCH(
   context: { params: Promise<{ id: string }> }
 ) {
   const session = await auth();
-  if (!isAdminSession(session)) {
+  if (!isAdminSession(session) || !session?.user?.id) {
     return NextResponse.json({ error: "Admin access required." }, { status: 403 });
   }
 
@@ -27,21 +32,62 @@ export async function PATCH(
       return NextResponse.json({ error: "User not found." }, { status: 404 });
     }
 
-    if (isAdminEmail(target.email) && (body.isBanned === true || (body.role && body.role !== "admin"))) {
-      return NextResponse.json(
-        { error: "Built-in admin accounts cannot be demoted or banned." },
-        { status: 400 }
-      );
+    const actorRole = (session.user as unknown as { role?: string }).role;
+    const actorEmail = session.user.email ?? "";
+
+    const permission = canManageUser({
+      actorId: session.user.id,
+      actorRole,
+      actorEmail,
+      targetId: target._id.toString(),
+      targetRole: target.role,
+      targetEmail: target.email,
+    });
+
+    if (!permission.allowed) {
+      return NextResponse.json({ error: permission.reason }, { status: 403 });
     }
 
-    if (["student", "faculty", "admin"].includes(body.role)) {
-      target.role = body.role;
+    const actions: string[] = [];
+
+    if (typeof body.role === "string") {
+      if (!["student", "faculty", "admin"].includes(body.role)) {
+        return NextResponse.json({ error: "Invalid role." }, { status: 400 });
+      }
+      const actorRank = getRoleRank(actorRole, actorEmail);
+      const requestedRank = getRoleRank(body.role, null);
+      if (requestedRank >= actorRank) {
+        return NextResponse.json(
+          {
+            error:
+              "You can only assign roles strictly lower than your own rank.",
+          },
+          { status: 403 }
+        );
+      }
+      if (target.role !== body.role) {
+        actions.push(`role: ${target.role} -> ${body.role}`);
+        target.role = body.role;
+      }
     }
-    if (typeof body.isBanned === "boolean") {
+
+    if (typeof body.isBanned === "boolean" && target.isBanned !== body.isBanned) {
+      actions.push(body.isBanned ? "banned" : "unbanned");
       target.isBanned = body.isBanned;
     }
 
     await target.save();
+
+    if (actions.length > 0) {
+      await logAdminAction({
+        actorId: session.user.id,
+        actorEmail,
+        action: "UPDATE_USER",
+        targetType: "user",
+        targetLabel: target.email,
+        details: actions.join(", "),
+      });
+    }
 
     return NextResponse.json({
       user: {

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import mongoose from "mongoose";
 import { auth } from "@/lib/auth";
-import { isAdminSession } from "@/lib/admin";
+import { isAdminSession, logAdminAction } from "@/lib/admin";
 import { connectDB } from "@/lib/db";
 import { Comment } from "@/models/Comment";
 import { Post } from "@/models/Post";
@@ -77,6 +77,7 @@ export async function GET(
         score: post.score,
         commentsCount: post.commentsCount,
         isPinned: Boolean(post.isPinned),
+        isLocked: Boolean(post.isLocked),
         createdAt: post.createdAt,
         userVote: postVote,
         author: post.authorId,
@@ -131,12 +132,19 @@ export async function PATCH(
 
   try {
     const { id } = await context.params;
+    if (!mongoose.isValidObjectId(id)) {
+      return NextResponse.json({ error: "Post not found." }, { status: 404 });
+    }
     const body = await req.json();
     await connectDB();
 
+    const updates: Record<string, boolean> = {};
+    if (typeof body.isPinned === "boolean") updates.isPinned = body.isPinned;
+    if (typeof body.isLocked === "boolean") updates.isLocked = body.isLocked;
+
     const updated = await Post.findByIdAndUpdate(
       id,
-      { $set: { isPinned: Boolean(body.isPinned) } },
+      { $set: updates },
       { new: true }
     ).lean();
 
@@ -144,7 +152,23 @@ export async function PATCH(
       return NextResponse.json({ error: "Post not found." }, { status: 404 });
     }
 
-    return NextResponse.json({ isPinned: Boolean(updated.isPinned) });
+    if (session?.user?.id) {
+      await logAdminAction({
+        actorId: session.user.id,
+        actorEmail: session.user.email || "",
+        action: "MODERATE_POST",
+        targetType: "post",
+        targetLabel: updated.title.slice(0, 60),
+        details: Object.entries(updates)
+          .map(([k, v]) => `${k}=${v}`)
+          .join(", "),
+      });
+    }
+
+    return NextResponse.json({
+      isPinned: Boolean(updated.isPinned),
+      isLocked: Boolean(updated.isLocked),
+    });
   } catch (err) {
     console.error("PATCH /api/posts/[id] error:", err);
     return NextResponse.json(
@@ -165,6 +189,9 @@ export async function DELETE(
 
   try {
     const { id } = await context.params;
+    if (!mongoose.isValidObjectId(id)) {
+      return NextResponse.json({ error: "Post not found." }, { status: 404 });
+    }
     await connectDB();
 
     const post = await Post.findById(id);
@@ -173,7 +200,8 @@ export async function DELETE(
     }
 
     const isOwner = post.authorId.toString() === session.user.id;
-    if (!isOwner && !isAdminSession(session)) {
+    const isAdmin = isAdminSession(session);
+    if (!isOwner && !isAdmin) {
       return NextResponse.json({ error: "Forbidden." }, { status: 403 });
     }
 
@@ -190,6 +218,16 @@ export async function DELETE(
       }),
       Post.deleteOne({ _id: post._id }),
     ]);
+
+    if (isAdmin) {
+      await logAdminAction({
+        actorId: session.user.id,
+        actorEmail: session.user.email || "",
+        action: "DELETE_POST",
+        targetType: "post",
+        targetLabel: post.title.slice(0, 60),
+      });
+    }
 
     return NextResponse.json({ deleted: true });
   } catch (err) {

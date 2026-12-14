@@ -14,6 +14,11 @@ import {
   Search,
   Ban,
   CheckCircle2,
+  Pin,
+  Lock,
+  Unlock,
+  History,
+  Pencil,
 } from "lucide-react";
 import type { CommunityType } from "@/types/portal";
 
@@ -24,6 +29,7 @@ interface AdminUserRow {
   department: string;
   batchYear: string;
   role: "student" | "faculty" | "admin";
+  isSuperAdmin: boolean;
   isBanned: boolean;
   createdAt: string;
 }
@@ -39,6 +45,29 @@ interface AdminCommunityRow {
   memberCount: number;
 }
 
+interface AdminPostRow {
+  _id: string;
+  title: string;
+  flair: string;
+  score: number;
+  commentsCount: number;
+  isPinned: boolean;
+  isLocked: boolean;
+  createdAt: string;
+  author?: { name: string; email?: string; department?: string };
+  community?: { slug: string; name: string };
+}
+
+interface AuditLogRow {
+  _id: string;
+  actorEmail: string;
+  action: string;
+  targetType: string;
+  targetLabel: string;
+  details?: string;
+  createdAt: string;
+}
+
 interface AdminStats {
   usersCount: number;
   communitiesCount: number;
@@ -46,7 +75,15 @@ interface AdminStats {
   commentsCount: number;
 }
 
-export function AdminDashboardClient({ adminEmail }: { adminEmail: string }) {
+export function AdminDashboardClient({
+  actorId,
+  adminEmail,
+  isSuperAdmin,
+}: {
+  actorId: string;
+  adminEmail: string;
+  isSuperAdmin: boolean;
+}) {
   const [stats, setStats] = useState<AdminStats>({
     usersCount: 0,
     communitiesCount: 0,
@@ -55,12 +92,18 @@ export function AdminDashboardClient({ adminEmail }: { adminEmail: string }) {
   });
   const [users, setUsers] = useState<AdminUserRow[]>([]);
   const [communities, setCommunities] = useState<AdminCommunityRow[]>([]);
+  const [posts, setPosts] = useState<AdminPostRow[]>([]);
+  const [auditLogs, setAuditLogs] = useState<AuditLogRow[]>([]);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<"spaces" | "users">("spaces");
+  const [activeTab, setActiveTab] = useState<
+    "spaces" | "posts" | "users" | "audit"
+  >("spaces");
   const [userSearch, setUserSearch] = useState("");
+  const [postSearch, setPostSearch] = useState("");
   const [statusMsg, setStatusMsg] = useState("");
 
-  // New Space form
+  // Create / Edit Space form
+  const [editingSlug, setEditingSlug] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
   const [type, setType] = useState<CommunityType>("department");
@@ -68,7 +111,7 @@ export function AdminDashboardClient({ adminEmail }: { adminEmail: string }) {
   const [flairsInput, setFlairsInput] = useState(
     "Notes, Doubt, Project, Resource"
   );
-  const [creating, setCreating] = useState(false);
+  const [savingSpace, setSavingSpace] = useState(false);
 
   async function loadOverview() {
     setLoading(true);
@@ -79,6 +122,8 @@ export function AdminDashboardClient({ adminEmail }: { adminEmail: string }) {
         setStats(data.stats);
         setUsers(data.users ?? []);
         setCommunities(data.communities ?? []);
+        setPosts(data.posts ?? []);
+        setAuditLogs(data.auditLogs ?? []);
       }
     } finally {
       setLoading(false);
@@ -100,39 +145,87 @@ export function AdminDashboardClient({ adminEmail }: { adminEmail: string }) {
     );
   }, [users, userSearch]);
 
-  async function handleCreateSpace(e: React.FormEvent) {
+  const filteredPosts = useMemo(() => {
+    const q = postSearch.trim().toLowerCase();
+    if (!q) return posts;
+    return posts.filter(
+      (p) =>
+        p.title.toLowerCase().includes(q) ||
+        (p.author?.name ?? "").toLowerCase().includes(q) ||
+        (p.community?.name ?? "").toLowerCase().includes(q)
+    );
+  }, [posts, postSearch]);
+
+  function startEditSpace(c: AdminCommunityRow) {
+    setEditingSlug(c.slug);
+    setName(c.name);
+    setSlug(c.slug);
+    setType(c.type);
+    setDescription(c.description);
+    setFlairsInput(c.flairs.join(", "));
+  }
+
+  function resetSpaceForm() {
+    setEditingSlug(null);
+    setName("");
+    setSlug("");
+    setType("department");
+    setDescription("");
+    setFlairsInput("Notes, Doubt, Project, Resource");
+  }
+
+  async function handleSaveSpace(e: React.FormEvent) {
     e.preventDefault();
     setStatusMsg("");
-    setCreating(true);
+    setSavingSpace(true);
     try {
       const flairs = flairsInput
         .split(",")
         .map((f) => f.trim())
         .filter(Boolean);
-      const res = await fetch("/api/communities", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name,
-          slug: slug || name,
-          type,
-          description,
-          flairs,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setStatusMsg(data.error || "Could not create space.");
-        return;
+
+      if (editingSlug) {
+        const res = await fetch(`/api/communities/${editingSlug}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name, type, description, flairs }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          setStatusMsg(data.error || "Could not update space.");
+          return;
+        }
+        setCommunities((prev) =>
+          prev.map((c) =>
+            c.slug === editingSlug ? { ...c, ...data.community } : c
+          )
+        );
+        setStatusMsg(`Updated space "${name}".`);
+        resetSpaceForm();
+      } else {
+        const res = await fetch("/api/communities", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name,
+            slug: slug || name,
+            type,
+            description,
+            flairs,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          setStatusMsg(data.error || "Could not create space.");
+          return;
+        }
+        setCommunities((prev) => [...prev, data.community]);
+        setStats((s) => ({ ...s, communitiesCount: s.communitiesCount + 1 }));
+        setStatusMsg(`Created space "${data.community.name}".`);
+        resetSpaceForm();
       }
-      setCommunities((prev) => [...prev, data.community]);
-      setStats((s) => ({ ...s, communitiesCount: s.communitiesCount + 1 }));
-      setName("");
-      setSlug("");
-      setDescription("");
-      setStatusMsg(`Created space "${data.community.name}".`);
     } finally {
-      setCreating(false);
+      setSavingSpace(false);
     }
   }
 
@@ -148,6 +241,36 @@ export function AdminDashboardClient({ adminEmail }: { adminEmail: string }) {
         communitiesCount: Math.max(0, s.communitiesCount - 1),
       }));
       setStatusMsg(`Deleted space "::${targetSlug}".`);
+    }
+  }
+
+  async function handleModeratePost(
+    postId: string,
+    updates: { isPinned?: boolean; isLocked?: boolean }
+  ) {
+    const res = await fetch(`/api/posts/${postId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(updates),
+    });
+    if (res.ok) {
+      const data = await res.json();
+      setPosts((prev) =>
+        prev.map((p) =>
+          p._id === postId
+            ? { ...p, isPinned: data.isPinned, isLocked: data.isLocked }
+            : p
+        )
+      );
+    }
+  }
+
+  async function handleDeletePost(postId: string) {
+    const res = await fetch(`/api/posts/${postId}`, { method: "DELETE" });
+    if (res.ok) {
+      setPosts((prev) => prev.filter((p) => p._id !== postId));
+      setStats((s) => ({ ...s, postsCount: Math.max(0, s.postsCount - 1) }));
+      setStatusMsg("Post deleted.");
     }
   }
 
@@ -186,7 +309,7 @@ export function AdminDashboardClient({ adminEmail }: { adminEmail: string }) {
             </span>
           </Link>
           <span className="rounded bg-[#5c8a73] px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-white">
-            Admin
+            {isSuperAdmin ? "Super Admin" : "Admin"}
           </span>
         </div>
 
@@ -205,16 +328,14 @@ export function AdminDashboardClient({ adminEmail }: { adminEmail: string }) {
       </header>
 
       <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight text-zinc-950">
-              Portal Administration
-            </h1>
-            <p className="mt-1 text-sm text-zinc-500">
-              Manage campus spaces, departments, batches, user roles, and
-              moderation.
-            </p>
-          </div>
+        <div className="mb-6">
+          <h1 className="text-2xl font-bold tracking-tight text-zinc-950">
+            Portal Administration
+          </h1>
+          <p className="mt-1 text-sm text-zinc-500">
+            Manage spaces, moderate posts, enforce role hierarchy, and review
+            audit logs.
+          </p>
         </div>
 
         {/* Stats */}
@@ -266,7 +387,7 @@ export function AdminDashboardClient({ adminEmail }: { adminEmail: string }) {
         )}
 
         {/* Section Tabs */}
-        <div className="mb-4 flex items-center gap-4 border-b border-zinc-200 text-sm font-semibold">
+        <div className="mb-4 flex flex-wrap items-center gap-5 border-b border-zinc-200 text-sm font-semibold">
           <button
             onClick={() => setActiveTab("spaces")}
             className={`pb-2.5 transition ${
@@ -278,6 +399,16 @@ export function AdminDashboardClient({ adminEmail }: { adminEmail: string }) {
             Spaces ({communities.length})
           </button>
           <button
+            onClick={() => setActiveTab("posts")}
+            className={`pb-2.5 transition ${
+              activeTab === "posts"
+                ? "border-b-2 border-[#5c8a73] text-zinc-950"
+                : "text-zinc-500 hover:text-zinc-800"
+            }`}
+          >
+            Moderation ({posts.length})
+          </button>
+          <button
             onClick={() => setActiveTab("users")}
             className={`pb-2.5 transition ${
               activeTab === "users"
@@ -287,6 +418,20 @@ export function AdminDashboardClient({ adminEmail }: { adminEmail: string }) {
           >
             Users & Roles ({users.length})
           </button>
+          <button
+            onClick={() => {
+              setActiveTab("audit");
+              loadOverview();
+            }}
+            className={`inline-flex items-center gap-1.5 pb-2.5 transition ${
+              activeTab === "audit"
+                ? "border-b-2 border-[#5c8a73] text-zinc-950"
+                : "text-zinc-500 hover:text-zinc-800"
+            }`}
+          >
+            <History className="h-3.5 w-3.5" />
+            Audit Log
+          </button>
         </div>
 
         {loading ? (
@@ -295,16 +440,27 @@ export function AdminDashboardClient({ adminEmail }: { adminEmail: string }) {
           </div>
         ) : activeTab === "spaces" ? (
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-            {/* Create Space Form */}
+            {/* Create / Edit Space Form */}
             <div className="rounded-lg border border-zinc-200 border-t-[3px] border-t-[#5c8a73] bg-white p-5">
-              <h2 className="text-sm font-bold text-zinc-900">
-                Create Official Space
-              </h2>
+              <div className="flex items-center justify-between">
+                <h2 className="text-sm font-bold text-zinc-900">
+                  {editingSlug ? `Edit ::${editingSlug}` : "Create Space"}
+                </h2>
+                {editingSlug && (
+                  <button
+                    type="button"
+                    onClick={resetSpaceForm}
+                    className="text-xs font-medium text-zinc-500 hover:text-zinc-800"
+                  >
+                    Cancel
+                  </button>
+                )}
+              </div>
               <p className="mt-1 text-xs text-zinc-500">
-                Create Campus, Department, Batch, or Club spaces.
+                Create or update Campus, Department, Batch, or Club spaces.
               </p>
 
-              <form onSubmit={handleCreateSpace} className="mt-4 space-y-3">
+              <form onSubmit={handleSaveSpace} className="mt-4 space-y-3">
                 <div>
                   <label className="mb-1 block text-xs font-medium text-zinc-700">
                     Space Name
@@ -322,14 +478,15 @@ export function AdminDashboardClient({ adminEmail }: { adminEmail: string }) {
                 <div className="grid grid-cols-2 gap-2.5">
                   <div>
                     <label className="mb-1 block text-xs font-medium text-zinc-700">
-                      Slug (optional)
+                      Slug
                     </label>
                     <input
                       type="text"
+                      disabled={Boolean(editingSlug)}
                       value={slug}
                       onChange={(e) => setSlug(e.target.value)}
                       placeholder="cse"
-                      className="w-full rounded-md border border-zinc-300 bg-white px-3 py-1.5 font-mono text-xs focus:border-[#5c8a73] focus:outline-none"
+                      className="w-full rounded-md border border-zinc-300 bg-white px-3 py-1.5 font-mono text-xs disabled:bg-zinc-100 focus:border-[#5c8a73] focus:outline-none"
                     />
                   </div>
                   <div>
@@ -379,16 +536,20 @@ export function AdminDashboardClient({ adminEmail }: { adminEmail: string }) {
 
                 <button
                   type="submit"
-                  disabled={creating}
+                  disabled={savingSpace}
                   className="inline-flex w-full items-center justify-center gap-1.5 rounded-md bg-[#5c8a73] py-2 text-xs font-semibold text-white hover:bg-[#4d7661] disabled:opacity-60"
                 >
                   <Plus className="h-3.5 w-3.5" />
-                  {creating ? "Creating..." : "Create Space"}
+                  {savingSpace
+                    ? "Saving..."
+                    : editingSlug
+                      ? "Save Changes"
+                      : "Create Space"}
                 </button>
               </form>
             </div>
 
-            {/* Existing Spaces Table */}
+            {/* Existing Spaces */}
             <div className="rounded-lg border border-zinc-200 bg-white lg:col-span-2">
               <div className="border-b border-zinc-200 px-5 py-3.5">
                 <h2 className="text-sm font-bold text-zinc-900">
@@ -427,10 +588,17 @@ export function AdminDashboardClient({ adminEmail }: { adminEmail: string }) {
                         </p>
                       </div>
 
-                      <div className="flex shrink-0 items-center gap-3">
+                      <div className="flex shrink-0 items-center gap-2">
                         <span className="font-mono text-xs text-zinc-500">
-                          {c.memberCount} members
+                          {c.memberCount}
                         </span>
+                        <button
+                          onClick={() => startEditSpace(c)}
+                          className="rounded p-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-800"
+                          title="Edit space"
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                        </button>
                         <button
                           onClick={() => handleDeleteSpace(c.slug)}
                           className="rounded p-1.5 text-zinc-400 hover:bg-red-50 hover:text-red-600"
@@ -445,12 +613,124 @@ export function AdminDashboardClient({ adminEmail }: { adminEmail: string }) {
               )}
             </div>
           </div>
-        ) : (
+        ) : activeTab === "posts" ? (
           <div className="rounded-lg border border-zinc-200 bg-white">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 px-5 py-3.5">
               <h2 className="text-sm font-bold text-zinc-900">
-                Registered Users
+                Content Moderation
               </h2>
+              <div className="relative w-full sm:w-64">
+                <Search className="absolute left-3 top-2 h-3.5 w-3.5 text-zinc-400" />
+                <input
+                  type="text"
+                  value={postSearch}
+                  onChange={(e) => setPostSearch(e.target.value)}
+                  placeholder="Search posts or authors..."
+                  className="w-full rounded-md border border-zinc-300 bg-white py-1 pl-8 pr-3 text-xs focus:border-[#5c8a73] focus:outline-none"
+                />
+              </div>
+            </div>
+
+            {filteredPosts.length === 0 ? (
+              <div className="p-8 text-center text-xs text-zinc-400">
+                No posts found.
+              </div>
+            ) : (
+              <div className="divide-y divide-zinc-100">
+                {filteredPosts.map((p) => (
+                  <div
+                    key={p._id}
+                    className="flex flex-wrap items-center justify-between gap-4 px-5 py-3.5"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Link
+                          href={`/post/${p._id}`}
+                          className="text-sm font-semibold text-zinc-900 hover:text-[#5c8a73]"
+                        >
+                          {p.title}
+                        </Link>
+                        {p.isPinned && (
+                          <span className="rounded bg-[#5c8a73] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-white">
+                            PINNED
+                          </span>
+                        )}
+                        {p.isLocked && (
+                          <span className="rounded bg-zinc-700 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-white">
+                            LOCKED
+                          </span>
+                        )}
+                      </div>
+                      <p className="mt-0.5 text-xs text-zinc-500">
+                        {p.community?.name || "Campus"} ·{" "}
+                        {p.author?.name || "Student"} · {p.score} votes ·{" "}
+                        {p.commentsCount} comments
+                      </p>
+                    </div>
+
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        onClick={() =>
+                          handleModeratePost(p._id, { isPinned: !p.isPinned })
+                        }
+                        className={`inline-flex items-center gap-1 rounded border px-2.5 py-1 text-xs font-medium transition ${
+                          p.isPinned
+                            ? "border-[#5c8a73] bg-[#5c8a73] text-white"
+                            : "border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50"
+                        }`}
+                      >
+                        <Pin className="h-3 w-3" />
+                        {p.isPinned ? "Unpin" : "Pin"}
+                      </button>
+
+                      <button
+                        onClick={() =>
+                          handleModeratePost(p._id, { isLocked: !p.isLocked })
+                        }
+                        className={`inline-flex items-center gap-1 rounded border px-2.5 py-1 text-xs font-medium transition ${
+                          p.isLocked
+                            ? "border-zinc-700 bg-zinc-700 text-white"
+                            : "border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50"
+                        }`}
+                      >
+                        {p.isLocked ? (
+                          <>
+                            <Unlock className="h-3 w-3" />
+                            Unlock
+                          </>
+                        ) : (
+                          <>
+                            <Lock className="h-3 w-3" />
+                            Lock
+                          </>
+                        )}
+                      </button>
+
+                      <button
+                        onClick={() => handleDeletePost(p._id)}
+                        className="inline-flex items-center gap-1 rounded border border-zinc-200 bg-white px-2.5 py-1 text-xs font-medium text-zinc-600 hover:border-red-300 hover:bg-red-50 hover:text-red-600"
+                      >
+                        <Trash2 className="h-3 w-3" />
+                        Delete
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        ) : activeTab === "users" ? (
+          <div className="rounded-lg border border-zinc-200 bg-white">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 px-5 py-3.5">
+              <div>
+                <h2 className="text-sm font-bold text-zinc-900">
+                  Registered Users
+                </h2>
+                <p className="text-[11px] text-zinc-500">
+                  You cannot modify your own role or anyone of equal or higher
+                  rank.
+                </p>
+              </div>
               <div className="relative w-full sm:w-64">
                 <Search className="absolute left-3 top-2 h-3.5 w-3.5 text-zinc-400" />
                 <input
@@ -469,75 +749,148 @@ export function AdminDashboardClient({ adminEmail }: { adminEmail: string }) {
               </div>
             ) : (
               <div className="divide-y divide-zinc-100">
-                {filteredUsers.map((u) => (
-                  <div
-                    key={u._id}
-                    className="flex flex-wrap items-center justify-between gap-4 px-5 py-3"
-                  >
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span className="text-sm font-semibold text-zinc-900">
-                          {u.name}
-                        </span>
-                        {u.role === "admin" && (
-                          <span className="inline-flex items-center gap-1 rounded bg-[#5c8a73] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-white">
-                            <Shield className="h-2.5 w-2.5" />
-                            ADMIN
+                {filteredUsers.map((u) => {
+                  const isSelf = u._id === actorId;
+                  const actorRank = isSuperAdmin ? 3 : 2;
+                  const targetRank = u.isSuperAdmin
+                    ? 3
+                    : u.role === "admin"
+                      ? 2
+                      : u.role === "faculty"
+                        ? 1
+                        : 0;
+                  const canEdit = !isSelf && !u.isSuperAdmin && actorRank > targetRank;
+
+                  return (
+                    <div
+                      key={u._id}
+                      className="flex flex-wrap items-center justify-between gap-4 px-5 py-3"
+                    >
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className="text-sm font-semibold text-zinc-900">
+                            {u.name}
                           </span>
-                        )}
-                        {u.isBanned && (
-                          <span className="rounded bg-red-600 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-white">
-                            BANNED
-                          </span>
-                        )}
+                          {isSelf && (
+                            <span className="rounded bg-zinc-100 px-1.5 py-0.5 font-mono text-[10px] text-zinc-600">
+                              YOU
+                            </span>
+                          )}
+                          {u.isSuperAdmin ? (
+                            <span className="inline-flex items-center gap-1 rounded bg-zinc-900 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-white">
+                              <Shield className="h-2.5 w-2.5" />
+                              SUPER ADMIN
+                            </span>
+                          ) : u.role === "admin" ? (
+                            <span className="inline-flex items-center gap-1 rounded bg-[#5c8a73] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-white">
+                              <Shield className="h-2.5 w-2.5" />
+                              ADMIN
+                            </span>
+                          ) : null}
+                          {u.isBanned && (
+                            <span className="rounded bg-red-600 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-white">
+                              BANNED
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-xs text-zinc-500">
+                          {u.email} · {u.department} &apos;
+                          {u.batchYear?.slice(-2) || "27"}
+                        </p>
                       </div>
-                      <p className="text-xs text-zinc-500">
-                        {u.email} · {u.department} &apos;
-                        {u.batchYear?.slice(-2) || "27"}
-                      </p>
-                    </div>
 
-                    <div className="flex items-center gap-2">
-                      <select
-                        value={u.role}
-                        onChange={(e) =>
-                          handleUpdateUser(u._id, {
-                            role: e.target.value as
-                              | "student"
-                              | "faculty"
-                              | "admin",
-                          })
-                        }
-                        className="rounded-md border border-zinc-300 bg-white px-2.5 py-1 text-xs font-medium text-zinc-800 focus:border-[#5c8a73] focus:outline-none"
-                      >
-                        <option value="student">Student</option>
-                        <option value="faculty">Faculty</option>
-                        <option value="admin">Admin</option>
-                      </select>
+                      {canEdit ? (
+                        <div className="flex items-center gap-2">
+                          <select
+                            value={u.role}
+                            onChange={(e) =>
+                              handleUpdateUser(u._id, {
+                                role: e.target.value as
+                                  | "student"
+                                  | "faculty"
+                                  | "admin",
+                              })
+                            }
+                            className="rounded-md border border-zinc-300 bg-white px-2.5 py-1 text-xs font-medium text-zinc-800 focus:border-[#5c8a73] focus:outline-none"
+                          >
+                            <option value="student">Student</option>
+                            <option value="faculty">Faculty</option>
+                            {isSuperAdmin && (
+                              <option value="admin">Admin</option>
+                            )}
+                          </select>
 
-                      <button
-                        onClick={() =>
-                          handleUpdateUser(u._id, { isBanned: !u.isBanned })
-                        }
-                        className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-semibold transition ${
-                          u.isBanned
-                            ? "border-emerald-300 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
-                            : "border-zinc-300 bg-white text-zinc-700 hover:border-red-300 hover:bg-red-50 hover:text-red-700"
-                        }`}
-                      >
-                        {u.isBanned ? (
-                          <>
-                            <CheckCircle2 className="h-3.5 w-3.5" />
-                            Unban
-                          </>
-                        ) : (
-                          <>
-                            <Ban className="h-3.5 w-3.5" />
-                            Ban
-                          </>
-                        )}
-                      </button>
+                          <button
+                            onClick={() =>
+                              handleUpdateUser(u._id, { isBanned: !u.isBanned })
+                            }
+                            className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-semibold transition ${
+                              u.isBanned
+                                ? "border-emerald-300 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
+                                : "border-zinc-300 bg-white text-zinc-700 hover:border-red-300 hover:bg-red-50 hover:text-red-700"
+                            }`}
+                          >
+                            {u.isBanned ? (
+                              <>
+                                <CheckCircle2 className="h-3.5 w-3.5" />
+                                Unban
+                              </>
+                            ) : (
+                              <>
+                                <Ban className="h-3.5 w-3.5" />
+                                Ban
+                              </>
+                            )}
+                          </button>
+                        </div>
+                      ) : (
+                        <span className="font-mono text-[11px] text-zinc-400">
+                          Protected
+                        </span>
+                      )}
                     </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        ) : (
+          <div className="rounded-lg border border-zinc-200 bg-white">
+            <div className="border-b border-zinc-200 px-5 py-3.5">
+              <h2 className="text-sm font-bold text-zinc-900">
+                Moderation Audit Log
+              </h2>
+            </div>
+            {auditLogs.length === 0 ? (
+              <div className="p-8 text-center text-xs text-zinc-400">
+                No admin actions recorded yet.
+              </div>
+            ) : (
+              <div className="divide-y divide-zinc-100">
+                {auditLogs.map((l) => (
+                  <div
+                    key={l._id}
+                    className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-xs"
+                  >
+                    <div>
+                      <span className="font-semibold text-zinc-900">
+                        {l.actorEmail}
+                      </span>{" "}
+                      <span className="rounded bg-zinc-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-zinc-700">
+                        {l.action}
+                      </span>{" "}
+                      <span className="text-zinc-600">
+                        {l.targetType}: <strong>{l.targetLabel}</strong>
+                      </span>
+                      {l.details && (
+                        <span className="ml-2 font-mono text-[11px] text-zinc-500">
+                          ({l.details})
+                        </span>
+                      )}
+                    </div>
+                    <span className="font-mono text-[11px] text-zinc-400">
+                      {new Date(l.createdAt).toLocaleString()}
+                    </span>
                   </div>
                 ))}
               </div>
