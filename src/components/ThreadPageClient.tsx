@@ -68,9 +68,10 @@ function CommentNode({
   const [sending, setSending] = useState(false);
   const replies = childrenMap.get(comment._id) ?? [];
   const isUnverified = Boolean(user && user.emailVerified === false);
+  const isModOrAdmin = user?.role === "admin" || user?.role === "mod";
   const canDelete =
     !isUnverified &&
-    (user?.role === "admin" ||
+    (isModOrAdmin ||
       (user?.id && comment.author?._id === user.id));
 
   async function submitReply(e: React.FormEvent) {
@@ -218,6 +219,7 @@ export function ThreadPageClient({
   const [resending, setResending] = useState(false);
 
   const isUnverified = Boolean(user && user.emailVerified === false);
+  const isModOrAdmin = user?.role === "admin" || user?.role === "mod";
 
   useEffect(() => {
     setLoading(true);
@@ -335,7 +337,7 @@ export function ThreadPageClient({
   }
 
   async function handleTogglePin() {
-    if (!post || user?.role !== "admin") return;
+    if (!post || !isModOrAdmin) return;
     const res = await fetch(`/api/posts/${post._id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
@@ -348,7 +350,7 @@ export function ThreadPageClient({
   }
 
   async function handleToggleLock() {
-    if (!post || user?.role !== "admin") return;
+    if (!post || !isModOrAdmin) return;
     const res = await fetch(`/api/posts/${post._id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
@@ -407,13 +409,13 @@ export function ThreadPageClient({
         </Link>
 
         <div className="flex items-center gap-2">
-          {user?.role === "admin" && (
+          {isModOrAdmin && (
             <Link
               href="/admin"
               className="inline-flex items-center gap-1 rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-zinc-800 hover:bg-zinc-50"
             >
               <Shield className="h-3.5 w-3.5 text-[#5c8a73]" />
-              Admin
+              {user?.role === "admin" ? "Admin" : "Mod"}
             </Link>
           )}
           <Link
@@ -637,7 +639,7 @@ export function ThreadPageClient({
                     </span>
 
                     <div className="flex items-center gap-2">
-                      {user?.role === "admin" && (
+                      {isModOrAdmin && (
                         <>
                           <button
                             onClick={handleTogglePin}
@@ -673,7 +675,7 @@ export function ThreadPageClient({
                           </button>
                         </>
                       )}
-                      {(user?.role === "admin" ||
+                      {(isModOrAdmin ||
                         (user?.id && post.author?._id === user.id)) && (
                         <button
                           onClick={handleDeletePost}
@@ -694,7 +696,7 @@ export function ThreadPageClient({
                   <p className="text-xs font-medium text-amber-800">
                     Verify your email address to post comments.
                   </p>
-                ) : post.isLocked && user?.role !== "admin" ? (
+                ) : post.isLocked && !isModOrAdmin ? (
                   <p className="flex items-center gap-2 text-xs font-medium text-zinc-500">
                     <Lock className="h-3.5 w-3.5" />
                     Comments are locked on this post by an administrator.
