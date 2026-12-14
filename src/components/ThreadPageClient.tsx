@@ -67,9 +67,11 @@ function CommentNode({
   const [replyText, setReplyText] = useState("");
   const [sending, setSending] = useState(false);
   const replies = childrenMap.get(comment._id) ?? [];
+  const isUnverified = Boolean(user && user.emailVerified === false);
   const canDelete =
-    user?.role === "admin" ||
-    (user?.id && comment.author?._id === user.id);
+    !isUnverified &&
+    (user?.role === "admin" ||
+      (user?.id && comment.author?._id === user.id));
 
   async function submitReply(e: React.FormEvent) {
     e.preventDefault();
@@ -112,8 +114,9 @@ function CommentNode({
         <div className="mt-2.5 flex items-center gap-3 text-xs text-zinc-500">
           <div className="inline-flex items-center gap-1">
             <button
+              disabled={isUnverified}
               onClick={() => onVote(comment._id, 1)}
-              className={`rounded p-1 hover:bg-zinc-100 ${
+              className={`rounded p-1 hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-45 ${
                 comment.userVote === 1 ? "text-[#5c8a73]" : ""
               }`}
               aria-label="Upvote comment"
@@ -124,8 +127,9 @@ function CommentNode({
               {comment.score}
             </span>
             <button
+              disabled={isUnverified}
               onClick={() => onVote(comment._id, -1)}
-              className={`rounded p-1 hover:bg-zinc-100 ${
+              className={`rounded p-1 hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-45 ${
                 comment.userVote === -1 ? "text-blue-600" : ""
               }`}
               aria-label="Downvote comment"
@@ -134,13 +138,15 @@ function CommentNode({
             </button>
           </div>
 
-          <button
-            onClick={() => setReplyOpen((v) => !v)}
-            className="flex items-center gap-1 rounded px-2 py-1 font-medium hover:bg-zinc-100 hover:text-zinc-900"
-          >
-            <CornerDownRight className="h-3.5 w-3.5" />
-            Reply
-          </button>
+          {!isUnverified && (
+            <button
+              onClick={() => setReplyOpen((v) => !v)}
+              className="flex items-center gap-1 rounded px-2 py-1 font-medium hover:bg-zinc-100 hover:text-zinc-900"
+            >
+              <CornerDownRight className="h-3.5 w-3.5" />
+              Reply
+            </button>
+          )}
 
           {canDelete && (
             <button
@@ -537,8 +543,9 @@ export function ThreadPageClient({
                 {/* Vote Rail */}
                 <div className="flex w-12 shrink-0 flex-col items-center gap-0.5 border-r border-zinc-100 py-4">
                   <button
+                    disabled={isUnverified}
                     onClick={() => handlePostVote(1)}
-                    className={`rounded p-1 hover:bg-zinc-100 ${
+                    className={`rounded p-1 hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-45 ${
                       post.userVote === 1
                         ? "text-[#5c8a73]"
                         : "text-zinc-400 hover:text-zinc-700"
@@ -559,8 +566,9 @@ export function ThreadPageClient({
                     {post.score}
                   </span>
                   <button
+                    disabled={isUnverified}
                     onClick={() => handlePostVote(-1)}
-                    className={`rounded p-1 hover:bg-zinc-100 ${
+                    className={`rounded p-1 hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-45 ${
                       post.userVote === -1
                         ? "text-blue-600"
                         : "text-zinc-400 hover:text-zinc-700"
