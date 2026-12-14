@@ -2,8 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import PusherClient from "pusher-js";
 import { signOut } from "next-auth/react";
+import { getPusherClient } from "@/lib/pusher-client";
 import {
   Flame,
   Clock,
@@ -79,6 +79,7 @@ export function PortalShell({
   const [sort, setSort] = useState<"hot" | "new" | "top">("hot");
   const [flairFilter, setFlairFilter] = useState<string>("");
   const [searchQuery, setSearchQuery] = useState<string>("");
+  const [debouncedSearch, setDebouncedSearch] = useState<string>("");
   const [posts, setPosts] = useState<PostDTO[]>([]);
   const [loadingPosts, setLoadingPosts] = useState(true);
   const [postsPage, setPostsPage] = useState(1);
@@ -316,21 +317,18 @@ export function PortalShell({
     }
 
     fetchUnreadCounts();
-    const hasPusher = Boolean(
-      process.env.NEXT_PUBLIC_PUSHER_KEY &&
-        process.env.NEXT_PUBLIC_PUSHER_CLUSTER
-    );
-    const timer = setInterval(fetchUnreadCounts, hasPusher ? 30000 : 10000);
+    const pusher = getPusherClient();
+    const timer = setInterval(() => {
+      if (document.visibilityState === "visible") fetchUnreadCounts();
+    }, pusher ? 30000 : 10000);
 
-    let pusher: PusherClient | null = null;
-    if (
-      process.env.NEXT_PUBLIC_PUSHER_KEY &&
-      process.env.NEXT_PUBLIC_PUSHER_CLUSTER
-    ) {
-      pusher = new PusherClient(process.env.NEXT_PUBLIC_PUSHER_KEY, {
-        cluster: process.env.NEXT_PUBLIC_PUSHER_CLUSTER,
-      });
-      const userChannel = pusher.subscribe(`user-${user.id}`);
+    const onVisible = () => {
+      if (document.visibilityState === "visible") fetchUnreadCounts();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+
+    const userChannel = pusher ? pusher.subscribe(`user-${user.id}`) : null;
+    if (userChannel) {
       userChannel.bind("dm-notification", () => {
         if (activeSlug !== "__dm__") {
           setDmUnread((prev) => prev + 1);
@@ -341,12 +339,18 @@ export function PortalShell({
     return () => {
       active = false;
       clearInterval(timer);
-      if (pusher) {
+      document.removeEventListener("visibilitychange", onVisible);
+      if (pusher && userChannel) {
+        userChannel.unbind_all();
         pusher.unsubscribe(`user-${user.id}`);
-        pusher.disconnect();
       }
     };
   }, [user, communities, activeSlug, activeTab]);
+
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedSearch(searchQuery.trim()), 300);
+    return () => clearTimeout(t);
+  }, [searchQuery]);
 
   useEffect(() => {
     if (activeSlug === "__dm__") return;
@@ -358,7 +362,7 @@ export function PortalShell({
       page: "1",
     });
     if (flairFilter) params.set("flair", flairFilter);
-    if (searchQuery.trim()) params.set("q", searchQuery.trim());
+    if (debouncedSearch) params.set("q", debouncedSearch);
 
     fetch(`/api/posts?${params.toString()}`)
       .then((r) => r.json())
@@ -367,7 +371,7 @@ export function PortalShell({
         setPostsHasMore(Boolean(d.hasMore));
       })
       .finally(() => setLoadingPosts(false));
-  }, [activeSlug, sort, flairFilter, searchQuery]);
+  }, [activeSlug, sort, flairFilter, debouncedSearch]);
 
   async function loadMorePosts() {
     if (loadingMorePosts || !postsHasMore || activeSlug === "__dm__") return;
@@ -380,7 +384,7 @@ export function PortalShell({
         page: String(nextPage),
       });
       if (flairFilter) params.set("flair", flairFilter);
-      if (searchQuery.trim()) params.set("q", searchQuery.trim());
+      if (debouncedSearch) params.set("q", debouncedSearch);
 
       const res = await fetch(`/api/posts?${params.toString()}`);
       if (!res.ok) return;
@@ -1114,7 +1118,9 @@ export function PortalShell({
                 onJoin={() => handleToggleJoin(activeCommunity.slug)}
                 user={user}
                 onRequireAuth={() => setAuthOpen(true)}
-                onViewed={() => markChannelRead(activeCommunity.slug)}
+                onViewed={(syncServer = false) =>
+                  markChannelRead(activeCommunity.slug, syncServer)
+                }
                 onStartDM={(partnerId) => {
                   setDmPartnerId(partnerId);
                   setActiveSlug("__dm__");

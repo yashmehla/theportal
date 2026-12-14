@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import PusherClient from "pusher-js";
+import { getPusherClient } from "@/lib/pusher-client";
 import {
   Send,
   Search,
@@ -148,6 +148,7 @@ export function DirectMessagesPanel({
   const [conversations, setConversations] = useState<DmConversationDTO[]>([]);
   const [loadingList, setLoadingList] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [searchResults, setSearchResults] = useState<AuthorDTO[]>([]);
   const [activePartnerId, setActivePartnerId] = useState<string | null>(
     initialPartnerId ?? null
@@ -247,13 +248,18 @@ export function DirectMessagesPanel({
   }, []);
 
   useEffect(() => {
+    const t = setTimeout(() => setDebouncedSearch(searchQuery.trim()), 300);
+    return () => clearTimeout(t);
+  }, [searchQuery]);
+
+  useEffect(() => {
     if (!user) return;
     let active = true;
 
     async function loadList() {
       try {
-        const url = searchQuery.trim()
-          ? `/api/dm?q=${encodeURIComponent(searchQuery.trim())}`
+        const url = debouncedSearch
+          ? `/api/dm?q=${encodeURIComponent(debouncedSearch)}`
           : "/api/dm";
         const res = await fetch(url);
         if (!res.ok) return;
@@ -273,12 +279,19 @@ export function DirectMessagesPanel({
 
     loadList();
     const listPollMs = process.env.NEXT_PUBLIC_PUSHER_KEY ? 20000 : 6000;
-    const timer = setInterval(loadList, listPollMs);
+    const timer = setInterval(() => {
+      if (document.visibilityState === "visible") loadList();
+    }, listPollMs);
+    const onVisible = () => {
+      if (document.visibilityState === "visible") loadList();
+    };
+    document.addEventListener("visibilitychange", onVisible);
     return () => {
       active = false;
       clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [user, searchQuery, onUnreadChange]);
+  }, [user, debouncedSearch, onUnreadChange]);
 
   useEffect(() => {
     if (!user || !activePartnerId) {
@@ -315,13 +328,11 @@ export function DirectMessagesPanel({
 
     loadThread();
 
-    const key = process.env.NEXT_PUBLIC_PUSHER_KEY;
-    const cluster = process.env.NEXT_PUBLIC_PUSHER_CLUSTER;
+    const pusher = getPusherClient();
 
-    if (key && cluster) {
+    if (pusher) {
       setRealtimeMode("pusher");
       const convKey = [user.id, activePartnerId].sort().join("_");
-      const pusher = new PusherClient(key, { cluster });
       const channel = pusher.subscribe(`dm-${convKey}`);
 
       channel.bind("new-dm", (incoming: DirectMessageDTO) => {
@@ -388,12 +399,13 @@ export function DirectMessagesPanel({
         active = false;
         channel.unbind_all();
         pusher.unsubscribe(`dm-${convKey}`);
-        pusher.disconnect();
       };
     }
 
     setRealtimeMode("polling");
-    const timer = setInterval(loadThread, 4000);
+    const timer = setInterval(() => {
+      if (document.visibilityState === "visible") loadThread();
+    }, 4000);
     return () => {
       active = false;
       clearInterval(timer);

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import PusherClient from "pusher-js";
+import { getPusherClient } from "@/lib/pusher-client";
 import {
   Send,
   Radio,
@@ -32,7 +32,7 @@ interface LiveChatPanelProps {
   user: SessionUser | null;
   onRequireAuth: () => void;
   onStartDM?: (userId: string) => void;
-  onViewed?: () => void;
+  onViewed?: (syncServer?: boolean) => void;
 }
 
 const APPLE_EMOJI_CDN =
@@ -312,7 +312,7 @@ export function LiveChatPanel({
         if (active) {
           setMessages(data.messages ?? []);
           setHasMore(Boolean(data.hasMore));
-          onViewed?.();
+          onViewed?.(false);
         }
       } catch {
         // Ignore transient network errors
@@ -323,12 +323,10 @@ export function LiveChatPanel({
 
     fetchMessages();
 
-    const key = process.env.NEXT_PUBLIC_PUSHER_KEY;
-    const cluster = process.env.NEXT_PUBLIC_PUSHER_CLUSTER;
+    const pusher = getPusherClient();
 
-    if (key && cluster) {
+    if (pusher) {
       setRealtimeMode("pusher");
-      const pusher = new PusherClient(key, { cluster });
       const channel = pusher.subscribe(`chat-${communitySlug}`);
       channel.bind("new-message", (incoming: ChatMessageDTO) => {
         setMessages((prev) =>
@@ -337,7 +335,7 @@ export function LiveChatPanel({
         setTypingUsers((prev) =>
           prev.filter((t) => t.userId !== incoming.author?._id)
         );
-        onViewed?.();
+        onViewed?.(true);
       });
       channel.bind(
         "typing",
@@ -396,12 +394,13 @@ export function LiveChatPanel({
         active = false;
         channel.unbind_all();
         pusher.unsubscribe(`chat-${communitySlug}`);
-        pusher.disconnect();
       };
     }
 
     setRealtimeMode("polling");
-    const timer = setInterval(fetchMessages, 4000);
+    const timer = setInterval(() => {
+      if (document.visibilityState === "visible") fetchMessages();
+    }, 4000);
     return () => {
       active = false;
       clearInterval(timer);
