@@ -569,9 +569,9 @@ export function PortalShell({
   const totalUnseen = dmUnread + totalChannelUnread;
 
   return (
-    <div className="flex h-screen flex-col overflow-hidden bg-[#f5f5f5] text-[#111111]">
+    <div className="flex h-[100dvh] flex-col overflow-hidden bg-[#f5f5f5] text-[#111111]">
       {/* Top Navbar */}
-      <header className="relative z-20 flex h-[52px] shrink-0 items-center justify-between gap-4 border-b border-zinc-200 bg-white px-4">
+      <header className="relative z-20 flex h-[calc(52px+env(safe-area-inset-top))] shrink-0 items-center justify-between gap-4 border-b border-zinc-200 bg-white px-4 pt-[env(safe-area-inset-top)]">
         <div className="flex items-center gap-3">
           <button
             onClick={() => setMobileMenuOpen(true)}
