@@ -18,7 +18,7 @@ export function FirstVisitPreloader() {
     }
 
     try {
-      localStorage.setItem(STORAGE_KEY, "1");
+      sessionStorage.setItem(STORAGE_KEY, "1");
     } catch {
       // Ignore storage restrictions
     }

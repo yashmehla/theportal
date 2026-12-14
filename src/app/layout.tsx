@@ -38,7 +38,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <head>
         <script
           dangerouslySetInnerHTML={{
-            __html: `try{if(!localStorage.getItem("the-portal-visited")){document.documentElement.setAttribute("data-first-visit","1")}}catch(e){}`,
+            __html: `try{if(!sessionStorage.getItem("the-portal-visited")){document.documentElement.setAttribute("data-first-visit","1")}}catch(e){}`,
           }}
         />
       </head>
