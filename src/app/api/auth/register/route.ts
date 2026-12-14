@@ -4,6 +4,11 @@ import { connectDB } from "@/lib/db";
 import { isAdminEmail } from "@/lib/admin";
 import { inferBatchYearFromEmail } from "@/lib/batch-year";
 import { getAllowedEmailDomain, isEmailAllowed } from "@/lib/domain";
+import {
+  generateEmailToken,
+  isResendConfigured,
+  sendVerificationEmail,
+} from "@/lib/email";
 import { User } from "@/models/User";
 
 export async function POST(req: Request) {
@@ -43,6 +48,9 @@ export async function POST(req: Request) {
     }
 
     const passwordHash = await bcrypt.hash(password, 10);
+    const shouldVerify = isResendConfigured();
+    const tokenData = shouldVerify ? generateEmailToken() : null;
+
     const user = await User.create({
       name,
       email,
@@ -50,10 +58,28 @@ export async function POST(req: Request) {
       department,
       batchYear,
       role: isAdminEmail(email) ? "admin" : "student",
+      emailVerified: !shouldVerify,
+      ...(tokenData
+        ? {
+            verificationTokenHash: tokenData.tokenHash,
+            verificationExpires: new Date(Date.now() + 1000 * 60 * 60 * 24),
+          }
+        : {}),
     });
+
+    if (shouldVerify && tokenData) {
+      await sendVerificationEmail({
+        to: user.email,
+        name: user.name,
+        rawToken: tokenData.rawToken,
+      }).catch((e) => {
+        console.error("Failed to send verification email:", e);
+      });
+    }
 
     return NextResponse.json(
       {
+        requiresVerification: shouldVerify,
         user: {
           id: user._id.toString(),
           name: user.name,

@@ -6,6 +6,7 @@ import { connectDB } from "@/lib/db";
 import { isAdminEmail } from "@/lib/admin";
 import { inferBatchYearFromEmail } from "@/lib/batch-year";
 import { isEmailAllowed } from "@/lib/domain";
+import { isResendConfigured } from "@/lib/email";
 import { User } from "@/models/User";
 
 const providers = [];
@@ -39,6 +40,10 @@ providers.push(
 
       const valid = await bcrypt.compare(password, user.passwordHash);
       if (!valid) return null;
+
+      if (isResendConfigured() && user.emailVerified === false) {
+        return null;
+      }
 
       if (isAdminEmail(email) && user.role !== "admin") {
         user.role = "admin";
@@ -92,9 +97,14 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             department: "General",
             batchYear: inferBatchYearFromEmail(email),
             role: shouldBeAdmin ? "admin" : "student",
+            emailVerified: true,
           });
         } else if (shouldBeAdmin && dbUser.role !== "admin") {
           dbUser.role = "admin";
+          dbUser.emailVerified = true;
+          await dbUser.save();
+        } else if (!dbUser.emailVerified) {
+          dbUser.emailVerified = true;
           await dbUser.save();
         }
         user.id = dbUser._id.toString();

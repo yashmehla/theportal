@@ -1,9 +1,12 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
+import { isAdminSession } from "@/lib/admin";
 import { connectDB } from "@/lib/db";
 import { getPusherServer } from "@/lib/pusher";
 import { ChatMessage } from "@/models/ChatMessage";
 import { Community } from "@/models/Community";
+import { Membership } from "@/models/Membership";
+import { User } from "@/models/User";
 
 export async function GET(req: Request) {
   try {
@@ -60,12 +63,37 @@ export async function POST(req: Request) {
     }
 
     await connectDB();
+    const dbUser = await User.findById(session.user.id)
+      .select("isBanned")
+      .lean();
+    if (dbUser?.isBanned) {
+      return NextResponse.json(
+        { error: "Your account has been suspended." },
+        { status: 403 }
+      );
+    }
+
     const community = await Community.findOne({ slug }).select("_id").lean();
     if (!community) {
       return NextResponse.json(
         { error: "Sub-community not found." },
         { status: 404 }
       );
+    }
+
+    if (!isAdminSession(session)) {
+      const membership = await Membership.findOne({
+        userId: session.user.id,
+        communityId: community._id,
+      })
+        .select("_id")
+        .lean();
+      if (!membership) {
+        return NextResponse.json(
+          { error: "Join this space to send messages in its live room." },
+          { status: 403 }
+        );
+      }
     }
 
     const msg = await ChatMessage.create({

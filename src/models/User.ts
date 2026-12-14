@@ -9,6 +9,11 @@ export interface IUser extends Document {
   batchYear: string;
   role: "student" | "faculty" | "admin";
   isBanned: boolean;
+  emailVerified: boolean;
+  verificationTokenHash?: string;
+  verificationExpires?: Date;
+  resetTokenHash?: string;
+  resetExpires?: Date;
   bio?: string;
   createdAt: Date;
   updatedAt: Date;
@@ -34,6 +39,11 @@ const UserSchema = new Schema<IUser>(
       default: "student",
     },
     isBanned: { type: Boolean, default: false },
+    emailVerified: { type: Boolean, default: false },
+    verificationTokenHash: { type: String, select: false },
+    verificationExpires: { type: Date, select: false },
+    resetTokenHash: { type: String, select: false },
+    resetExpires: { type: Date, select: false },
     bio: { type: String, default: "", maxlength: 300 },
   },
   { timestamps: true }

@@ -530,6 +530,8 @@ export function PortalShell({
               <LiveChatPanel
                 communitySlug={activeCommunity.slug}
                 communityName={activeCommunity.name}
+                joined={activeCommunity.joined}
+                onJoin={() => handleToggleJoin(activeCommunity.slug)}
                 user={user}
                 onRequireAuth={() => setAuthOpen(true)}
               />
