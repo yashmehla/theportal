@@ -11,6 +11,15 @@ export async function GET(req: Request) {
     const slug = searchParams.get("community")?.trim() || "general";
 
     await connectDB();
+    const { User } = await import("@/models/User");
+    const dbUser = await User.findById(session.user.id).select("isBanned").lean();
+    if (dbUser?.isBanned) {
+      return NextResponse.json(
+        { error: "Your account has been suspended." },
+        { status: 403 }
+      );
+    }
+
     const community = await Community.findOne({ slug }).select("_id").lean();
     if (!community) {
       return NextResponse.json({ messages: [] });
@@ -58,6 +67,15 @@ export async function POST(req: Request) {
     }
 
     await connectDB();
+    const { User } = await import("@/models/User");
+    const dbUser = await User.findById(session.user.id).select("isBanned").lean();
+    if (dbUser?.isBanned) {
+      return NextResponse.json(
+        { error: "Your account has been suspended." },
+        { status: 403 }
+      );
+    }
+
     const community = await Community.findOne({ slug }).select("_id").lean();
     if (!community) {
       return NextResponse.json(

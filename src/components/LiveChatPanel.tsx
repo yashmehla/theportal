@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import PusherClient from "pusher-js";
-import { Send, Radio } from "lucide-react";
+import { Send, Radio, Trash2 } from "lucide-react";
 import type { ChatMessageDTO, SessionUser } from "@/types/portal";
 
 interface LiveChatPanelProps {
@@ -58,6 +58,14 @@ export function LiveChatPanel({
           prev.some((m) => m._id === incoming._id) ? prev : [...prev, incoming]
         );
       });
+      channel.bind(
+        "delete-message",
+        (payload: { messageId: string }) => {
+          setMessages((prev) =>
+            prev.filter((m) => m._id !== payload.messageId)
+          );
+        }
+      );
 
       return () => {
         active = false;
@@ -106,6 +114,13 @@ export function LiveChatPanel({
     }
   }
 
+  async function handleDeleteMessage(messageId: string) {
+    const res = await fetch(`/api/chat/${messageId}`, { method: "DELETE" });
+    if (res.ok) {
+      setMessages((prev) => prev.filter((m) => m._id !== messageId));
+    }
+  }
+
   return (
     <div className="flex h-[calc(100vh-17rem)] flex-col overflow-hidden rounded-lg border border-zinc-200 bg-white">
       <div className="flex items-center justify-between border-b border-zinc-200 bg-zinc-50 px-4 py-2.5 text-xs text-zinc-600">
@@ -127,8 +142,12 @@ export function LiveChatPanel({
             No messages in {communityName} yet. Start the conversation.
           </div>
         ) : (
-          messages.map((m) => (
-            <div key={m._id} className="flex items-start gap-2.5">
+          messages.map((m) => {
+            const canDelete =
+              user?.role === "admin" ||
+              (user?.id && m.author?._id === user.id);
+            return (
+            <div key={m._id} className="group flex items-start gap-2.5">
               <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-zinc-100 font-mono text-xs font-semibold text-zinc-700">
                 {(m.author?.name?.[0] || "J").toUpperCase()}
               </div>
@@ -149,13 +168,24 @@ export function LiveChatPanel({
                       minute: "2-digit",
                     })}
                   </span>
+                  {canDelete && (
+                    <button
+                      onClick={() => handleDeleteMessage(m._id)}
+                      className="ml-auto rounded p-1 text-zinc-400 opacity-0 transition hover:bg-red-50 hover:text-red-600 group-hover:opacity-100"
+                      title="Delete message"
+                      aria-label="Delete message"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  )}
                 </div>
                 <p className="mt-0.5 break-words text-sm text-zinc-700">
                   {m.content}
                 </p>
               </div>
             </div>
-          ))
+            );
+          })
         )}
         <div ref={bottomRef} />
       </div>
