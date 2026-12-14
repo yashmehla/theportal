@@ -16,6 +16,9 @@ const jetbrains = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_SITE_URL || "https://portal.mxhl.in"
+  ),
   title: "The Portal | Campus Community",
   description:
     "Campus community and forum for JMIT students, departments, batches, and clubs.",
