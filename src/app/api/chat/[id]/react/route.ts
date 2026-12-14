@@ -6,8 +6,20 @@ import { connectDB } from "@/lib/db";
 import { getPusherServer } from "@/lib/pusher";
 import { ChatMessage } from "@/models/ChatMessage";
 import { Community } from "@/models/Community";
+import { CustomEmoji } from "@/models/CustomEmoji";
 
-const ALLOWED_REACTIONS = new Set(["like", "heart", "fire", "laugh", "check"]);
+const ALLOWED_REACTIONS = new Set([
+  "like",
+  "heart",
+  "fire",
+  "laugh",
+  "check",
+  "celebrate",
+  "wow",
+  "clap",
+  "hundred",
+]);
+const CUSTOM_KEY_RE = /^custom:([a-z0-9_]{2,24})$/;
 
 export async function POST(
   req: Request,
@@ -32,7 +44,8 @@ export async function POST(
 
     const body = await req.json();
     const key = String(body.key ?? "").trim();
-    if (!ALLOWED_REACTIONS.has(key)) {
+    const customMatch = CUSTOM_KEY_RE.exec(key);
+    if (!ALLOWED_REACTIONS.has(key) && !customMatch) {
       return NextResponse.json(
         { error: "Unsupported reaction." },
         { status: 400 }
@@ -40,6 +53,15 @@ export async function POST(
     }
 
     await connectDB();
+    if (customMatch) {
+      const emojiExists = await CustomEmoji.exists({ name: customMatch[1] });
+      if (!emojiExists) {
+        return NextResponse.json(
+          { error: "Custom emoji not found." },
+          { status: 404 }
+        );
+      }
+    }
     const msg = await ChatMessage.findById(id);
     if (!msg || msg.isDeleted) {
       return NextResponse.json(

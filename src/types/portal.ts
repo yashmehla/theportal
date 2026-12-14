@@ -62,6 +62,12 @@ export interface ChatReactionDTO {
   reacted: boolean;
 }
 
+export interface CustomEmojiDTO {
+  _id: string;
+  name: string;
+  imageUrl: string;
+}
+
 export interface ChatReplyPreviewDTO {
   _id: string;
   content: string;

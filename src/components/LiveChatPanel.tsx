@@ -8,18 +8,16 @@ import {
   Trash2,
   Flag,
   SmilePlus,
-  ThumbsUp,
-  Heart,
-  Flame,
-  Laugh,
-  Check,
   CornerUpLeft,
   Copy,
   X,
+  Plus,
+  Upload,
 } from "lucide-react";
 import type {
   ChatMessageDTO,
   ChatReactionDTO,
+  CustomEmojiDTO,
   SessionUser,
 } from "@/types/portal";
 import { VerifiedBadge } from "./VerifiedBadge";
@@ -33,19 +31,142 @@ interface LiveChatPanelProps {
   onRequireAuth: () => void;
 }
 
+const APPLE_EMOJI_CDN =
+  "https://cdn.jsdelivr.net/npm/emoji-datasource-apple@15.1.2/img/apple/64";
+
 const REACTION_OPTIONS = [
-  { key: "like", label: "Like", Icon: ThumbsUp },
-  { key: "heart", label: "Love", Icon: Heart },
-  { key: "fire", label: "Fire", Icon: Flame },
-  { key: "laugh", label: "Haha", Icon: Laugh },
-  { key: "check", label: "Agree", Icon: Check },
+  { key: "like", label: "Like", code: "1f44d", fallback: "\u{1F44D}" },
+  { key: "heart", label: "Love", code: "2764-fe0f", fallback: "\u{2764}\u{FE0F}" },
+  { key: "fire", label: "Fire", code: "1f525", fallback: "\u{1F525}" },
+  { key: "laugh", label: "Haha", code: "1f602", fallback: "\u{1F602}" },
+  { key: "celebrate", label: "Celebrate", code: "1f389", fallback: "\u{1F389}" },
+  { key: "wow", label: "Wow", code: "1f62e", fallback: "\u{1F62E}" },
+  { key: "clap", label: "Clap", code: "1f44f", fallback: "\u{1F44F}" },
+  { key: "hundred", label: "100", code: "1f4af", fallback: "\u{1F4AF}" },
+  { key: "check", label: "Agree", code: "2705", fallback: "\u{2705}" },
 ] as const;
 
-function ReactionIcon({ k }: { k: string }) {
+function AppleEmojiImg({
+  code,
+  label,
+  fallback,
+  className = "h-4 w-4",
+}: {
+  code: string;
+  label: string;
+  fallback: string;
+  className?: string;
+}) {
+  const [failed, setFailed] = useState(false);
+  if (failed) {
+    return <span className="text-sm leading-none">{fallback}</span>;
+  }
+  return (
+    <img
+      src={`${APPLE_EMOJI_CDN}/${code}.png`}
+      alt={label}
+      loading="lazy"
+      onError={() => setFailed(true)}
+      className={`${className} shrink-0 select-none object-contain`}
+    />
+  );
+}
+
+function ReactionEmoji({
+  k,
+  customEmojis,
+  className = "h-4 w-4",
+}: {
+  k: string;
+  customEmojis: CustomEmojiDTO[];
+  className?: string;
+}) {
+  if (k.startsWith("custom:")) {
+    const name = k.slice(7);
+    const custom = customEmojis.find((e) => e.name === name);
+    if (custom) {
+      return (
+        <img
+          src={custom.imageUrl}
+          alt={`:${custom.name}:`}
+          title={`:${custom.name}:`}
+          className={`${className} shrink-0 rounded-sm object-contain`}
+        />
+      );
+    }
+    return <span className="font-mono text-[10px]">:{name}:</span>;
+  }
   const found = REACTION_OPTIONS.find((r) => r.key === k);
-  if (!found) return null;
-  const Icon = found.Icon;
-  return <Icon className="h-3 w-3" />;
+  if (!found) return <span className="text-xs">{k}</span>;
+  return (
+    <AppleEmojiImg
+      code={found.code}
+      label={found.label}
+      fallback={found.fallback}
+      className={className}
+    />
+  );
+}
+
+function renderMessageContent(
+  content: string,
+  customEmojis: CustomEmojiDTO[]
+) {
+  if (customEmojis.length === 0 || !content.includes(":")) {
+    return content;
+  }
+  const parts = content.split(/(:[a-z0-9_]{2,24}:)/g);
+  return parts.map((part, idx) => {
+    if (part.startsWith(":") && part.endsWith(":")) {
+      const name = part.slice(1, -1);
+      const custom = customEmojis.find((e) => e.name === name);
+      if (custom) {
+        return (
+          <img
+            key={`${idx}-${name}`}
+            src={custom.imageUrl}
+            alt={part}
+            title={part}
+            className="mx-0.5 inline-block h-5 w-5 align-text-bottom object-contain"
+          />
+        );
+      }
+    }
+    return <span key={idx}>{part}</span>;
+  });
+}
+
+async function resizeImageToDataUrl(file: File): Promise<string> {
+  if (file.type === "image/gif") {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result || ""));
+      reader.onerror = () => reject(new Error("Failed to read GIF."));
+      reader.readAsDataURL(file);
+    });
+  }
+  const bitmapUrl = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error("Invalid image file."));
+      el.src = bitmapUrl;
+    });
+    const maxDim = 128;
+    const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+    const w = Math.max(1, Math.round(img.width * scale));
+    const h = Math.max(1, Math.round(img.height * scale));
+    const canvas = document.createElement("canvas");
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("Canvas unsupported.");
+    ctx.drawImage(img, 0, 0, w, h);
+    return canvas.toDataURL("image/png");
+  } finally {
+    URL.revokeObjectURL(bitmapUrl);
+  }
 }
 
 export function LiveChatPanel({
@@ -70,11 +191,33 @@ export function LiveChatPanel({
     x: number;
     y: number;
   } | null>(null);
+  const [customEmojis, setCustomEmojis] = useState<CustomEmojiDTO[]>([]);
+  const [composerEmojiOpen, setComposerEmojiOpen] = useState(false);
+  const [addEmojiOpen, setAddEmojiOpen] = useState(false);
+  const [newEmojiName, setNewEmojiName] = useState("");
+  const [newEmojiUrl, setNewEmojiUrl] = useState("");
+  const [savingEmoji, setSavingEmoji] = useState(false);
   const [realtimeMode, setRealtimeMode] = useState<"pusher" | "polling">(
     "polling"
   );
   const bottomRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const emojiFileRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/emojis")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (active && data?.emojis) {
+          setCustomEmojis(data.emojis);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -431,16 +574,36 @@ export function LiveChatPanel({
 
                   {/* Quick Reaction Picker */}
                   {openPickerId === m._id && (
-                    <div className="absolute right-2 top-5 z-20 flex items-center gap-1 rounded-md border border-zinc-200 bg-white p-1 shadow-md">
-                      {REACTION_OPTIONS.map(({ key, label, Icon }) => (
+                    <div className="absolute right-2 top-5 z-20 flex max-w-[260px] flex-wrap items-center gap-1 rounded-lg border border-zinc-200 bg-white p-1.5 shadow-md">
+                      {REACTION_OPTIONS.map(({ key, label, code, fallback }) => (
                         <button
                           key={key}
                           type="button"
                           onClick={() => handleReact(m._id, key)}
-                          className="rounded p-1.5 text-zinc-600 hover:bg-zinc-100 hover:text-[#5c8a73]"
+                          className="rounded p-1.5 transition hover:scale-110 hover:bg-zinc-100"
                           title={label}
                         >
-                          <Icon className="h-3.5 w-3.5" />
+                          <AppleEmojiImg
+                            code={code}
+                            label={label}
+                            fallback={fallback}
+                            className="h-4 w-4"
+                          />
+                        </button>
+                      ))}
+                      {customEmojis.map((ce) => (
+                        <button
+                          key={ce._id}
+                          type="button"
+                          onClick={() => handleReact(m._id, `custom:${ce.name}`)}
+                          className="rounded p-1.5 transition hover:scale-110 hover:bg-zinc-100"
+                          title={`:${ce.name}:`}
+                        >
+                          <img
+                            src={ce.imageUrl}
+                            alt={`:${ce.name}:`}
+                            className="h-4 w-4 object-contain"
+                          />
                         </button>
                       ))}
                     </div>
@@ -456,7 +619,7 @@ export function LiveChatPanel({
                       </span>
                       <div className="min-w-0 flex-1">
                         <p className="break-words text-sm leading-snug text-zinc-800">
-                          {m.content}
+                          {renderMessageContent(m.content, customEmojis)}
                         </p>
                       </div>
                     </div>
@@ -487,7 +650,7 @@ export function LiveChatPanel({
                           </span>
                         </div>
                         <p className="break-words text-sm leading-snug text-zinc-800">
-                          {m.content}
+                          {renderMessageContent(m.content, customEmojis)}
                         </p>
                       </div>
                     </div>
@@ -501,13 +664,17 @@ export function LiveChatPanel({
                           key={r.key}
                           type="button"
                           onClick={() => handleReact(m._id, r.key)}
-                          className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 font-mono text-[11px] transition ${
+                          className={`inline-flex items-center gap-1.5 rounded-md border px-1.5 py-0.5 font-mono text-[11px] transition ${
                             r.reacted
                               ? "border-[#5c8a73] bg-[#5c8a73]/15 font-semibold text-[#3d5e4d]"
                               : "border-zinc-200 bg-zinc-50 text-zinc-600 hover:border-zinc-300"
                           }`}
                         >
-                          <ReactionIcon k={r.key} />
+                          <ReactionEmoji
+                            k={r.key}
+                            customEmojis={customEmojis}
+                            className="h-3.5 w-3.5"
+                          />
                           <span>{r.count}</span>
                         </button>
                       ))}
@@ -581,7 +748,186 @@ export function LiveChatPanel({
           </button>
         </div>
       ) : (
-        <div className="border-t border-zinc-200 bg-zinc-50">
+        <div className="relative border-t border-zinc-200 bg-zinc-50">
+          {composerEmojiOpen && (
+            <div className="absolute bottom-full right-3 mb-2 w-72 rounded-lg border border-zinc-200 bg-white p-3 shadow-lg z-30">
+              <div className="mb-2 flex items-center justify-between">
+                <span className="text-xs font-semibold text-zinc-700">
+                  Emojis
+                </span>
+                <div className="flex items-center gap-1">
+                  {(user?.role === "admin" || user?.role === "mod") && (
+                    <button
+                      type="button"
+                      onClick={() => setAddEmojiOpen((v) => !v)}
+                      className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-medium text-[#5c8a73] hover:bg-[#5c8a73]/10"
+                    >
+                      <Plus className="h-3 w-3" />
+                      Custom
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setComposerEmojiOpen(false)}
+                    className="rounded p-0.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
+
+              {addEmojiOpen &&
+                (user?.role === "admin" || user?.role === "mod") && (
+                  <div className="mb-2.5 space-y-2 rounded-md border border-zinc-200 bg-zinc-50 p-2">
+                    <input
+                      type="text"
+                      value={newEmojiName}
+                      onChange={(e) => setNewEmojiName(e.target.value)}
+                      placeholder="name (e.g. jmit_logo)"
+                      className="w-full rounded border border-zinc-300 bg-white px-2 py-1 text-xs focus:border-[#5c8a73] focus:outline-none"
+                    />
+                    <div className="flex items-center gap-1.5">
+                      <input
+                        type="text"
+                        value={newEmojiUrl}
+                        onChange={(e) => setNewEmojiUrl(e.target.value)}
+                        placeholder="Image URL or upload"
+                        className="min-w-0 flex-1 rounded border border-zinc-300 bg-white px-2 py-1 text-xs focus:border-[#5c8a73] focus:outline-none"
+                      />
+                      <input
+                        ref={emojiFileRef}
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp,image/gif"
+                        className="hidden"
+                        onChange={async (e) => {
+                          const file = e.target.files?.[0];
+                          if (!file) return;
+                          try {
+                            const dataUrl = await resizeImageToDataUrl(file);
+                            setNewEmojiUrl(dataUrl);
+                          } catch {
+                            setChatError("Could not process emoji image.");
+                          }
+                        }}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => emojiFileRef.current?.click()}
+                        className="rounded border border-zinc-300 bg-white p-1 text-zinc-600 hover:bg-zinc-100"
+                        title="Upload image"
+                      >
+                        <Upload className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={savingEmoji}
+                      onClick={async () => {
+                        if (!newEmojiName.trim() || !newEmojiUrl.trim()) return;
+                        setSavingEmoji(true);
+                        setChatError("");
+                        try {
+                          const res = await fetch("/api/emojis", {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({
+                              name: newEmojiName,
+                              imageUrl: newEmojiUrl,
+                            }),
+                          });
+                          const data = await res.json();
+                          if (!res.ok) {
+                            setChatError(data.error || "Could not add emoji.");
+                            return;
+                          }
+                          setCustomEmojis((prev) => [data.emoji, ...prev]);
+                          setNewEmojiName("");
+                          setNewEmojiUrl("");
+                          setAddEmojiOpen(false);
+                        } finally {
+                          setSavingEmoji(false);
+                        }
+                      }}
+                      className="w-full rounded bg-[#5c8a73] py-1 text-xs font-semibold text-white hover:bg-[#4d7661] disabled:opacity-60"
+                    >
+                      {savingEmoji ? "Saving..." : "Save Custom Emoji"}
+                    </button>
+                  </div>
+                )}
+
+              <div className="mb-2 flex flex-wrap gap-1">
+                {REACTION_OPTIONS.map(({ key, label, code, fallback }) => (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => {
+                      setText((prev) => `${prev}${fallback}`);
+                      inputRef.current?.focus();
+                    }}
+                    className="rounded p-1.5 transition hover:bg-zinc-100"
+                    title={label}
+                  >
+                    <AppleEmojiImg
+                      code={code}
+                      label={label}
+                      fallback={fallback}
+                      className="h-5 w-5"
+                    />
+                  </button>
+                ))}
+              </div>
+
+              {customEmojis.length > 0 && (
+                <div className="border-t border-zinc-100 pt-2">
+                  <div className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
+                    Portal Custom Emojis
+                  </div>
+                  <div className="flex max-h-28 flex-wrap gap-1 overflow-y-auto">
+                    {customEmojis.map((ce) => (
+                      <div key={ce._id} className="group/ce relative">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setText((prev) => `${prev}:${ce.name}: `);
+                            inputRef.current?.focus();
+                          }}
+                          className="rounded p-1.5 hover:bg-zinc-100"
+                          title={`:${ce.name}:`}
+                        >
+                          <img
+                            src={ce.imageUrl}
+                            alt={`:${ce.name}:`}
+                            className="h-5 w-5 object-contain"
+                          />
+                        </button>
+                        {(user?.role === "admin" || user?.role === "mod") && (
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              const res = await fetch(
+                                `/api/emojis?id=${encodeURIComponent(ce._id)}`,
+                                { method: "DELETE" }
+                              );
+                              if (res.ok) {
+                                setCustomEmojis((prev) =>
+                                  prev.filter((item) => item._id !== ce._id)
+                                );
+                              }
+                            }}
+                            className="absolute -right-1 -top-1 hidden rounded-full bg-red-600 p-0.5 text-white group-hover/ce:block"
+                            title="Delete custom emoji"
+                          >
+                            <X className="h-2.5 w-2.5" />
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
           {replyingTo && (
             <div className="flex items-center justify-between gap-2 border-b border-zinc-200 bg-zinc-100/80 px-3.5 py-1.5 text-xs text-zinc-600">
               <div className="flex min-w-0 items-center gap-1.5">
@@ -619,6 +965,17 @@ export function LiveChatPanel({
               }
               className="flex-1 rounded-md border border-zinc-300 bg-white px-3.5 py-1.5 text-sm text-zinc-900 placeholder-zinc-400 focus:border-[#5c8a73] focus:outline-none"
             />
+            {canInteract && (
+              <button
+                type="button"
+                onClick={() => setComposerEmojiOpen((v) => !v)}
+                className="rounded-md border border-zinc-300 bg-white p-1.5 text-zinc-500 transition hover:bg-zinc-100 hover:text-[#5c8a73]"
+                title="Emojis & custom emojis"
+                aria-label="Emojis & custom emojis"
+              >
+                <SmilePlus className="h-4 w-4" />
+              </button>
+            )}
             <button
               type="submit"
               disabled={sending}
@@ -636,10 +993,10 @@ export function LiveChatPanel({
         <div
           style={{ top: contextMenu.y, left: contextMenu.x }}
           onClick={(e) => e.stopPropagation()}
-          className="fixed z-50 w-52 rounded-lg border border-zinc-200 bg-white p-1.5 shadow-lg"
+          className="fixed z-50 w-56 rounded-lg border border-zinc-200 bg-white p-1.5 shadow-lg"
         >
-          <div className="flex items-center justify-between gap-1 border-b border-zinc-100 pb-1.5 mb-1">
-            {REACTION_OPTIONS.map(({ key, label, Icon }) => (
+          <div className="mb-1 flex flex-wrap items-center gap-1 border-b border-zinc-100 pb-1.5">
+            {REACTION_OPTIONS.slice(0, 5).map(({ key, label, code, fallback }) => (
               <button
                 key={key}
                 type="button"
@@ -647,10 +1004,33 @@ export function LiveChatPanel({
                   handleReact(contextMenu.message._id, key);
                   setContextMenu(null);
                 }}
-                className="flex-1 rounded p-1.5 text-zinc-600 transition hover:bg-zinc-100 hover:text-[#5c8a73] flex items-center justify-center"
+                className="flex flex-1 items-center justify-center rounded p-1.5 transition hover:scale-110 hover:bg-zinc-100"
                 title={label}
               >
-                <Icon className="h-3.5 w-3.5" />
+                <AppleEmojiImg
+                  code={code}
+                  label={label}
+                  fallback={fallback}
+                  className="h-4 w-4"
+                />
+              </button>
+            ))}
+            {customEmojis.slice(0, 5).map((ce) => (
+              <button
+                key={ce._id}
+                type="button"
+                onClick={() => {
+                  handleReact(contextMenu.message._id, `custom:${ce.name}`);
+                  setContextMenu(null);
+                }}
+                className="flex items-center justify-center rounded p-1.5 transition hover:scale-110 hover:bg-zinc-100"
+                title={`:${ce.name}:`}
+              >
+                <img
+                  src={ce.imageUrl}
+                  alt={`:${ce.name}:`}
+                  className="h-4 w-4 object-contain"
+                />
               </button>
             ))}
           </div>
