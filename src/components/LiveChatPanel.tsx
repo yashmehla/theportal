@@ -182,6 +182,7 @@ export function LiveChatPanel({
   onStartDM,
 }: LiveChatPanelProps) {
   const [messages, setMessages] = useState<ChatMessageDTO[]>([]);
+  const [loadingMessages, setLoadingMessages] = useState(true);
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
   const [chatError, setChatError] = useState("");
@@ -256,6 +257,7 @@ export function LiveChatPanel({
 
   useEffect(() => {
     let active = true;
+    setLoadingMessages(true);
 
     async function fetchMessages() {
       try {
@@ -269,6 +271,8 @@ export function LiveChatPanel({
         }
       } catch {
         // Ignore transient network errors
+      } finally {
+        if (active) setLoadingMessages(false);
       }
     }
 
@@ -494,7 +498,11 @@ export function LiveChatPanel({
       </div>
 
       <div className="flex-1 overflow-y-auto bg-white p-4">
-        {messages.length === 0 ? (
+        {loadingMessages && messages.length === 0 ? (
+          <div className="flex h-full items-center justify-center text-sm text-zinc-400 animate-pulse">
+            Loading messages...
+          </div>
+        ) : messages.length === 0 ? (
           <div className="flex h-full items-center justify-center text-sm text-zinc-400">
             No messages in {communityName} yet. Start the conversation.
           </div>

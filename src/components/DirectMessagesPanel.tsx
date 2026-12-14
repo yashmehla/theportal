@@ -146,6 +146,7 @@ export function DirectMessagesPanel({
   onUnreadChange,
 }: DirectMessagesPanelProps) {
   const [conversations, setConversations] = useState<DmConversationDTO[]>([]);
+  const [loadingList, setLoadingList] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState<AuthorDTO[]>([]);
   const [activePartnerId, setActivePartnerId] = useState<string | null>(
@@ -153,6 +154,7 @@ export function DirectMessagesPanel({
   );
   const [partner, setPartner] = useState<AuthorDTO | null>(null);
   const [messages, setMessages] = useState<DirectMessageDTO[]>([]);
+  const [loadingThread, setLoadingThread] = useState(false);
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
   const [dmError, setDmError] = useState("");
@@ -218,6 +220,8 @@ export function DirectMessagesPanel({
         onUnreadChange?.(totalUnread);
       } catch {
         // Ignore transient network errors
+      } finally {
+        if (active) setLoadingList(false);
       }
     }
 
@@ -237,6 +241,9 @@ export function DirectMessagesPanel({
     }
 
     let active = true;
+    setMessages([]);
+    setPartner(null);
+    setLoadingThread(true);
 
     async function loadThread() {
       try {
@@ -253,6 +260,8 @@ export function DirectMessagesPanel({
         );
       } catch {
         // Ignore transient network errors
+      } finally {
+        if (active) setLoadingThread(false);
       }
     }
 
@@ -566,7 +575,11 @@ export function DirectMessagesPanel({
           <div className="px-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
             Conversations
           </div>
-          {conversations.length === 0 ? (
+          {loadingList && conversations.length === 0 ? (
+            <div className="px-2 py-4 text-xs text-zinc-400 animate-pulse">
+              Loading conversations...
+            </div>
+          ) : conversations.length === 0 ? (
             <div className="px-2 py-4 text-xs text-zinc-400">
               No direct messages yet. Search for a student above to start
               chatting.
@@ -665,7 +678,11 @@ export function DirectMessagesPanel({
             </div>
 
             <div className="flex-1 overflow-y-auto bg-white p-4">
-              {messages.length === 0 ? (
+              {loadingThread && messages.length === 0 ? (
+                <div className="flex h-full items-center justify-center text-sm text-zinc-400 animate-pulse">
+                  Loading messages...
+                </div>
+              ) : messages.length === 0 ? (
                 <div className="flex h-full items-center justify-center text-sm text-zinc-400">
                   Start your direct message with {partner?.name || "this user"}.
                 </div>

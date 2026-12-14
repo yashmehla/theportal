@@ -72,6 +72,7 @@ export function PortalShell({
   allowedDomain,
 }: PortalShellProps) {
   const [communities, setCommunities] = useState<CommunityDTO[]>([]);
+  const [loadingCommunities, setLoadingCommunities] = useState(true);
   const [activeSlug, setActiveSlug] = useState<string>("all");
   const [activeTab, setActiveTab] = useState<"feed" | "chat">("feed");
   const [sort, setSort] = useState<"hot" | "new" | "top">("hot");
@@ -164,7 +165,8 @@ export function PortalShell({
       .then((d) => {
         setCommunities(d.communities ?? []);
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setLoadingCommunities(false));
 
     if (user) {
       fetch("/api/dm")
@@ -511,7 +513,14 @@ export function PortalShell({
           </button>
         </div>
 
-        {communities.length === 0 ? (
+        {loadingCommunities && communities.length === 0 ? (
+          <div className="space-y-2 px-2.5 py-2">
+            <div className="h-3 w-24 rounded bg-zinc-200 animate-pulse" />
+            <div className="h-7 w-full rounded bg-zinc-100 animate-pulse" />
+            <div className="h-7 w-full rounded bg-zinc-100 animate-pulse" />
+            <div className="h-7 w-4/5 rounded bg-zinc-100 animate-pulse" />
+          </div>
+        ) : communities.length === 0 ? (
           <div className="rounded-md border border-dashed border-zinc-200 p-3 text-center">
             <p className="text-xs text-zinc-500">No spaces created yet.</p>
             <button
