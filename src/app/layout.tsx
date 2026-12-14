@@ -33,7 +33,15 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="en"
       className={`${jakarta.variable} ${jetbrains.variable} h-full antialiased`}
+      suppressHydrationWarning
     >
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `try{if(!localStorage.getItem("the-portal-visited")){document.documentElement.setAttribute("data-first-visit","1")}}catch(e){}`,
+          }}
+        />
+      </head>
       <body className="min-h-full bg-[#f5f5f5] font-sans text-[#111111] selection:bg-[#d1b0b3]/35 selection:text-[#111111]">
         <Providers>
           <FirstVisitPreloader />

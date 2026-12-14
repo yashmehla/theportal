@@ -37,13 +37,7 @@ async function PortalContent() {
 
 export default function HomePage() {
   return (
-    <Suspense
-      fallback={
-        <div className="flex h-screen items-center justify-center bg-[#f5f5f5] text-sm text-zinc-500">
-          Loading The Portal...
-        </div>
-      }
-    >
+    <Suspense fallback={<div className="min-h-screen bg-[#f5f5f5]" />}>
       <PortalContent />
     </Suspense>
   );

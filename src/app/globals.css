@@ -38,3 +38,12 @@ body {
     transform: scaleX(1);
   }
 }
+
+/* Show preloader immediately before hydration on first visit */
+#portal-preloader {
+  display: none;
+}
+
+html[data-first-visit="1"] #portal-preloader {
+  display: flex;
+}

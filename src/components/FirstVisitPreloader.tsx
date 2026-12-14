@@ -5,34 +5,42 @@ import { useEffect, useState } from "react";
 const STORAGE_KEY = "the-portal-visited";
 
 export function FirstVisitPreloader() {
-  const [visible, setVisible] = useState(false);
   const [fading, setFading] = useState(false);
+  const [removed, setRemoved] = useState(false);
 
   useEffect(() => {
+    const isFirst =
+      document.documentElement.getAttribute("data-first-visit") === "1";
+
+    if (!isFirst) {
+      setRemoved(true);
+      return;
+    }
+
     try {
-      const seen = localStorage.getItem(STORAGE_KEY);
-      if (seen) return;
-
-      setVisible(true);
       localStorage.setItem(STORAGE_KEY, "1");
-
-      const fadeTimer = setTimeout(() => setFading(true), 1200);
-      const hideTimer = setTimeout(() => setVisible(false), 1700);
-
-      return () => {
-        clearTimeout(fadeTimer);
-        clearTimeout(hideTimer);
-      };
     } catch {
       // Ignore storage restrictions
     }
+
+    const fadeTimer = setTimeout(() => setFading(true), 1200);
+    const hideTimer = setTimeout(() => {
+      document.documentElement.removeAttribute("data-first-visit");
+      setRemoved(true);
+    }, 1700);
+
+    return () => {
+      clearTimeout(fadeTimer);
+      clearTimeout(hideTimer);
+    };
   }, []);
 
-  if (!visible) return null;
+  if (removed) return null;
 
   return (
     <div
-      className={`fixed inset-0 z-[100] flex flex-col items-center justify-center bg-white transition-opacity duration-500 ${
+      id="portal-preloader"
+      className={`fixed inset-0 z-[100] flex-col items-center justify-center bg-white transition-opacity duration-500 ${
         fading ? "pointer-events-none opacity-0" : "opacity-100"
       }`}
       aria-label="Loading The Portal"
