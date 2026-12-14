@@ -31,8 +31,11 @@ export const metadata: Metadata = {
   description:
     "Campus community and forum for JMIT students, departments, batches, and clubs.",
   icons: {
-    icon: [{ url: "/portal-logo.png", type: "image/png" }],
-    shortcut: "/portal-logo.png",
+    icon: [{ url: "/icon-192.png", type: "image/png" }],
+    shortcut: "/icon-192.png",
+    apple: [
+      { url: "/apple-touch-icon.png?v=2", sizes: "180x180", type: "image/png" },
+    ],
   },
   appleWebApp: {
     capable: true,
@@ -49,6 +52,16 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       suppressHydrationWarning
     >
       <head>
+        <link
+          rel="apple-touch-icon"
+          sizes="180x180"
+          href="/apple-touch-icon.png?v=2"
+        />
+        <link
+          rel="apple-touch-icon-precomposed"
+          sizes="180x180"
+          href="/apple-touch-icon.png?v=2"
+        />
         <script
           dangerouslySetInnerHTML={{
             __html: `try{if(!sessionStorage.getItem("the-portal-visited")){document.documentElement.setAttribute("data-first-visit","1")}}catch(e){}`,
