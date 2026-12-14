@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { Providers } from "@/components/Providers";
@@ -16,6 +16,13 @@ const jetbrains = JetBrains_Mono({
   weight: ["400", "500", "600"],
 });
 
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 1,
+  themeColor: "#ffffff",
+};
+
 export const metadata: Metadata = {
   metadataBase: new URL(
     process.env.NEXT_PUBLIC_SITE_URL || "https://portal.mxhl.in"
@@ -24,7 +31,16 @@ export const metadata: Metadata = {
   description:
     "Campus community and forum for JMIT students, departments, batches, and clubs.",
   icons: {
-    icon: "/portal-logo.png",
+    icon: [{ url: "/icon-192.png", type: "image/png" }],
+    shortcut: "/icon-192.png",
+    apple: [
+      { url: "/apple-touch-icon.png?v=2", sizes: "180x180", type: "image/png" },
+    ],
+  },
+  appleWebApp: {
+    capable: true,
+    title: "The Portal",
+    statusBarStyle: "default",
   },
 };
 
@@ -36,13 +52,23 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       suppressHydrationWarning
     >
       <head>
+        <link
+          rel="apple-touch-icon"
+          sizes="180x180"
+          href="/apple-touch-icon.png?v=2"
+        />
+        <link
+          rel="apple-touch-icon-precomposed"
+          sizes="180x180"
+          href="/apple-touch-icon.png?v=2"
+        />
         <script
           dangerouslySetInnerHTML={{
-            __html: `try{if(!localStorage.getItem("the-portal-visited")){document.documentElement.setAttribute("data-first-visit","1")}}catch(e){}`,
+            __html: `try{if(!sessionStorage.getItem("the-portal-visited")){document.documentElement.setAttribute("data-first-visit","1")}}catch(e){}`,
           }}
         />
       </head>
-      <body className="min-h-full bg-[#f5f5f5] font-sans text-[#111111] selection:bg-[#d1b0b3]/35 selection:text-[#111111]">
+      <body className="min-h-full bg-white font-sans text-[#111111] selection:bg-[#d1b0b3]/35 selection:text-[#111111]">
         <Providers>
           <FirstVisitPreloader />
           {children}

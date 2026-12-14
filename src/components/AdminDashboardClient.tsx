@@ -21,6 +21,7 @@ import {
   Pencil,
   Clock,
   Filter,
+  Flag,
 } from "lucide-react";
 import type { CommunityType } from "@/types/portal";
 
@@ -71,6 +72,19 @@ interface AuditLogRow {
   createdAt: string;
 }
 
+interface ChatReportRow {
+  _id: string;
+  messageId: string;
+  communitySlug: string;
+  reporterEmail: string;
+  reportedUserName: string;
+  messageContent: string;
+  reason: string;
+  status: "open" | "resolved" | "dismissed";
+  resolvedBy?: string;
+  createdAt: string;
+}
+
 interface AdminStats {
   usersCount: number;
   communitiesCount: number;
@@ -81,11 +95,13 @@ interface AdminStats {
 export function AdminDashboardClient({
   actorId,
   adminEmail,
+  isGlobalMod,
   isAdmin,
   isSuperAdmin,
 }: {
   actorId: string;
   adminEmail: string;
+  isGlobalMod: boolean;
   isAdmin: boolean;
   isSuperAdmin: boolean;
 }) {
@@ -98,11 +114,12 @@ export function AdminDashboardClient({
   const [users, setUsers] = useState<AdminUserRow[]>([]);
   const [communities, setCommunities] = useState<AdminCommunityRow[]>([]);
   const [posts, setPosts] = useState<AdminPostRow[]>([]);
+  const [reports, setReports] = useState<ChatReportRow[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditLogRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<
-    "spaces" | "posts" | "filter" | "users" | "audit"
-  >(isAdmin ? "spaces" : "posts");
+    "spaces" | "posts" | "reports" | "filter" | "users" | "audit"
+  >(isAdmin ? "spaces" : isGlobalMod ? "posts" : "reports");
   const [userSearch, setUserSearch] = useState("");
   const [postSearch, setPostSearch] = useState("");
   const [statusMsg, setStatusMsg] = useState("");
@@ -132,11 +149,12 @@ export function AdminDashboardClient({
   async function loadOverview() {
     setLoading(true);
     try {
-      const [overviewRes, modRes] = await Promise.all([
-        fetch("/api/admin/overview"),
-        fetch("/api/admin/moderation"),
+      const [overviewRes, modRes, reportsRes] = await Promise.all([
+        isGlobalMod ? fetch("/api/admin/overview") : Promise.resolve(null),
+        isGlobalMod ? fetch("/api/admin/moderation") : Promise.resolve(null),
+        fetch("/api/admin/reports"),
       ]);
-      if (overviewRes.ok) {
+      if (overviewRes && overviewRes.ok) {
         const data = await overviewRes.json();
         setStats(data.stats);
         setUsers(data.users ?? []);
@@ -144,7 +162,7 @@ export function AdminDashboardClient({
         setPosts(data.posts ?? []);
         setAuditLogs(data.auditLogs ?? []);
       }
-      if (modRes.ok) {
+      if (modRes && modRes.ok) {
         const modData = await modRes.json();
         if (modData.config) {
           setFilterEnabled(Boolean(modData.config.enabled));
@@ -156,6 +174,10 @@ export function AdminDashboardClient({
           setCustomWordsText((modData.config.customWords ?? []).join(", "));
           setAllowedWordsText((modData.config.allowedWords ?? []).join(", "));
         }
+      }
+      if (reportsRes.ok) {
+        const repData = await reportsRes.json();
+        setReports(repData.reports ?? []);
       }
     } finally {
       setLoading(false);
@@ -367,7 +389,35 @@ export function AdminDashboardClient({
     }
   }
 
+  async function handleReportAction(
+    reportId: string,
+    action: "resolve" | "dismiss" | "delete_message"
+  ) {
+    setStatusMsg("");
+    const res = await fetch(`/api/admin/reports/${reportId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action }),
+    });
+    if (res.ok) {
+      const data = await res.json();
+      setReports((prev) =>
+        prev.map((r) =>
+          r._id === reportId
+            ? { ...r, status: data.report.status, resolvedBy: data.report.resolvedBy }
+            : r
+        )
+      );
+      setStatusMsg(
+        action === "delete_message"
+          ? "Reported message deleted and report resolved."
+          : `Report marked as ${data.report.status}.`
+      );
+    }
+  }
+
   const actorRank = isSuperAdmin ? 4 : isAdmin ? 3 : 2;
+  const openReportsCount = reports.filter((r) => r.status === "open").length;
 
   return (
     <div className="min-h-screen bg-[#f5f5f5] text-[#111111]">
@@ -475,51 +525,73 @@ export function AdminDashboardClient({
               Spaces ({communities.length})
             </button>
           )}
+          {isGlobalMod && (
+            <button
+              onClick={() => setActiveTab("posts")}
+              className={`pb-2.5 transition ${
+                activeTab === "posts"
+                  ? "border-b-2 border-[#5c8a73] text-zinc-950"
+                  : "text-zinc-500 hover:text-zinc-800"
+              }`}
+            >
+              Moderation ({posts.length})
+            </button>
+          )}
           <button
-            onClick={() => setActiveTab("posts")}
-            className={`pb-2.5 transition ${
-              activeTab === "posts"
-                ? "border-b-2 border-[#5c8a73] text-zinc-950"
-                : "text-zinc-500 hover:text-zinc-800"
-            }`}
-          >
-            Moderation ({posts.length})
-          </button>
-          <button
-            onClick={() => setActiveTab("filter")}
+            onClick={() => setActiveTab("reports")}
             className={`inline-flex items-center gap-1.5 pb-2.5 transition ${
-              activeTab === "filter"
+              activeTab === "reports"
                 ? "border-b-2 border-[#5c8a73] text-zinc-950"
                 : "text-zinc-500 hover:text-zinc-800"
             }`}
           >
-            <Filter className="h-3.5 w-3.5" />
-            Word Filter & Timeouts
+            <Flag className="h-3.5 w-3.5" />
+            Reports
+            {openReportsCount > 0 && (
+              <span className="rounded-full bg-amber-600 px-1.5 py-0.5 font-mono text-[10px] text-white">
+                {openReportsCount}
+              </span>
+            )}
           </button>
-          <button
-            onClick={() => setActiveTab("users")}
-            className={`pb-2.5 transition ${
-              activeTab === "users"
-                ? "border-b-2 border-[#5c8a73] text-zinc-950"
-                : "text-zinc-500 hover:text-zinc-800"
-            }`}
-          >
-            Users ({users.length})
-          </button>
-          <button
-            onClick={() => {
-              setActiveTab("audit");
-              loadOverview();
-            }}
-            className={`inline-flex items-center gap-1.5 pb-2.5 transition ${
-              activeTab === "audit"
-                ? "border-b-2 border-[#5c8a73] text-zinc-950"
-                : "text-zinc-500 hover:text-zinc-800"
-            }`}
-          >
-            <History className="h-3.5 w-3.5" />
-            Audit Log
-          </button>
+          {isGlobalMod && (
+            <>
+              <button
+                onClick={() => setActiveTab("filter")}
+                className={`inline-flex items-center gap-1.5 pb-2.5 transition ${
+                  activeTab === "filter"
+                    ? "border-b-2 border-[#5c8a73] text-zinc-950"
+                    : "text-zinc-500 hover:text-zinc-800"
+                }`}
+              >
+                <Filter className="h-3.5 w-3.5" />
+                Word Filter &amp; Timeouts
+              </button>
+              <button
+                onClick={() => setActiveTab("users")}
+                className={`pb-2.5 transition ${
+                  activeTab === "users"
+                    ? "border-b-2 border-[#5c8a73] text-zinc-950"
+                    : "text-zinc-500 hover:text-zinc-800"
+                }`}
+              >
+                Users ({users.length})
+              </button>
+              <button
+                onClick={() => {
+                  setActiveTab("audit");
+                  loadOverview();
+                }}
+                className={`inline-flex items-center gap-1.5 pb-2.5 transition ${
+                  activeTab === "audit"
+                    ? "border-b-2 border-[#5c8a73] text-zinc-950"
+                    : "text-zinc-500 hover:text-zinc-800"
+                }`}
+              >
+                <History className="h-3.5 w-3.5" />
+                Audit Log
+              </button>
+            </>
+          )}
         </div>
 
         {loading ? (
@@ -802,6 +874,86 @@ export function AdminDashboardClient({
                         Delete
                       </button>
                     </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        ) : activeTab === "reports" ? (
+          <div className="rounded-lg border border-zinc-200 bg-white">
+            <div className="border-b border-zinc-200 px-5 py-3.5">
+              <h2 className="text-sm font-bold text-zinc-900">
+                Live Chat Reports
+              </h2>
+              <p className="text-xs text-zinc-500">
+                Visible to channel moderators, global moderators, admins, and
+                super admins.
+              </p>
+            </div>
+            {reports.length === 0 ? (
+              <div className="p-8 text-center text-xs text-zinc-400">
+                No reported messages.
+              </div>
+            ) : (
+              <div className="divide-y divide-zinc-100">
+                {reports.map((r) => (
+                  <div
+                    key={r._id}
+                    className="flex flex-wrap items-start justify-between gap-4 px-5 py-4"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2 text-xs">
+                        <span className="rounded bg-zinc-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-zinc-700">
+                          ::{r.communitySlug}
+                        </span>
+                        <span className="font-semibold text-zinc-900">
+                          {r.reportedUserName}
+                        </span>
+                        <span
+                          className={`rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase ${
+                            r.status === "open"
+                              ? "bg-amber-100 text-amber-800"
+                              : r.status === "resolved"
+                                ? "bg-emerald-100 text-emerald-800"
+                                : "bg-zinc-100 text-zinc-500"
+                          }`}
+                        >
+                          {r.status}
+                        </span>
+                      </div>
+                      <p className="mt-1.5 rounded border border-zinc-200 bg-zinc-50 px-3 py-2 text-sm text-zinc-800">
+                        {r.messageContent}
+                      </p>
+                      <p className="mt-1.5 text-xs text-zinc-500">
+                        Reason: <strong>{r.reason}</strong> · Reported by{" "}
+                        {r.reporterEmail}
+                      </p>
+                    </div>
+
+                    {r.status === "open" && (
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <button
+                          onClick={() =>
+                            handleReportAction(r._id, "delete_message")
+                          }
+                          className="rounded border border-red-200 bg-red-50 px-2.5 py-1 text-xs font-semibold text-red-700 hover:bg-red-100"
+                        >
+                          Delete &amp; Resolve
+                        </button>
+                        <button
+                          onClick={() => handleReportAction(r._id, "resolve")}
+                          className="rounded border border-zinc-200 bg-white px-2.5 py-1 text-xs font-semibold text-zinc-700 hover:bg-zinc-50"
+                        >
+                          Resolve
+                        </button>
+                        <button
+                          onClick={() => handleReportAction(r._id, "dismiss")}
+                          className="rounded px-2.5 py-1 text-xs font-medium text-zinc-500 hover:bg-zinc-100"
+                        >
+                          Dismiss
+                        </button>
+                      </div>
+                    )}
                   </div>
                 ))}
               </div>

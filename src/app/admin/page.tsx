@@ -7,13 +7,27 @@ import {
   isModOrAdminSession,
   isSuperAdminEmail,
 } from "@/lib/admin";
+import { connectDB } from "@/lib/db";
+import { Membership } from "@/models/Membership";
 import { AdminDashboardClient } from "@/components/AdminDashboardClient";
 
 async function AdminContent() {
   await connection();
   const session = await auth();
 
-  if (!isModOrAdminSession(session) || !session?.user?.id) {
+  let isChannelMod = false;
+  if (session?.user?.id && !isModOrAdminSession(session)) {
+    await connectDB();
+    const m = await Membership.findOne({
+      userId: session.user.id,
+      role: { $in: ["mod", "admin"] },
+    })
+      .select("_id")
+      .lean();
+    isChannelMod = Boolean(m);
+  }
+
+  if ((!isModOrAdminSession(session) && !isChannelMod) || !session?.user?.id) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#f5f5f5] p-4">
         <div className="max-w-md rounded-lg border border-zinc-200 bg-white p-6 text-center">
@@ -39,6 +53,7 @@ async function AdminContent() {
     <AdminDashboardClient
       actorId={session.user.id}
       adminEmail={session.user.email || ""}
+      isGlobalMod={isModOrAdminSession(session)}
       isAdmin={isAdminSession(session)}
       isSuperAdmin={isSuperAdminEmail(session.user.email)}
     />

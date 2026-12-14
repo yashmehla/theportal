@@ -8,6 +8,7 @@ import "@/models/Vote";
 import "@/models/ChatMessage";
 import "@/models/AuditLog";
 import "@/models/ModerationConfig";
+import "@/models/ChatReport";
 
 interface MongooseCache {
   conn: typeof mongoose | null;

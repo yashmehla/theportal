@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import mongoose from "mongoose";
 import { auth } from "@/lib/auth";
 import { isAdminSession } from "@/lib/admin";
 import { checkVerifiedSession } from "@/lib/verify-guard";
@@ -20,21 +21,57 @@ export async function GET(req: Request) {
       return NextResponse.json({ messages: [] });
     }
 
+    const session = await auth();
+    const viewerId = session?.user?.id ?? "";
+
     const messages = await ChatMessage.find({ communityId: community._id })
       .sort({ createdAt: -1 })
       .limit(60)
-      .populate("authorId", "name department batchYear role image")
+      .populate(
+        "authorId",
+        "name department batchYear role image emailVerified"
+      )
+      .populate({
+        path: "replyTo",
+        select: "content isDeleted authorId",
+        populate: { path: "authorId", select: "name" },
+      })
       .lean();
 
     return NextResponse.json({
-      messages: messages.reverse().map((m) => ({
-        _id: m._id.toString(),
-        content: m.content,
-        isDeleted: Boolean(m.isDeleted),
-        deletedBy: m.deletedBy || undefined,
-        createdAt: m.createdAt,
-        author: m.authorId,
-      })),
+      messages: messages.reverse().map((m) => {
+        const replyDoc = m.replyTo as unknown as {
+          _id?: mongoose.Types.ObjectId;
+          content?: string;
+          isDeleted?: boolean;
+          authorId?: { name?: string };
+        } | null;
+        return {
+          _id: m._id.toString(),
+          content: m.content,
+          isDeleted: Boolean(m.isDeleted),
+          deletedBy: m.deletedBy || undefined,
+          replyTo: replyDoc?._id
+            ? {
+                _id: replyDoc._id.toString(),
+                content: replyDoc.content || "",
+                isDeleted: Boolean(replyDoc.isDeleted),
+                author: { name: replyDoc.authorId?.name || "Student" },
+              }
+            : null,
+          reactions: (m.reactions ?? [])
+            .filter((r) => r.userIds && r.userIds.length > 0)
+            .map((r) => ({
+              key: r.key,
+              count: r.userIds.length,
+              reacted: viewerId
+                ? r.userIds.some((uid) => uid.toString() === viewerId)
+                : false,
+            })),
+          createdAt: m.createdAt,
+          author: m.authorId,
+        };
+      }),
     });
   } catch (err) {
     console.error("GET /api/chat error:", err);
@@ -57,6 +94,9 @@ export async function POST(req: Request) {
     const body = await req.json();
     const slug = String(body.communitySlug ?? "general").trim();
     const content = String(body.content ?? "").trim();
+    const rawReplyTo = body.replyTo ? String(body.replyTo).trim() : null;
+    const replyTo =
+      rawReplyTo && mongoose.isValidObjectId(rawReplyTo) ? rawReplyTo : null;
 
     if (!content) {
       return NextResponse.json(
@@ -107,15 +147,40 @@ export async function POST(req: Request) {
       communityId: community._id,
       authorId: session.user.id,
       content: cleanContent.slice(0, 2000),
+      replyTo,
     });
 
     const populated = await ChatMessage.findById(msg._id)
-      .populate("authorId", "name department batchYear role image")
+      .populate(
+        "authorId",
+        "name department batchYear role image emailVerified"
+      )
+      .populate({
+        path: "replyTo",
+        select: "content isDeleted authorId",
+        populate: { path: "authorId", select: "name" },
+      })
       .lean();
+
+    const replyDoc = populated?.replyTo as unknown as {
+      _id?: mongoose.Types.ObjectId;
+      content?: string;
+      isDeleted?: boolean;
+      authorId?: { name?: string };
+    } | null;
 
     const payload = {
       _id: msg._id.toString(),
       content: msg.content,
+      replyTo: replyDoc?._id
+        ? {
+            _id: replyDoc._id.toString(),
+            content: replyDoc.content || "",
+            isDeleted: Boolean(replyDoc.isDeleted),
+            author: { name: replyDoc.authorId?.name || "Student" },
+          }
+        : null,
+      reactions: [],
       createdAt: msg.createdAt,
       author: populated?.authorId,
     };

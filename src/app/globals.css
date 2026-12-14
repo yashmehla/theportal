@@ -6,10 +6,13 @@
   --font-mono: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
 }
 
+html,
 body {
-  background-color: #f5f5f5;
+  background-color: #ffffff;
   color: #111111;
   font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+  touch-action: manipulation;
+  overscroll-behavior-y: none;
 }
 
 ::-webkit-scrollbar {
@@ -39,6 +42,17 @@ body {
   }
 }
 
+@keyframes logo-reveal {
+  0% {
+    opacity: 0.15;
+    transform: scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
 /* Show preloader immediately before hydration on first visit */
 #portal-preloader {
   display: none;
@@ -46,4 +60,85 @@ body {
 
 html[data-first-visit="1"] #portal-preloader {
   display: flex;
+}
+
+/* Prevent iOS/mobile browsers from auto-zooming on input focus */
+@media (pointer: coarse), (max-width: 767px) {
+  input,
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+}
+
+@keyframes slide-in-left {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes slide-up-sheet {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.95) translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes tab-fade {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes msg-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

@@ -7,6 +7,7 @@ export interface AuthorDTO {
   batchYear?: string;
   role?: "student" | "faculty" | "admin";
   image?: string;
+  emailVerified?: boolean;
 }
 
 export interface CommunityDTO {
@@ -55,11 +56,54 @@ export interface CommentDTO {
   author: AuthorDTO;
 }
 
+export interface ChatReactionDTO {
+  key: string;
+  count: number;
+  reacted: boolean;
+}
+
+export interface CustomEmojiDTO {
+  _id: string;
+  name: string;
+  imageUrl: string;
+}
+
+export interface DmConversationDTO {
+  partner: AuthorDTO;
+  lastMessage: string;
+  lastMessageAt: string;
+  unreadCount: number;
+}
+
+export interface DirectMessageDTO {
+  _id: string;
+  content: string;
+  isDeleted?: boolean;
+  deletedBy?: string;
+  isRead?: boolean;
+  reactions?: ChatReactionDTO[];
+  replyTo?: ChatReplyPreviewDTO | null;
+  createdAt: string;
+  author: AuthorDTO;
+  recipientId: string;
+}
+
+export interface ChatReplyPreviewDTO {
+  _id: string;
+  content: string;
+  isDeleted?: boolean;
+  author?: {
+    name?: string;
+  };
+}
+
 export interface ChatMessageDTO {
   _id: string;
   content: string;
   isDeleted?: boolean;
   deletedBy?: string;
+  reactions?: ChatReactionDTO[];
+  replyTo?: ChatReplyPreviewDTO | null;
   createdAt: string;
   author: AuthorDTO;
 }

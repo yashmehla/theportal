@@ -81,7 +81,10 @@ export async function POST(
     ]);
 
     const populated = await Comment.findById(comment._id)
-      .populate("authorId", "name department batchYear role image")
+      .populate(
+        "authorId",
+        "name department batchYear role image emailVerified"
+      )
       .lean();
 
     return NextResponse.json(

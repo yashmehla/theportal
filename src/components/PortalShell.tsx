@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { signOut } from "next-auth/react";
 import {
@@ -40,6 +40,8 @@ import { AuthModal } from "./AuthModal";
 import { ProfileModal } from "./ProfileModal";
 import { NewPostModal } from "./NewPostModal";
 import { LiveChatPanel } from "./LiveChatPanel";
+import { DirectMessagesPanel } from "./DirectMessagesPanel";
+import { VerifiedBadge } from "./VerifiedBadge";
 
 interface PortalShellProps {
   user: SessionUser | null;
@@ -78,6 +80,39 @@ export function PortalShell({
   const [posts, setPosts] = useState<PostDTO[]>([]);
   const [loadingPosts, setLoadingPosts] = useState(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [dmPartnerId, setDmPartnerId] = useState<string | null>(null);
+  const [dmUnread, setDmUnread] = useState(0);
+  const [chatUnread, setChatUnread] = useState<Record<string, number>>({});
+  const urlInitializedRef = useRef(false);
+
+  function getReadMap(): Record<string, string> {
+    if (!user || typeof window === "undefined") return {};
+    try {
+      const raw = localStorage.getItem(`portal_chat_read_${user.id}`);
+      return raw ? (JSON.parse(raw) as Record<string, string>) : {};
+    } catch {
+      return {};
+    }
+  }
+
+  function markChannelRead(slug: string) {
+    if (!user || !slug || slug === "all" || slug === "home" || slug === "__dm__") {
+      return;
+    }
+    try {
+      const map = getReadMap();
+      map[slug] = new Date().toISOString();
+      localStorage.setItem(`portal_chat_read_${user.id}`, JSON.stringify(map));
+    } catch {
+      // Ignore storage errors
+    }
+    setChatUnread((prev) => {
+      if (!prev[slug]) return prev;
+      const next = { ...prev };
+      delete next[slug];
+      return next;
+    });
+  }
 
   const [authOpen, setAuthOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
@@ -97,19 +132,170 @@ export function PortalShell({
   const [commError, setCommError] = useState("");
 
   useEffect(() => {
-    const spaceParam = new URLSearchParams(window.location.search).get("space");
+    const params = new URLSearchParams(window.location.search);
+    const spaceParam = params.get("space");
+    const tabParam = params.get("tab");
+    const dmParam = params.get("dm");
+    const sortParam = params.get("sort");
+    const flairParam = params.get("flair");
+    const queryParam = params.get("q");
+
     if (spaceParam) {
       setActiveSlug(spaceParam);
+      if (spaceParam === "__dm__" && dmParam) {
+        setDmPartnerId(dmParam);
+      } else if (tabParam === "chat" && spaceParam !== "all") {
+        setActiveTab("chat");
+      }
     }
+    if (sortParam === "hot" || sortParam === "new" || sortParam === "top") {
+      setSort(sortParam);
+    }
+    if (flairParam) {
+      setFlairFilter(flairParam);
+    }
+    if (queryParam) {
+      setSearchQuery(queryParam);
+    }
+    urlInitializedRef.current = true;
+
     fetch("/api/communities")
       .then((r) => r.json())
       .then((d) => {
         setCommunities(d.communities ?? []);
       })
       .catch(() => {});
+
+    if (user) {
+      fetch("/api/dm")
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          if (d?.conversations) {
+            const total = (d.conversations as { unreadCount: number }[]).reduce(
+              (acc, c) => acc + (c.unreadCount || 0),
+              0
+            );
+            setDmUnread(total);
+          }
+        })
+        .catch(() => {});
+    }
+  }, [user]);
+
+  useEffect(() => {
+    if (!urlInitializedRef.current) return;
+    const params = new URLSearchParams();
+    if (activeSlug && activeSlug !== "all") {
+      params.set("space", activeSlug);
+      if (activeSlug === "__dm__" && dmPartnerId) {
+        params.set("dm", dmPartnerId);
+      } else if (activeTab === "chat") {
+        params.set("tab", "chat");
+      }
+    }
+    if (sort !== "hot") params.set("sort", sort);
+    if (flairFilter) params.set("flair", flairFilter);
+    if (searchQuery.trim()) params.set("q", searchQuery.trim());
+
+    const qs = params.toString();
+    const nextUrl = qs
+      ? `${window.location.pathname}?${qs}`
+      : window.location.pathname;
+    const currentUrl = `${window.location.pathname}${window.location.search}`;
+    if (nextUrl !== currentUrl) {
+      window.history.replaceState(null, "", nextUrl);
+    }
+  }, [activeSlug, activeTab, dmPartnerId, sort, flairFilter, searchQuery]);
+
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const syncViewport = () => {
+      document.documentElement.style.setProperty(
+        "--vv-height",
+        `${vv.height}px`
+      );
+      document.documentElement.style.setProperty(
+        "--vv-offset-top",
+        `${vv.offsetTop}px`
+      );
+      if (window.scrollY !== 0) {
+        window.scrollTo(0, 0);
+      }
+    };
+    syncViewport();
+    vv.addEventListener("resize", syncViewport);
+    vv.addEventListener("scroll", syncViewport);
+    return () => {
+      vv.removeEventListener("resize", syncViewport);
+      vv.removeEventListener("scroll", syncViewport);
+    };
   }, []);
 
   useEffect(() => {
+    if (activeTab === "chat" && activeSlug && activeSlug !== "__dm__") {
+      markChannelRead(activeSlug);
+    }
+  }, [activeSlug, activeTab]);
+
+  useEffect(() => {
+    if (!user || communities.length === 0) return;
+    let active = true;
+
+    async function fetchUnreadCounts() {
+      const joinedSlugs = communities
+        .filter((c) => c.joined || user?.role === "admin")
+        .map((c) => c.slug);
+
+      if (joinedSlugs.length > 0) {
+        try {
+          const res = await fetch("/api/chat/unread", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              lastRead: getReadMap(),
+              slugs: joinedSlugs,
+            }),
+          });
+          if (res.ok && active) {
+            const data = await res.json();
+            const counts = (data.counts ?? {}) as Record<string, number>;
+            if (activeTab === "chat" && activeSlug) {
+              delete counts[activeSlug];
+            }
+            setChatUnread(counts);
+          }
+        } catch {
+          // Ignore transient network errors
+        }
+      }
+
+      if (activeSlug !== "__dm__") {
+        try {
+          const dmRes = await fetch("/api/dm");
+          if (dmRes.ok && active) {
+            const d = await dmRes.json();
+            const total = (
+              (d.conversations ?? []) as { unreadCount: number }[]
+            ).reduce((acc, c) => acc + (c.unreadCount || 0), 0);
+            setDmUnread(total);
+          }
+        } catch {
+          // Ignore transient network errors
+        }
+      }
+    }
+
+    fetchUnreadCounts();
+    const timer = setInterval(fetchUnreadCounts, 10000);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, [user, communities, activeSlug, activeTab]);
+
+  useEffect(() => {
+    if (activeSlug === "__dm__") return;
     setLoadingPosts(true);
     const params = new URLSearchParams({
       community: activeSlug,
@@ -302,6 +488,27 @@ export function PortalShell({
             />
             <span>Joined</span>
           </button>
+
+          <button
+            onClick={() => (user ? selectSpace("__dm__") : setAuthOpen(true))}
+            className={`flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-[13px] font-medium transition ${
+              activeSlug === "__dm__"
+                ? "bg-[#5c8a73]/12 font-semibold text-zinc-950"
+                : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900"
+            }`}
+          >
+            <MessageSquare
+              className={`h-4 w-4 ${
+                activeSlug === "__dm__" ? "text-[#5c8a73]" : "text-zinc-400"
+              }`}
+            />
+            <span>Direct Messages</span>
+            {dmUnread > 0 && (
+              <span className="ml-auto rounded-full bg-[#5c8a73] px-1.5 py-0.5 font-mono text-[10px] font-bold text-white">
+                {dmUnread}
+              </span>
+            )}
+          </button>
         </div>
 
         {communities.length === 0 ? (
@@ -344,23 +551,30 @@ export function PortalShell({
               <div className="space-y-0.5">
                 {items.map((c) => {
                   const isActive = activeSlug === c.slug;
+                  const unread = chatUnread[c.slug] || 0;
                   return (
                     <button
                       key={c.slug}
                       onClick={() => selectSpace(c.slug)}
-                      className={`flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-[13px] transition ${
+                      className={`flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-[13px] transition ${
                         isActive
                           ? "border-l-2 border-[#5c8a73] bg-[#5c8a73]/10 font-semibold text-zinc-950"
-                          : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900"
+                          : unread > 0
+                            ? "font-bold text-zinc-950 hover:bg-zinc-100"
+                            : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900"
                       }`}
                     >
                       <span className="truncate">{c.name}</span>
-                      {c.joined && (
+                      {unread > 0 ? (
+                        <span className="shrink-0 rounded-full bg-[#5c8a73] px-1.5 py-0.5 font-mono text-[10px] font-bold leading-none text-white">
+                          {unread > 99 ? "99+" : unread}
+                        </span>
+                      ) : c.joined ? (
                         <span
                           className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#5c8a73]"
                           title="Joined"
                         />
-                      )}
+                      ) : null}
                     </button>
                   );
                 })}
@@ -373,17 +587,34 @@ export function PortalShell({
     </div>
   );
 
+  const totalChannelUnread = Object.values(chatUnread).reduce(
+    (sum, n) => sum + n,
+    0
+  );
+  const totalUnseen = dmUnread + totalChannelUnread;
+
   return (
-    <div className="flex h-screen flex-col overflow-hidden bg-[#f5f5f5] text-[#111111]">
+    <div
+      style={{
+        height: "var(--vv-height, 100dvh)",
+        top: "var(--vv-offset-top, 0px)",
+      }}
+      className="fixed inset-x-0 flex flex-col overflow-hidden bg-[#f5f5f5] text-[#111111]"
+    >
       {/* Top Navbar */}
       <header className="relative z-20 flex h-[52px] shrink-0 items-center justify-between gap-4 border-b border-zinc-200 bg-white px-4">
         <div className="flex items-center gap-3">
           <button
             onClick={() => setMobileMenuOpen(true)}
-            className="rounded-md p-1.5 text-zinc-600 hover:bg-zinc-100 lg:hidden"
+            className="relative rounded-md p-1.5 text-zinc-600 hover:bg-zinc-100 lg:hidden"
             aria-label="Open communities"
           >
             <Menu className="h-5 w-5" />
+            {totalUnseen > 0 && (
+              <span className="absolute -right-1 -top-1 rounded-full bg-[#5c8a73] px-1 py-0.2 font-mono text-[9px] font-bold leading-tight text-white">
+                {totalUnseen > 99 ? "99+" : totalUnseen}
+              </span>
+            )}
           </button>
 
           <button
@@ -415,6 +646,26 @@ export function PortalShell({
 
         {/* Right Actions */}
         <div className="flex items-center gap-2">
+          {user && (
+            <button
+              type="button"
+              onClick={() => selectSpace("__dm__")}
+              className={`relative rounded-md border p-1.5 transition ${
+                activeSlug === "__dm__"
+                  ? "border-[#5c8a73] bg-[#5c8a73]/10 text-[#3d5e4d]"
+                  : "border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
+              }`}
+              title="Direct Messages"
+              aria-label="Direct Messages"
+            >
+              <MessageSquare className="h-4 w-4" />
+              {dmUnread > 0 && (
+                <span className="absolute -right-1.5 -top-1.5 rounded-full bg-[#5c8a73] px-1.5 py-0.2 font-mono text-[10px] font-bold leading-tight text-white">
+                  {dmUnread > 99 ? "99+" : dmUnread}
+                </span>
+              )}
+            </button>
+          )}
           {isModOrAdmin && (
             <Link
               href="/admin"
@@ -514,19 +765,32 @@ export function PortalShell({
 
         {mobileMenuOpen && (
           <div className="fixed inset-0 z-40 flex lg:hidden">
-            <div className="w-64 shrink-0 border-r border-zinc-200">
+            <div className="w-64 shrink-0 border-r border-zinc-200 animate-[slide-in-left_0.22s_cubic-bezier(0.16,1,0.3,1)]">
               {sidebarContent}
             </div>
             <div
-              className="flex-1 bg-black/30"
+              className="flex-1 bg-black/30 animate-[fade-in_0.18s_ease-out]"
               onClick={() => setMobileMenuOpen(false)}
             />
           </div>
         )}
 
-        {/* Center Feed */}
-        <main className="min-w-0 flex-1 overflow-y-auto px-4 py-5 sm:px-6">
-          <div className="mx-auto max-w-3xl">
+        {/* Center Feed / Full-bleed DM Workspace */}
+        <main
+          className={
+            activeSlug === "__dm__"
+              ? "flex min-w-0 flex-1 flex-col overflow-hidden bg-white"
+              : "min-w-0 flex-1 overflow-y-auto px-4 py-5 sm:px-6"
+          }
+        >
+          <div
+            key={`${activeSlug}-${activeTab}`}
+            className={
+              activeSlug === "__dm__"
+                ? "flex h-full w-full flex-1 flex-col overflow-hidden animate-[tab-fade_0.18s_ease-out]"
+                : "mx-auto max-w-3xl animate-[tab-fade_0.18s_ease-out]"
+            }
+          >
             {/* Active Community Header */}
             {activeCommunity && (
               <div className="mb-3 rounded-lg border border-zinc-200 border-t-[3px] border-t-[#5c8a73] bg-white p-4">
@@ -585,13 +849,28 @@ export function PortalShell({
                     }`}
                   >
                     <Radio className="h-3.5 w-3.5 text-emerald-600" />
-                    Live Chat
+                    <span>Live Chat</span>
+                    {(chatUnread[activeCommunity.slug] || 0) > 0 && (
+                      <span className="rounded-full bg-[#5c8a73] px-1.5 py-0.5 font-mono text-[10px] font-bold leading-none text-white">
+                        {chatUnread[activeCommunity.slug] > 99
+                          ? "99+"
+                          : chatUnread[activeCommunity.slug]}
+                      </span>
+                    )}
                   </button>
                 </div>
               </div>
             )}
 
-            {activeTab === "chat" && activeCommunity ? (
+            {activeSlug === "__dm__" ? (
+              <DirectMessagesPanel
+                user={user}
+                initialPartnerId={dmPartnerId}
+                onSelectPartner={setDmPartnerId}
+                onRequireAuth={() => setAuthOpen(true)}
+                onUnreadChange={setDmUnread}
+              />
+            ) : activeTab === "chat" && activeCommunity ? (
               <LiveChatPanel
                 communitySlug={activeCommunity.slug}
                 communityName={activeCommunity.name}
@@ -599,6 +878,11 @@ export function PortalShell({
                 onJoin={() => handleToggleJoin(activeCommunity.slug)}
                 user={user}
                 onRequireAuth={() => setAuthOpen(true)}
+                onStartDM={(partnerId) => {
+                  setDmPartnerId(partnerId);
+                  setActiveSlug("__dm__");
+                  setActiveTab("feed");
+                }}
               />
             ) : (
               <>
@@ -776,10 +1060,13 @@ export function PortalShell({
                               {post.community?.name || "General"}
                             </button>
                             <span>·</span>
-                            <span>
+                            <span className="inline-flex items-center gap-1">
                               {post.author?.name || "JMIT Student"}
+                              <VerifiedBadge
+                                verified={post.author?.emailVerified}
+                              />
                               {post.author?.department && (
-                                <span className="ml-1 text-zinc-400">
+                                <span className="text-zinc-400">
                                   ({post.author.department} &apos;
                                   {post.author.batchYear?.slice(-2) || "27"})
                                 </span>
@@ -920,8 +1207,9 @@ export function PortalShell({
           </div>
         </main>
 
-        {/* Right Sidebar */}
-        <aside className="hidden w-72 shrink-0 overflow-y-auto border-l border-zinc-200 bg-[#f5f5f5] p-4 xl:block">
+        {/* Right Sidebar (hidden in DM view so DMs use full width) */}
+        {activeSlug !== "__dm__" && (
+          <aside className="hidden w-72 shrink-0 overflow-y-auto border-l border-zinc-200 bg-[#f5f5f5] p-4 xl:block">
           <div className="space-y-3">
             <div className="rounded-lg border border-zinc-200 border-t-[3px] border-t-[#5c8a73] bg-white p-4">
               <h2 className="text-xs font-bold uppercase tracking-wider text-zinc-900">
@@ -1034,8 +1322,22 @@ export function PortalShell({
                 </div>
               </div>
             )}
+
+            <div className="flex items-center justify-center gap-3 pt-1 text-[11px] text-zinc-400">
+              <Link href="/terms" className="hover:text-zinc-600 hover:underline">
+                Terms &amp; Conditions
+              </Link>
+              <span>·</span>
+              <Link
+                href="/privacy"
+                className="hover:text-zinc-600 hover:underline"
+              >
+                Privacy Policy
+              </Link>
+            </div>
           </div>
-        </aside>
+          </aside>
+        )}
       </div>
 
       {/* Modals */}

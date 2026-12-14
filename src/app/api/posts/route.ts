@@ -61,7 +61,10 @@ export async function GET(req: Request) {
     const posts = await Post.find(filter)
       .sort(sortQuery)
       .limit(50)
-      .populate("authorId", "name department batchYear role image")
+      .populate(
+        "authorId",
+        "name department batchYear role image emailVerified"
+      )
       .populate("communityId", "slug name icon type")
       .lean();
 
@@ -182,7 +185,10 @@ export async function POST(req: Request) {
     });
 
     const populated = await Post.findById(post._id)
-      .populate("authorId", "name department batchYear role image")
+      .populate(
+        "authorId",
+        "name department batchYear role image emailVerified"
+      )
       .populate("communityId", "slug name icon type")
       .lean();
 
