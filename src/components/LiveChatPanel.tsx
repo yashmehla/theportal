@@ -649,7 +649,7 @@ export function LiveChatPanel({
 
                   {/* Quick Reaction Picker */}
                   {openPickerId === m._id && (
-                    <div className="absolute right-2 top-5 z-20 flex max-w-[260px] flex-wrap items-center gap-1 rounded-lg border border-zinc-200 bg-white p-1.5 shadow-md">
+                    <div className="absolute right-2 top-5 z-20 flex max-w-[260px] flex-wrap items-center gap-1 rounded-lg border border-zinc-200 bg-white p-1.5 shadow-md animate-[pop-in_0.14s_ease-out]">
                       {REACTION_OPTIONS.map(({ key, label, code, fallback }) => (
                         <button
                           key={key}
@@ -825,7 +825,7 @@ export function LiveChatPanel({
       ) : (
         <div className="relative border-t border-zinc-200 bg-zinc-50">
           {composerEmojiOpen && (
-            <div className="absolute bottom-full right-3 mb-2 w-72 rounded-lg border border-zinc-200 bg-white p-3 shadow-lg z-30">
+            <div className="absolute bottom-full right-3 mb-2 w-72 rounded-lg border border-zinc-200 bg-white p-3 shadow-lg z-30 animate-[pop-in_0.14s_ease-out]">
               <div className="mb-2 flex items-center justify-between">
                 <span className="text-xs font-semibold text-zinc-700">
                   Emojis
@@ -1066,13 +1066,13 @@ export function LiveChatPanel({
       {contextMenu && (
         <>
           <div
-            className="fixed inset-0 z-40 bg-black/20 sm:hidden"
+            className="fixed inset-0 z-40 bg-black/20 animate-[fade-in_0.16s_ease-out] sm:hidden"
             onClick={() => setContextMenu(null)}
           />
           <div
             style={{ top: contextMenu.y, left: contextMenu.x }}
             onClick={(e) => e.stopPropagation()}
-            className="fixed z-50 w-56 rounded-lg border border-zinc-200 bg-white p-1.5 shadow-lg max-sm:inset-x-3 max-sm:bottom-3 max-sm:left-auto max-sm:top-auto max-sm:w-auto max-sm:rounded-xl max-sm:p-2"
+            className="fixed z-50 w-56 rounded-lg border border-zinc-200 bg-white p-1.5 shadow-lg max-sm:inset-x-3 max-sm:bottom-3 max-sm:left-auto max-sm:top-auto max-sm:w-auto max-sm:rounded-xl max-sm:p-2 max-sm:animate-[slide-up-sheet_0.2s_cubic-bezier(0.16,1,0.3,1)] sm:animate-[pop-in_0.14s_ease-out]"
           >
           <div className="mb-1 flex flex-wrap items-center gap-1 border-b border-zinc-100 pb-1.5">
             {REACTION_OPTIONS.slice(0, 5).map(({ key, label, code, fallback }) => (

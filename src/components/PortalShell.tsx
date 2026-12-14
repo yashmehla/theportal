@@ -765,11 +765,11 @@ export function PortalShell({
 
         {mobileMenuOpen && (
           <div className="fixed inset-0 z-40 flex lg:hidden">
-            <div className="w-64 shrink-0 border-r border-zinc-200">
+            <div className="w-64 shrink-0 border-r border-zinc-200 animate-[slide-in-left_0.22s_cubic-bezier(0.16,1,0.3,1)]">
               {sidebarContent}
             </div>
             <div
-              className="flex-1 bg-black/30"
+              className="flex-1 bg-black/30 animate-[fade-in_0.18s_ease-out]"
               onClick={() => setMobileMenuOpen(false)}
             />
           </div>
@@ -784,10 +784,11 @@ export function PortalShell({
           }
         >
           <div
+            key={`${activeSlug}-${activeTab}`}
             className={
               activeSlug === "__dm__"
-                ? "flex h-full w-full flex-1 flex-col overflow-hidden"
-                : "mx-auto max-w-3xl"
+                ? "flex h-full w-full flex-1 flex-col overflow-hidden animate-[tab-fade_0.18s_ease-out]"
+                : "mx-auto max-w-3xl animate-[tab-fade_0.18s_ease-out]"
             }
           >
             {/* Active Community Header */}

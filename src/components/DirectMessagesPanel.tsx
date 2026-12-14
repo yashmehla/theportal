@@ -613,7 +613,8 @@ export function DirectMessagesPanel({
 
       {/* Right Chat Thread Pane */}
       <div
-        className={`flex min-w-0 flex-1 flex-col bg-white ${
+        key={activePartnerId || "empty"}
+        className={`flex min-w-0 flex-1 flex-col bg-white animate-[tab-fade_0.18s_ease-out] ${
           activePartnerId ? "flex" : "hidden md:flex"
         }`}
       >
@@ -815,7 +816,7 @@ export function DirectMessagesPanel({
                         )}
 
                         {openPickerId === m._id && (
-                          <div className="absolute right-2 top-5 z-20 flex max-w-[260px] flex-wrap items-center gap-1 rounded-lg border border-zinc-200 bg-white p-1.5 shadow-md">
+                          <div className="absolute right-2 top-5 z-20 flex max-w-[260px] flex-wrap items-center gap-1 rounded-lg border border-zinc-200 bg-white p-1.5 shadow-md animate-[pop-in_0.14s_ease-out]">
                             {REACTION_OPTIONS.map(
                               ({ key, label, code, fallback }) => (
                                 <button
@@ -948,7 +949,7 @@ export function DirectMessagesPanel({
             ) : (
               <div className="relative border-t border-zinc-200 bg-zinc-50">
                 {composerEmojiOpen && (
-                  <div className="absolute bottom-full right-3 z-30 mb-2 w-72 rounded-lg border border-zinc-200 bg-white p-3 shadow-lg">
+                  <div className="absolute bottom-full right-3 z-30 mb-2 w-72 rounded-lg border border-zinc-200 bg-white p-3 shadow-lg animate-[pop-in_0.14s_ease-out]">
                     <div className="mb-2 flex items-center justify-between">
                       <span className="text-xs font-semibold text-zinc-700">
                         Emojis
@@ -1076,13 +1077,13 @@ export function DirectMessagesPanel({
       {contextMenu && (
         <>
           <div
-            className="fixed inset-0 z-40 bg-black/20 sm:hidden"
+            className="fixed inset-0 z-40 bg-black/20 animate-[fade-in_0.16s_ease-out] sm:hidden"
             onClick={() => setContextMenu(null)}
           />
           <div
             style={{ top: contextMenu.y, left: contextMenu.x }}
             onClick={(e) => e.stopPropagation()}
-            className="fixed z-50 w-56 rounded-lg border border-zinc-200 bg-white p-1.5 shadow-lg max-sm:inset-x-3 max-sm:bottom-3 max-sm:left-auto max-sm:top-auto max-sm:w-auto max-sm:rounded-xl max-sm:p-2"
+            className="fixed z-50 w-56 rounded-lg border border-zinc-200 bg-white p-1.5 shadow-lg max-sm:inset-x-3 max-sm:bottom-3 max-sm:left-auto max-sm:top-auto max-sm:w-auto max-sm:rounded-xl max-sm:p-2 max-sm:animate-[slide-up-sheet_0.2s_cubic-bezier(0.16,1,0.3,1)] sm:animate-[pop-in_0.14s_ease-out]"
           >
             <div className="mb-1 flex flex-wrap items-center gap-1 border-b border-zinc-100 pb-1.5">
               {REACTION_OPTIONS.slice(0, 5).map(
