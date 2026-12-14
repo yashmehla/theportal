@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { signOut } from "next-auth/react";
-import { getPusherClient } from "@/lib/pusher-client";
 import {
   Flame,
   Clock,
@@ -317,33 +316,19 @@ export function PortalShell({
     }
 
     fetchUnreadCounts();
-    const pusher = getPusherClient();
     const timer = setInterval(() => {
       if (document.visibilityState === "visible") fetchUnreadCounts();
-    }, pusher ? 30000 : 10000);
+    }, 30000);
 
     const onVisible = () => {
       if (document.visibilityState === "visible") fetchUnreadCounts();
     };
     document.addEventListener("visibilitychange", onVisible);
 
-    const userChannel = pusher ? pusher.subscribe(`user-${user.id}`) : null;
-    if (userChannel) {
-      userChannel.bind("dm-notification", () => {
-        if (activeSlug !== "__dm__") {
-          setDmUnread((prev) => prev + 1);
-        }
-      });
-    }
-
     return () => {
       active = false;
       clearInterval(timer);
       document.removeEventListener("visibilitychange", onVisible);
-      if (pusher && userChannel) {
-        userChannel.unbind_all();
-        pusher.unsubscribe(`user-${user.id}`);
-      }
     };
   }, [user, communities, activeSlug, activeTab]);
 

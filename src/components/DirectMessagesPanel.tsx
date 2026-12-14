@@ -1,7 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { getPusherClient } from "@/lib/pusher-client";
+import {
+  acquirePusherClient,
+  releasePusherClient,
+} from "@/lib/pusher-client";
 import {
   Send,
   Search,
@@ -328,7 +331,7 @@ export function DirectMessagesPanel({
 
     loadThread();
 
-    const pusher = getPusherClient();
+    const pusher = acquirePusherClient();
 
     if (pusher) {
       setRealtimeMode("pusher");
@@ -399,6 +402,7 @@ export function DirectMessagesPanel({
         active = false;
         channel.unbind_all();
         pusher.unsubscribe(`dm-${convKey}`);
+        releasePusherClient();
       };
     }
 

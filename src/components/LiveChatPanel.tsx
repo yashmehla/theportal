@@ -1,7 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { getPusherClient } from "@/lib/pusher-client";
+import {
+  acquirePusherClient,
+  releasePusherClient,
+} from "@/lib/pusher-client";
 import {
   Send,
   Radio,
@@ -323,7 +326,7 @@ export function LiveChatPanel({
 
     fetchMessages();
 
-    const pusher = getPusherClient();
+    const pusher = acquirePusherClient();
 
     if (pusher) {
       setRealtimeMode("pusher");
@@ -394,6 +397,7 @@ export function LiveChatPanel({
         active = false;
         channel.unbind_all();
         pusher.unsubscribe(`chat-${communitySlug}`);
+        releasePusherClient();
       };
     }
 
