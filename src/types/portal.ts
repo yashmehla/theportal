@@ -72,4 +72,5 @@ export interface SessionUser {
   department?: string;
   batchYear?: string;
   role?: string;
+  emailVerified?: boolean;
 }

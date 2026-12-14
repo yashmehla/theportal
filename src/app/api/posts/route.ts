@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
+import { checkVerifiedSession } from "@/lib/verify-guard";
 import { connectDB } from "@/lib/db";
 import { Community } from "@/models/Community";
 import { Membership } from "@/models/Membership";
@@ -102,6 +103,8 @@ export async function GET(req: Request) {
 
 export async function POST(req: Request) {
   const session = await auth();
+  const guard = checkVerifiedSession(session);
+  if (guard) return guard;
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Sign in required." }, { status: 401 });
   }

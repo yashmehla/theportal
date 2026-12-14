@@ -234,7 +234,11 @@ export function LiveChatPanel({
         <div ref={bottomRef} />
       </div>
 
-      {user && !joined && user.role !== "admin" ? (
+      {user && user.emailVerified === false ? (
+        <div className="border-t border-zinc-200 bg-amber-50 px-4 py-3 text-xs text-amber-900">
+          Verify your email address to send messages in this live room.
+        </div>
+      ) : user && !joined && user.role !== "admin" ? (
         <div className="flex items-center justify-between gap-3 border-t border-zinc-200 bg-zinc-50 px-4 py-3">
           <span className="text-xs text-zinc-600">
             Join <strong>{communityName}</strong> to send messages in this live

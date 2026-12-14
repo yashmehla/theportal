@@ -84,6 +84,10 @@ export function PortalShell({
   const [newPostOpen, setNewPostOpen] = useState(false);
   const [createCommunityOpen, setCreateCommunityOpen] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [resendMsg, setResendMsg] = useState("");
+  const [resending, setResending] = useState(false);
+
+  const isUnverified = Boolean(user && user.emailVerified === false);
 
   const [newCommName, setNewCommName] = useState("");
   const [newCommType, setNewCommType] = useState<CommunityType>("club");
@@ -135,8 +139,25 @@ export function PortalShell({
     return map;
   }, [communities]);
 
+  async function handleResendVerification() {
+    if (!user?.email || resending) return;
+    setResending(true);
+    setResendMsg("");
+    try {
+      await fetch("/api/auth/verify-email", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: user.email }),
+      });
+      setResendMsg(`Verification link sent to ${user.email}.`);
+    } finally {
+      setResending(false);
+    }
+  }
+
   async function handleVote(postId: string, value: 1 | -1) {
     if (!user) return setAuthOpen(true);
+    if (isUnverified) return;
     const res = await fetch("/api/vote", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -156,6 +177,7 @@ export function PortalShell({
 
   async function handleToggleJoin(slug: string) {
     if (!user) return setAuthOpen(true);
+    if (isUnverified) return;
     const res = await fetch(`/api/communities/${slug}/join`, {
       method: "POST",
     });
@@ -402,8 +424,14 @@ export function PortalShell({
           )}
 
           <button
+            disabled={isUnverified}
             onClick={() => (user ? setNewPostOpen(true) : setAuthOpen(true))}
-            className="inline-flex items-center gap-1.5 rounded-md bg-[#5c8a73] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#4d7661]"
+            title={
+              isUnverified
+                ? "Verify your email address to publish posts"
+                : "Create new post"
+            }
+            className="inline-flex items-center gap-1.5 rounded-md bg-[#5c8a73] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#4d7661] disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Plus className="h-3.5 w-3.5" />
             <span>New Post</span>
@@ -450,6 +478,29 @@ export function PortalShell({
           )}
         </div>
       </header>
+
+      {isUnverified && (
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-amber-200 bg-amber-50 px-4 py-2.5 text-xs text-amber-900">
+          <span>
+            Your email (<strong>{user?.email}</strong>) is not verified.
+            Posting, voting, commenting, joining spaces, and live chat are
+            disabled until you verify.
+            {resendMsg && (
+              <span className="ml-2 font-semibold text-emerald-700">
+                {resendMsg}
+              </span>
+            )}
+          </span>
+          <button
+            type="button"
+            disabled={resending}
+            onClick={handleResendVerification}
+            className="rounded-md bg-amber-600 px-3 py-1 text-xs font-semibold text-white hover:bg-amber-700 disabled:opacity-60"
+          >
+            {resending ? "Sending..." : "Resend Verification Email"}
+          </button>
+        </div>
+      )}
 
       {/* 3-Column Workspace */}
       <div className="flex min-h-0 flex-1">
@@ -885,10 +936,11 @@ export function PortalShell({
                 </div>
               </div>
               <button
+                disabled={isUnverified}
                 onClick={() => (user ? setNewPostOpen(true) : setAuthOpen(true))}
-                className="mt-4 w-full rounded-md bg-[#5c8a73] py-2 text-xs font-semibold text-white transition hover:bg-[#4d7661]"
+                className="mt-4 w-full rounded-md bg-[#5c8a73] py-2 text-xs font-semibold text-white transition hover:bg-[#4d7661] disabled:cursor-not-allowed disabled:opacity-50"
               >
-                New Post
+                {isUnverified ? "Verify Email to Post" : "New Post"}
               </button>
             </div>
 

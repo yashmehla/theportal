@@ -41,10 +41,6 @@ providers.push(
       const valid = await bcrypt.compare(password, user.passwordHash);
       if (!valid) return null;
 
-      if (isResendConfigured() && user.emailVerified === false) {
-        return null;
-      }
-
       if (isAdminEmail(email) && user.role !== "admin") {
         user.role = "admin";
         await user.save();
@@ -58,6 +54,7 @@ providers.push(
         department: user.department,
         batchYear: user.batchYear,
         role: isAdminEmail(email) ? "admin" : user.role,
+        emailVerified: !isResendConfigured() || Boolean(user.emailVerified),
       };
     },
   })
@@ -119,6 +116,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         (user as unknown as Record<string, unknown>).batchYear =
           dbUser.batchYear;
         (user as unknown as Record<string, unknown>).role = dbUser.role;
+        (user as unknown as Record<string, unknown>).emailVerified = true;
       }
 
       return true;
@@ -135,11 +133,17 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         token.role =
           ((user as unknown as Record<string, unknown>).role as string) ??
           "student";
+        token.emailVerified =
+          ((user as unknown as Record<string, unknown>)
+            .emailVerified as boolean) ?? true;
       }
       if (trigger === "update" && session) {
         if (session.department) token.department = session.department;
         if (session.batchYear) token.batchYear = session.batchYear;
         if (session.name) token.name = session.name;
+        if (typeof session.emailVerified === "boolean") {
+          token.emailVerified = session.emailVerified;
+        }
       }
       return token;
     },
@@ -152,6 +156,18 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           token.batchYear ?? "2027";
         (session.user as unknown as Record<string, unknown>).role =
           token.role ?? "student";
+
+        let verified =
+          !isResendConfigured() || Boolean(token.emailVerified);
+        if (!verified && token.id) {
+          await connectDB();
+          const dbUser = await User.findById(token.id)
+            .select("emailVerified")
+            .lean();
+          verified = Boolean(dbUser?.emailVerified);
+        }
+        (session.user as unknown as Record<string, unknown>).emailVerified =
+          verified;
       }
       return session;
     },

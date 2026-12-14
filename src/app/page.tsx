@@ -22,6 +22,7 @@ async function PortalContent() {
         department: (session.user as unknown as SessionUser).department,
         batchYear: (session.user as unknown as SessionUser).batchYear,
         role: (session.user as unknown as SessionUser).role,
+        emailVerified: (session.user as unknown as SessionUser).emailVerified,
       }
     : null;
 

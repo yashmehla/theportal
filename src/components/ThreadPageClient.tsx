@@ -208,6 +208,10 @@ export function ThreadPageClient({
   const [authOpen, setAuthOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [resendMsg, setResendMsg] = useState("");
+  const [resending, setResending] = useState(false);
+
+  const isUnverified = Boolean(user && user.emailVerified === false);
 
   useEffect(() => {
     setLoading(true);
@@ -249,8 +253,25 @@ export function ThreadPageClient({
     return { topLevel: roots, childrenMap: map };
   }, [comments, commentSort]);
 
+  async function handleResendVerification() {
+    if (!user?.email || resending) return;
+    setResending(true);
+    setResendMsg("");
+    try {
+      await fetch("/api/auth/verify-email", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: user.email }),
+      });
+      setResendMsg(`Verification link sent to ${user.email}.`);
+    } finally {
+      setResending(false);
+    }
+  }
+
   async function handlePostVote(val: 1 | -1) {
     if (!user) return setAuthOpen(true);
+    if (isUnverified) return;
     if (!post) return;
     const res = await fetch("/api/vote", {
       method: "POST",
@@ -269,6 +290,7 @@ export function ThreadPageClient({
 
   async function handleCommentVote(commentId: string, val: 1 | -1) {
     if (!user) return setAuthOpen(true);
+    if (isUnverified) return;
     const res = await fetch("/api/vote", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -292,6 +314,7 @@ export function ThreadPageClient({
 
   async function submitComment(parentId: string | null, content: string) {
     if (!user) return setAuthOpen(true);
+    if (isUnverified) return;
     if (!post || !content.trim()) return;
     const res = await fetch(`/api/posts/${post._id}/comments`, {
       method: "POST",
@@ -435,6 +458,28 @@ export function ThreadPageClient({
           )}
         </div>
       </header>
+
+      {isUnverified && (
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-amber-200 bg-amber-50 px-4 py-2.5 text-xs text-amber-900 sm:px-6">
+          <span>
+            Your email (<strong>{user?.email}</strong>) is not verified.
+            Voting and commenting are disabled until you verify.
+            {resendMsg && (
+              <span className="ml-2 font-semibold text-emerald-700">
+                {resendMsg}
+              </span>
+            )}
+          </span>
+          <button
+            type="button"
+            disabled={resending}
+            onClick={handleResendVerification}
+            className="rounded-md bg-amber-600 px-3 py-1 text-xs font-semibold text-white hover:bg-amber-700 disabled:opacity-60"
+          >
+            {resending ? "Sending..." : "Resend Verification Email"}
+          </button>
+        </div>
+      )}
 
       {/* Main Content */}
       <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6">
@@ -637,7 +682,11 @@ export function ThreadPageClient({
 
               {/* Comment Composer */}
               <div className="mt-4 rounded-lg border border-zinc-200 bg-white p-4">
-                {post.isLocked && user?.role !== "admin" ? (
+                {isUnverified ? (
+                  <p className="text-xs font-medium text-amber-800">
+                    Verify your email address to post comments.
+                  </p>
+                ) : post.isLocked && user?.role !== "admin" ? (
                   <p className="flex items-center gap-2 text-xs font-medium text-zinc-500">
                     <Lock className="h-3.5 w-3.5" />
                     Comments are locked on this post by an administrator.

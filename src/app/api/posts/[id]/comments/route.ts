@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import mongoose from "mongoose";
 import { auth } from "@/lib/auth";
 import { isAdminSession } from "@/lib/admin";
+import { checkVerifiedSession } from "@/lib/verify-guard";
 import { connectDB } from "@/lib/db";
 import { Comment } from "@/models/Comment";
 import { Post } from "@/models/Post";
@@ -12,6 +13,8 @@ export async function POST(
   context: { params: Promise<{ id: string }> }
 ) {
   const session = await auth();
+  const guard = checkVerifiedSession(session);
+  if (guard) return guard;
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Sign in required." }, { status: 401 });
   }
