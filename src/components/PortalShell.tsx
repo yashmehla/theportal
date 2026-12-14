@@ -82,7 +82,37 @@ export function PortalShell({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [dmPartnerId, setDmPartnerId] = useState<string | null>(null);
   const [dmUnread, setDmUnread] = useState(0);
+  const [chatUnread, setChatUnread] = useState<Record<string, number>>({});
   const urlInitializedRef = useRef(false);
+
+  function getReadMap(): Record<string, string> {
+    if (!user || typeof window === "undefined") return {};
+    try {
+      const raw = localStorage.getItem(`portal_chat_read_${user.id}`);
+      return raw ? (JSON.parse(raw) as Record<string, string>) : {};
+    } catch {
+      return {};
+    }
+  }
+
+  function markChannelRead(slug: string) {
+    if (!user || !slug || slug === "all" || slug === "home" || slug === "__dm__") {
+      return;
+    }
+    try {
+      const map = getReadMap();
+      map[slug] = new Date().toISOString();
+      localStorage.setItem(`portal_chat_read_${user.id}`, JSON.stringify(map));
+    } catch {
+      // Ignore storage errors
+    }
+    setChatUnread((prev) => {
+      if (!prev[slug]) return prev;
+      const next = { ...prev };
+      delete next[slug];
+      return next;
+    });
+  }
 
   const [authOpen, setAuthOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
@@ -176,6 +206,68 @@ export function PortalShell({
       window.history.replaceState(null, "", nextUrl);
     }
   }, [activeSlug, activeTab, dmPartnerId, sort, flairFilter, searchQuery]);
+
+  useEffect(() => {
+    if (activeTab === "chat" && activeSlug && activeSlug !== "__dm__") {
+      markChannelRead(activeSlug);
+    }
+  }, [activeSlug, activeTab]);
+
+  useEffect(() => {
+    if (!user || communities.length === 0) return;
+    let active = true;
+
+    async function fetchUnreadCounts() {
+      const joinedSlugs = communities
+        .filter((c) => c.joined || user?.role === "admin")
+        .map((c) => c.slug);
+
+      if (joinedSlugs.length > 0) {
+        try {
+          const res = await fetch("/api/chat/unread", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              lastRead: getReadMap(),
+              slugs: joinedSlugs,
+            }),
+          });
+          if (res.ok && active) {
+            const data = await res.json();
+            const counts = (data.counts ?? {}) as Record<string, number>;
+            if (activeTab === "chat" && activeSlug) {
+              delete counts[activeSlug];
+            }
+            setChatUnread(counts);
+          }
+        } catch {
+          // Ignore transient network errors
+        }
+      }
+
+      if (activeSlug !== "__dm__") {
+        try {
+          const dmRes = await fetch("/api/dm");
+          if (dmRes.ok && active) {
+            const d = await dmRes.json();
+            const total = (
+              (d.conversations ?? []) as { unreadCount: number }[]
+            ).reduce((acc, c) => acc + (c.unreadCount || 0), 0);
+            setDmUnread(total);
+          }
+        } catch {
+          // Ignore transient network errors
+        }
+      }
+    }
+
+    fetchUnreadCounts();
+    const timer = setInterval(fetchUnreadCounts, 10000);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, [user, communities, activeSlug, activeTab]);
 
   useEffect(() => {
     if (activeSlug === "__dm__") return;
@@ -434,23 +526,30 @@ export function PortalShell({
               <div className="space-y-0.5">
                 {items.map((c) => {
                   const isActive = activeSlug === c.slug;
+                  const unread = chatUnread[c.slug] || 0;
                   return (
                     <button
                       key={c.slug}
                       onClick={() => selectSpace(c.slug)}
-                      className={`flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-[13px] transition ${
+                      className={`flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-[13px] transition ${
                         isActive
                           ? "border-l-2 border-[#5c8a73] bg-[#5c8a73]/10 font-semibold text-zinc-950"
-                          : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900"
+                          : unread > 0
+                            ? "font-bold text-zinc-950 hover:bg-zinc-100"
+                            : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900"
                       }`}
                     >
                       <span className="truncate">{c.name}</span>
-                      {c.joined && (
+                      {unread > 0 ? (
+                        <span className="shrink-0 rounded-full bg-[#5c8a73] px-1.5 py-0.5 font-mono text-[10px] font-bold leading-none text-white">
+                          {unread > 99 ? "99+" : unread}
+                        </span>
+                      ) : c.joined ? (
                         <span
                           className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#5c8a73]"
                           title="Joined"
                         />
-                      )}
+                      ) : null}
                     </button>
                   );
                 })}
@@ -463,6 +562,12 @@ export function PortalShell({
     </div>
   );
 
+  const totalChannelUnread = Object.values(chatUnread).reduce(
+    (sum, n) => sum + n,
+    0
+  );
+  const totalUnseen = dmUnread + totalChannelUnread;
+
   return (
     <div className="flex h-screen flex-col overflow-hidden bg-[#f5f5f5] text-[#111111]">
       {/* Top Navbar */}
@@ -470,10 +575,15 @@ export function PortalShell({
         <div className="flex items-center gap-3">
           <button
             onClick={() => setMobileMenuOpen(true)}
-            className="rounded-md p-1.5 text-zinc-600 hover:bg-zinc-100 lg:hidden"
+            className="relative rounded-md p-1.5 text-zinc-600 hover:bg-zinc-100 lg:hidden"
             aria-label="Open communities"
           >
             <Menu className="h-5 w-5" />
+            {totalUnseen > 0 && (
+              <span className="absolute -right-1 -top-1 rounded-full bg-[#5c8a73] px-1 py-0.2 font-mono text-[9px] font-bold leading-tight text-white">
+                {totalUnseen > 99 ? "99+" : totalUnseen}
+              </span>
+            )}
           </button>
 
           <button
@@ -505,6 +615,26 @@ export function PortalShell({
 
         {/* Right Actions */}
         <div className="flex items-center gap-2">
+          {user && (
+            <button
+              type="button"
+              onClick={() => selectSpace("__dm__")}
+              className={`relative rounded-md border p-1.5 transition ${
+                activeSlug === "__dm__"
+                  ? "border-[#5c8a73] bg-[#5c8a73]/10 text-[#3d5e4d]"
+                  : "border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
+              }`}
+              title="Direct Messages"
+              aria-label="Direct Messages"
+            >
+              <MessageSquare className="h-4 w-4" />
+              {dmUnread > 0 && (
+                <span className="absolute -right-1.5 -top-1.5 rounded-full bg-[#5c8a73] px-1.5 py-0.2 font-mono text-[10px] font-bold leading-tight text-white">
+                  {dmUnread > 99 ? "99+" : dmUnread}
+                </span>
+              )}
+            </button>
+          )}
           {isModOrAdmin && (
             <Link
               href="/admin"
@@ -687,7 +817,14 @@ export function PortalShell({
                     }`}
                   >
                     <Radio className="h-3.5 w-3.5 text-emerald-600" />
-                    Live Chat
+                    <span>Live Chat</span>
+                    {(chatUnread[activeCommunity.slug] || 0) > 0 && (
+                      <span className="rounded-full bg-[#5c8a73] px-1.5 py-0.5 font-mono text-[10px] font-bold leading-none text-white">
+                        {chatUnread[activeCommunity.slug] > 99
+                          ? "99+"
+                          : chatUnread[activeCommunity.slug]}
+                      </span>
+                    )}
                   </button>
                 </div>
               </div>
