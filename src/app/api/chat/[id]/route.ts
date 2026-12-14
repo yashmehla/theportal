@@ -46,16 +46,14 @@ export async function DELETE(
 
     await ChatMessage.deleteOne({ _id: msg._id });
 
-    if (isAdmin) {
-      await logAdminAction({
-        actorId: session.user.id,
-        actorEmail: session.user.email || "",
-        action: "DELETE_CHAT_MESSAGE",
-        targetType: "comment",
-        targetLabel: community?.slug ? `::${community.slug}` : "chat",
-        details: msg.content.slice(0, 60),
-      });
-    }
+    await logAdminAction({
+      actorId: session.user.id,
+      actorEmail: session.user.email || "",
+      action: "DELETE_CHAT_MESSAGE",
+      targetType: "comment",
+      targetLabel: community?.slug ? `::${community.slug}` : "chat",
+      details: `${isAdmin && !isOwner ? "by admin" : "by author"}: ${msg.content.slice(0, 60)}`,
+    });
 
     const pusher = getPusherServer();
     if (pusher && community?.slug) {
