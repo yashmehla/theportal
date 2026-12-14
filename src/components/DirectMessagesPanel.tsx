@@ -178,6 +178,7 @@ export function DirectMessagesPanel({
   const bottomRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const dmSwipeRef = useRef<{ x: number; y: number; time: number } | null>(null);
 
   useEffect(() => {
     if (initialPartnerId !== undefined && initialPartnerId !== activePartnerId) {
@@ -643,6 +644,29 @@ export function DirectMessagesPanel({
       {/* Right Chat Thread Pane */}
       <div
         key={activePartnerId || "empty"}
+        onTouchStart={(e) => {
+          const t = e.touches[0];
+          if (!t) return;
+          dmSwipeRef.current = { x: t.clientX, y: t.clientY, time: Date.now() };
+        }}
+        onTouchEnd={(e) => {
+          const start = dmSwipeRef.current;
+          dmSwipeRef.current = null;
+          if (!start || !activePartnerId) return;
+          const t = e.changedTouches[0];
+          if (!t) return;
+          const dx = t.clientX - start.x;
+          const dy = t.clientY - start.y;
+          const dt = Date.now() - start.time;
+          if (
+            dt <= 500 &&
+            start.x > 64 &&
+            dx > 70 &&
+            Math.abs(dx) > Math.abs(dy) * 1.5
+          ) {
+            selectPartner(null);
+          }
+        }}
         className={`flex min-w-0 flex-1 flex-col bg-white animate-[tab-fade_0.18s_ease-out] ${
           activePartnerId ? "flex" : "hidden md:flex"
         }`}

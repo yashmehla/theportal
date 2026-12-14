@@ -85,6 +85,7 @@ export function PortalShell({
   const [dmUnread, setDmUnread] = useState(0);
   const [chatUnread, setChatUnread] = useState<Record<string, number>>({});
   const urlInitializedRef = useRef(false);
+  const swipeRef = useRef<{ x: number; y: number; time: number } | null>(null);
 
   function getReadMap(): Record<string, string> {
     if (!user || typeof window === "undefined") return {};
@@ -607,6 +608,39 @@ export function PortalShell({
       style={{
         height: "var(--vv-height, 100dvh)",
         top: "var(--vv-offset-top, 0px)",
+      }}
+      onTouchStart={(e) => {
+        const t = e.touches[0];
+        if (!t) return;
+        swipeRef.current = { x: t.clientX, y: t.clientY, time: Date.now() };
+      }}
+      onTouchEnd={(e) => {
+        const start = swipeRef.current;
+        swipeRef.current = null;
+        if (!start) return;
+        const t = e.changedTouches[0];
+        if (!t) return;
+        const dx = t.clientX - start.x;
+        const dy = t.clientY - start.y;
+        const dt = Date.now() - start.time;
+        if (dt > 500 || Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) {
+          return;
+        }
+        if (mobileMenuOpen) {
+          if (dx < -55) setMobileMenuOpen(false);
+          return;
+        }
+        if (dx > 60 && start.x <= 64) {
+          setMobileMenuOpen(true);
+          return;
+        }
+        if (activeCommunity && activeSlug !== "__dm__") {
+          if (dx < -70 && activeTab === "feed") {
+            setActiveTab("chat");
+          } else if (dx > 70 && start.x > 64 && activeTab === "chat") {
+            setActiveTab("feed");
+          }
+        }
       }}
       className="fixed inset-x-0 flex flex-col overflow-hidden bg-[#f5f5f5] text-[#111111]"
     >
