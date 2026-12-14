@@ -68,6 +68,26 @@ export interface CustomEmojiDTO {
   imageUrl: string;
 }
 
+export interface DmConversationDTO {
+  partner: AuthorDTO;
+  lastMessage: string;
+  lastMessageAt: string;
+  unreadCount: number;
+}
+
+export interface DirectMessageDTO {
+  _id: string;
+  content: string;
+  isDeleted?: boolean;
+  deletedBy?: string;
+  isRead?: boolean;
+  reactions?: ChatReactionDTO[];
+  replyTo?: ChatReplyPreviewDTO | null;
+  createdAt: string;
+  author: AuthorDTO;
+  recipientId: string;
+}
+
 export interface ChatReplyPreviewDTO {
   _id: string;
   content: string;

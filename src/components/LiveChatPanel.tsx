@@ -14,6 +14,7 @@ import {
   Plus,
   Upload,
   MoreHorizontal,
+  MessageSquare,
 } from "lucide-react";
 import type {
   ChatMessageDTO,
@@ -30,6 +31,7 @@ interface LiveChatPanelProps {
   onJoin: () => void;
   user: SessionUser | null;
   onRequireAuth: () => void;
+  onStartDM?: (userId: string) => void;
 }
 
 const APPLE_EMOJI_CDN =
@@ -177,6 +179,7 @@ export function LiveChatPanel({
   onJoin,
   user,
   onRequireAuth,
+  onStartDM,
 }: LiveChatPanelProps) {
   const [messages, setMessages] = useState<ChatMessageDTO[]>([]);
   const [text, setText] = useState("");
@@ -1120,6 +1123,23 @@ export function LiveChatPanel({
             <Copy className="h-3.5 w-3.5 text-zinc-500" />
             Copy Message
           </button>
+
+          {contextMenu.message.author?._id &&
+            contextMenu.message.author._id !== user?.id &&
+            onStartDM && (
+              <button
+                type="button"
+                onClick={() => {
+                  const partnerId = contextMenu.message.author._id;
+                  setContextMenu(null);
+                  if (partnerId) onStartDM(partnerId);
+                }}
+                className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs font-medium text-[#3d5e4d] hover:bg-[#5c8a73]/10"
+              >
+                <MessageSquare className="h-3.5 w-3.5 text-[#5c8a73]" />
+                Message {contextMenu.message.author.name || "User"}
+              </button>
+            )}
 
           {contextMenu.message.author?._id !== user?.id && (
             <button

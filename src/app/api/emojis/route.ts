@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import mongoose from "mongoose";
 import { auth } from "@/lib/auth";
+import { isAdminSession } from "@/lib/admin";
 import { checkVerifiedSession } from "@/lib/verify-guard";
 import { connectDB } from "@/lib/db";
 import { CustomEmoji } from "@/models/CustomEmoji";
@@ -36,7 +37,7 @@ export async function POST(req: Request) {
   const session = await auth();
   const guard = checkVerifiedSession(session);
   if (guard) return guard;
-  if (!session?.user?.id || session.user.role !== "admin") {
+  if (!session?.user?.id || !isAdminSession(session)) {
     return NextResponse.json(
       { error: "Only admins can add custom emojis." },
       { status: 403 }
@@ -111,7 +112,7 @@ export async function POST(req: Request) {
 
 export async function DELETE(req: Request) {
   const session = await auth();
-  if (!session?.user?.id || session.user.role !== "admin") {
+  if (!session?.user?.id || !isAdminSession(session)) {
     return NextResponse.json({ error: "Forbidden." }, { status: 403 });
   }
 

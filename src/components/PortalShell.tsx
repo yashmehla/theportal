@@ -40,6 +40,7 @@ import { AuthModal } from "./AuthModal";
 import { ProfileModal } from "./ProfileModal";
 import { NewPostModal } from "./NewPostModal";
 import { LiveChatPanel } from "./LiveChatPanel";
+import { DirectMessagesPanel } from "./DirectMessagesPanel";
 import { VerifiedBadge } from "./VerifiedBadge";
 
 interface PortalShellProps {
@@ -79,6 +80,8 @@ export function PortalShell({
   const [posts, setPosts] = useState<PostDTO[]>([]);
   const [loadingPosts, setLoadingPosts] = useState(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [dmPartnerId, setDmPartnerId] = useState<string | null>(null);
+  const [dmUnread, setDmUnread] = useState(0);
   const urlInitializedRef = useRef(false);
 
   const [authOpen, setAuthOpen] = useState(false);
@@ -102,13 +105,16 @@ export function PortalShell({
     const params = new URLSearchParams(window.location.search);
     const spaceParam = params.get("space");
     const tabParam = params.get("tab");
+    const dmParam = params.get("dm");
     const sortParam = params.get("sort");
     const flairParam = params.get("flair");
     const queryParam = params.get("q");
 
     if (spaceParam) {
       setActiveSlug(spaceParam);
-      if (tabParam === "chat" && spaceParam !== "all") {
+      if (spaceParam === "__dm__" && dmParam) {
+        setDmPartnerId(dmParam);
+      } else if (tabParam === "chat" && spaceParam !== "all") {
         setActiveTab("chat");
       }
     }
@@ -129,14 +135,31 @@ export function PortalShell({
         setCommunities(d.communities ?? []);
       })
       .catch(() => {});
-  }, []);
+
+    if (user) {
+      fetch("/api/dm")
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          if (d?.conversations) {
+            const total = (d.conversations as { unreadCount: number }[]).reduce(
+              (acc, c) => acc + (c.unreadCount || 0),
+              0
+            );
+            setDmUnread(total);
+          }
+        })
+        .catch(() => {});
+    }
+  }, [user]);
 
   useEffect(() => {
     if (!urlInitializedRef.current) return;
     const params = new URLSearchParams();
     if (activeSlug && activeSlug !== "all") {
       params.set("space", activeSlug);
-      if (activeTab === "chat") {
+      if (activeSlug === "__dm__" && dmPartnerId) {
+        params.set("dm", dmPartnerId);
+      } else if (activeTab === "chat") {
         params.set("tab", "chat");
       }
     }
@@ -152,9 +175,10 @@ export function PortalShell({
     if (nextUrl !== currentUrl) {
       window.history.replaceState(null, "", nextUrl);
     }
-  }, [activeSlug, activeTab, sort, flairFilter, searchQuery]);
+  }, [activeSlug, activeTab, dmPartnerId, sort, flairFilter, searchQuery]);
 
   useEffect(() => {
+    if (activeSlug === "__dm__") return;
     setLoadingPosts(true);
     const params = new URLSearchParams({
       community: activeSlug,
@@ -346,6 +370,27 @@ export function PortalShell({
               }`}
             />
             <span>Joined</span>
+          </button>
+
+          <button
+            onClick={() => (user ? selectSpace("__dm__") : setAuthOpen(true))}
+            className={`flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-[13px] font-medium transition ${
+              activeSlug === "__dm__"
+                ? "bg-[#5c8a73]/12 font-semibold text-zinc-950"
+                : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900"
+            }`}
+          >
+            <MessageSquare
+              className={`h-4 w-4 ${
+                activeSlug === "__dm__" ? "text-[#5c8a73]" : "text-zinc-400"
+              }`}
+            />
+            <span>Direct Messages</span>
+            {dmUnread > 0 && (
+              <span className="ml-auto rounded-full bg-[#5c8a73] px-1.5 py-0.5 font-mono text-[10px] font-bold text-white">
+                {dmUnread}
+              </span>
+            )}
           </button>
         </div>
 
@@ -636,7 +681,15 @@ export function PortalShell({
               </div>
             )}
 
-            {activeTab === "chat" && activeCommunity ? (
+            {activeSlug === "__dm__" ? (
+              <DirectMessagesPanel
+                user={user}
+                initialPartnerId={dmPartnerId}
+                onSelectPartner={setDmPartnerId}
+                onRequireAuth={() => setAuthOpen(true)}
+                onUnreadChange={setDmUnread}
+              />
+            ) : activeTab === "chat" && activeCommunity ? (
               <LiveChatPanel
                 communitySlug={activeCommunity.slug}
                 communityName={activeCommunity.name}
@@ -644,6 +697,11 @@ export function PortalShell({
                 onJoin={() => handleToggleJoin(activeCommunity.slug)}
                 user={user}
                 onRequireAuth={() => setAuthOpen(true)}
+                onStartDM={(partnerId) => {
+                  setDmPartnerId(partnerId);
+                  setActiveSlug("__dm__");
+                  setActiveTab("feed");
+                }}
               />
             ) : (
               <>
