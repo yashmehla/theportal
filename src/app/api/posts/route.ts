@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
+import { isAdminSession } from "@/lib/admin";
 import { checkVerifiedSession } from "@/lib/verify-guard";
 import { connectDB } from "@/lib/db";
 import { Community } from "@/models/Community";
@@ -140,6 +141,21 @@ export async function POST(req: Request) {
         { error: "Sub-community not found." },
         { status: 404 }
       );
+    }
+
+    if (!isAdminSession(session)) {
+      const membership = await Membership.findOne({
+        userId: session.user.id,
+        communityId: community._id,
+      })
+        .select("_id")
+        .lean();
+      if (!membership) {
+        return NextResponse.json(
+          { error: "Join this space before creating a post in it." },
+          { status: 403 }
+        );
+      }
     }
 
     const post = await Post.create({

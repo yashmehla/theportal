@@ -1056,6 +1056,7 @@ export function PortalShell({
         onClose={() => setNewPostOpen(false)}
         communities={communities}
         defaultCommunitySlug={activeSlug}
+        isAdmin={user?.role === "admin"}
         onCreated={(post) => setPosts((prev) => [post, ...prev])}
       />
 

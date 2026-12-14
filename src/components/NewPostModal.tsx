@@ -9,6 +9,7 @@ interface NewPostModalProps {
   onClose: () => void;
   communities: CommunityDTO[];
   defaultCommunitySlug: string;
+  isAdmin?: boolean;
   onCreated: (post: PostDTO) => void;
 }
 
@@ -17,12 +18,19 @@ export function NewPostModal({
   onClose,
   communities,
   defaultCommunitySlug,
+  isAdmin = false,
   onCreated,
 }: NewPostModalProps) {
+  const postableCommunities = isAdmin
+    ? communities
+    : communities.filter((c) => c.joined);
+
   const initialSlug =
     defaultCommunitySlug === "all" || defaultCommunitySlug === "home"
-      ? communities[0]?.slug || "general"
-      : defaultCommunitySlug;
+      ? postableCommunities[0]?.slug || ""
+      : postableCommunities.some((c) => c.slug === defaultCommunitySlug)
+        ? defaultCommunitySlug
+        : postableCommunities[0]?.slug || "";
 
   const [communitySlug, setCommunitySlug] = useState(initialSlug);
   const [title, setTitle] = useState("");
@@ -41,13 +49,15 @@ export function NewPostModal({
     if (open) {
       const slug =
         defaultCommunitySlug === "all" || defaultCommunitySlug === "home"
-          ? communities[0]?.slug || "general"
-          : defaultCommunitySlug;
+          ? postableCommunities[0]?.slug || ""
+          : postableCommunities.some((c) => c.slug === defaultCommunitySlug)
+            ? defaultCommunitySlug
+            : postableCommunities[0]?.slug || "";
       setCommunitySlug(slug);
-      const comm = communities.find((c) => c.slug === slug);
+      const comm = postableCommunities.find((c) => c.slug === slug);
       setFlair(comm?.flairs?.[0] || "Discussion");
     }
-  }, [open, defaultCommunitySlug, communities]);
+  }, [open, defaultCommunitySlug, communities, isAdmin]);
 
   if (!open) return null;
 
@@ -103,6 +113,20 @@ export function NewPostModal({
           Share a project, question, notes, or campus update.
         </p>
 
+        {postableCommunities.length === 0 ? (
+          <div className="mt-4 rounded-md border border-zinc-200 bg-zinc-50 p-4 text-center">
+            <p className="text-sm font-medium text-zinc-700">
+              Join at least one space before creating a post.
+            </p>
+            <button
+              type="button"
+              onClick={onClose}
+              className="mt-3 rounded-md bg-[#5c8a73] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#4d7661]"
+            >
+              Got it
+            </button>
+          </div>
+        ) : (
         <form onSubmit={handleSubmit} className="mt-4 space-y-3.5">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
@@ -114,12 +138,12 @@ export function NewPostModal({
                 onChange={(e) => {
                   const next = e.target.value;
                   setCommunitySlug(next);
-                  const c = communities.find((item) => item.slug === next);
+                  const c = postableCommunities.find((item) => item.slug === next);
                   if (c?.flairs?.[0]) setFlair(c.flairs[0]);
                 }}
                 className="w-full rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-sm text-zinc-900 focus:border-[#5c8a73] focus:outline-none"
               >
-                {communities.map((c) => (
+                {postableCommunities.map((c) => (
                   <option key={c.slug} value={c.slug}>
                     {c.name} ({c.type})
                   </option>
@@ -213,6 +237,7 @@ export function NewPostModal({
             </button>
           </div>
         </form>
+        )}
       </div>
     </div>
   );
