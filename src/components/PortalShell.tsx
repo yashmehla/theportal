@@ -1,0 +1,950 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { signOut } from "next-auth/react";
+import {
+  Flame,
+  Clock,
+  Trophy,
+  Search,
+  Plus,
+  MessageSquare,
+  ArrowUp,
+  ArrowDown,
+  Menu,
+  X,
+  LogOut,
+  SlidersHorizontal,
+  Home,
+  Bookmark,
+  Radio,
+  Users,
+  ExternalLink,
+  Layers,
+} from "lucide-react";
+import type {
+  CommunityDTO,
+  CommunityType,
+  PostDTO,
+  SessionUser,
+} from "@/types/portal";
+import { getTagStyle } from "@/lib/tag-colors";
+import { AuthModal } from "./AuthModal";
+import { ProfileModal } from "./ProfileModal";
+import { NewPostModal } from "./NewPostModal";
+import { LiveChatPanel } from "./LiveChatPanel";
+
+interface PortalShellProps {
+  user: SessionUser | null;
+  googleEnabled: boolean;
+  allowedDomain: string | null;
+}
+
+const SECTION_LABELS: { type: CommunityType; label: string }[] = [
+  { type: "college", label: "Campus" },
+  { type: "department", label: "Departments" },
+  { type: "year", label: "Batches" },
+  { type: "club", label: "Clubs" },
+];
+
+function formatRelativeTime(iso: string): string {
+  const diffMs = Date.now() - new Date(iso).getTime();
+  const mins = Math.max(1, Math.floor(diffMs / 60000));
+  if (mins < 60) return `${mins}m`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h`;
+  const days = Math.floor(hrs / 24);
+  return `${days}d`;
+}
+
+export function PortalShell({
+  user,
+  googleEnabled,
+  allowedDomain,
+}: PortalShellProps) {
+  const [communities, setCommunities] = useState<CommunityDTO[]>([]);
+  const [activeSlug, setActiveSlug] = useState<string>("all");
+  const [activeTab, setActiveTab] = useState<"feed" | "chat">("feed");
+  const [sort, setSort] = useState<"hot" | "new" | "top">("hot");
+  const [flairFilter, setFlairFilter] = useState<string>("");
+  const [searchQuery, setSearchQuery] = useState<string>("");
+  const [posts, setPosts] = useState<PostDTO[]>([]);
+  const [loadingPosts, setLoadingPosts] = useState(true);
+  const [previewMode, setPreviewMode] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const [authOpen, setAuthOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [newPostOpen, setNewPostOpen] = useState(false);
+  const [createCommunityOpen, setCreateCommunityOpen] = useState(false);
+
+  const [newCommName, setNewCommName] = useState("");
+  const [newCommType, setNewCommType] = useState<CommunityType>("club");
+  const [newCommDesc, setNewCommDesc] = useState("");
+  const [newCommIcon, setNewCommIcon] = useState("CLB");
+  const [commError, setCommError] = useState("");
+
+  useEffect(() => {
+    const spaceParam = new URLSearchParams(window.location.search).get("space");
+    if (spaceParam) {
+      setActiveSlug(spaceParam);
+    }
+    fetch("/api/communities")
+      .then((r) => r.json())
+      .then((d) => {
+        setCommunities(d.communities ?? []);
+        if (d.previewMode) setPreviewMode(true);
+      })
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    setLoadingPosts(true);
+    const params = new URLSearchParams({
+      community: activeSlug,
+      sort,
+    });
+    if (flairFilter) params.set("flair", flairFilter);
+    if (searchQuery.trim()) params.set("q", searchQuery.trim());
+
+    fetch(`/api/posts?${params.toString()}`)
+      .then((r) => r.json())
+      .then((d) => {
+        setPosts(d.posts ?? []);
+        if (d.previewMode) setPreviewMode(true);
+      })
+      .finally(() => setLoadingPosts(false));
+  }, [activeSlug, sort, flairFilter, searchQuery]);
+
+  const activeCommunity = useMemo(
+    () => communities.find((c) => c.slug === activeSlug) ?? null,
+    [communities, activeSlug]
+  );
+
+  const groupedCommunities = useMemo(() => {
+    const map = new Map<CommunityType, CommunityDTO[]>();
+    for (const { type } of SECTION_LABELS) map.set(type, []);
+    for (const c of communities) {
+      map.get(c.type)?.push(c);
+    }
+    return map;
+  }, [communities]);
+
+  async function handleVote(postId: string, value: 1 | -1) {
+    if (!user) return setAuthOpen(true);
+    const res = await fetch("/api/vote", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ targetId: postId, targetType: "post", value }),
+    });
+    if (res.ok) {
+      const data = await res.json();
+      setPosts((prev) =>
+        prev.map((p) =>
+          p._id === postId
+            ? { ...p, score: data.score, userVote: data.userVote }
+            : p
+        )
+      );
+    }
+  }
+
+  async function handleToggleJoin(slug: string) {
+    if (!user) return setAuthOpen(true);
+    const res = await fetch(`/api/communities/${slug}/join`, {
+      method: "POST",
+    });
+    if (res.ok) {
+      const data = await res.json();
+      setCommunities((prev) =>
+        prev.map((c) =>
+          c.slug === slug
+            ? { ...c, joined: data.joined, memberCount: data.memberCount }
+            : c
+        )
+      );
+    }
+  }
+
+  async function handleCreateCommunity(e: React.FormEvent) {
+    e.preventDefault();
+    setCommError("");
+    const res = await fetch("/api/communities", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: newCommName,
+        type: newCommType,
+        description: newCommDesc,
+        icon: newCommIcon.slice(0, 4).toUpperCase(),
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      setCommError(data.error || "Could not create community.");
+      return;
+    }
+    setCommunities((prev) => [...prev, data.community]);
+    setActiveSlug(data.community.slug);
+    setCreateCommunityOpen(false);
+    setNewCommName("");
+    setNewCommDesc("");
+  }
+
+  function selectSpace(slug: string) {
+    setActiveSlug(slug);
+    setFlairFilter("");
+    if (slug === "all" || slug === "home") {
+      setActiveTab("feed");
+    }
+    setMobileMenuOpen(false);
+  }
+
+  const sidebarContent = (
+    <div className="flex h-full flex-col bg-white text-zinc-700">
+      <div className="flex items-center justify-between border-b border-zinc-200 px-4 py-3 lg:hidden">
+        <span className="text-sm font-bold text-zinc-900">Communities</span>
+        <button
+          onClick={() => setMobileMenuOpen(false)}
+          className="rounded p-1 text-zinc-500 hover:bg-zinc-100"
+        >
+          <X className="h-4 w-4" />
+        </button>
+      </div>
+
+      <div className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
+        <div className="space-y-0.5">
+          <button
+            onClick={() => selectSpace("all")}
+            className={`flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-[13px] font-medium transition ${
+              activeSlug === "all"
+                ? "bg-[#5c8a73]/12 font-semibold text-zinc-950"
+                : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900"
+            }`}
+          >
+            <Home
+              className={`h-4 w-4 ${
+                activeSlug === "all" ? "text-[#5c8a73]" : "text-zinc-400"
+              }`}
+            />
+            <span>Home Feed</span>
+          </button>
+
+          <button
+            onClick={() => (user ? selectSpace("home") : setAuthOpen(true))}
+            className={`flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-[13px] font-medium transition ${
+              activeSlug === "home"
+                ? "bg-[#5c8a73]/12 font-semibold text-zinc-950"
+                : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900"
+            }`}
+          >
+            <Bookmark
+              className={`h-4 w-4 ${
+                activeSlug === "home" ? "text-[#5c8a73]" : "text-zinc-400"
+              }`}
+            />
+            <span>Joined</span>
+          </button>
+        </div>
+
+        {SECTION_LABELS.map(({ type, label }) => {
+          const items = groupedCommunities.get(type) ?? [];
+          if (items.length === 0) return null;
+          return (
+            <div key={type}>
+              <div className="mb-1 flex items-center justify-between px-2.5">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+                  {label}
+                </span>
+                {type === "club" && (
+                  <button
+                    onClick={() =>
+                      user ? setCreateCommunityOpen(true) : setAuthOpen(true)
+                    }
+                    className="rounded p-0.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-800"
+                    title="Create community"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
+
+              <div className="space-y-0.5">
+                {items.map((c) => {
+                  const isActive = activeSlug === c.slug;
+                  return (
+                    <button
+                      key={c.slug}
+                      onClick={() => selectSpace(c.slug)}
+                      className={`flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-[13px] transition ${
+                        isActive
+                          ? "border-l-2 border-[#5c8a73] bg-[#5c8a73]/10 font-semibold text-zinc-950"
+                          : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900"
+                      }`}
+                    >
+                      <span className="truncate">{c.name}</span>
+                      {c.joined && (
+                        <span
+                          className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#5c8a73]"
+                          title="Joined"
+                        />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="flex h-screen flex-col overflow-hidden bg-[#f5f5f5] text-[#111111]">
+      {/* Top Navbar */}
+      <header className="relative z-20 flex h-[52px] shrink-0 items-center justify-between gap-4 border-b border-zinc-200 bg-white px-4">
+        <div className="flex items-center gap-3">
+          <button
+            onClick={() => setMobileMenuOpen(true)}
+            className="rounded-md p-1.5 text-zinc-600 hover:bg-zinc-100 lg:hidden"
+            aria-label="Open communities"
+          >
+            <Menu className="h-5 w-5" />
+          </button>
+
+          <button
+            onClick={() => selectSpace("all")}
+            className="flex items-center gap-2 text-left"
+          >
+            <img
+              src="/portal-logo.png"
+              alt="The Portal"
+              className="h-10 w-10 object-contain"
+            />
+            <span className="hidden text-[15px] font-bold tracking-tight text-zinc-900 sm:inline">
+              The Portal
+            </span>
+          </button>
+        </div>
+
+        {/* Search */}
+        <div className="relative max-w-lg flex-1">
+          <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-zinc-400" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search The Portal..."
+            className="w-full rounded-md border border-transparent bg-zinc-100 py-1.5 pl-8 pr-3 text-[13px] text-zinc-900 placeholder-zinc-500 transition focus:border-[#5c8a73] focus:bg-white focus:outline-none"
+          />
+        </div>
+
+        {/* Right Actions */}
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => (user ? setNewPostOpen(true) : setAuthOpen(true))}
+            className="inline-flex items-center gap-1.5 rounded-md bg-[#5c8a73] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#4d7661]"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            <span>New Post</span>
+          </button>
+
+          {user ? (
+            <div className="flex items-center gap-1 rounded-md border border-zinc-200 bg-white py-1 pl-2.5 pr-1">
+              <button
+                onClick={() => setProfileOpen(true)}
+                className="flex items-center gap-2 text-left"
+                title="Edit campus profile"
+              >
+                <span className="hidden text-xs font-medium text-zinc-800 sm:inline">
+                  {user.name}
+                </span>
+                <span className="font-mono text-[11px] font-medium text-zinc-500">
+                  {user.department || "GEN"} &apos;
+                  {user.batchYear?.slice(-2) || "27"}
+                </span>
+              </button>
+              <button
+                onClick={() => signOut()}
+                className="rounded p-1 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-800"
+                title="Log out"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          ) : (
+            <button
+              onClick={() => setAuthOpen(true)}
+              className="rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-xs font-semibold text-zinc-800 transition hover:bg-zinc-50"
+            >
+              Log In
+            </button>
+          )}
+        </div>
+      </header>
+
+      {/* 3-Column Workspace */}
+      <div className="flex min-h-0 flex-1">
+        <aside className="hidden w-56 shrink-0 border-r border-zinc-200 lg:block">
+          {sidebarContent}
+        </aside>
+
+        {mobileMenuOpen && (
+          <div className="fixed inset-0 z-40 flex lg:hidden">
+            <div className="w-64 shrink-0 border-r border-zinc-200">
+              {sidebarContent}
+            </div>
+            <div
+              className="flex-1 bg-black/30"
+              onClick={() => setMobileMenuOpen(false)}
+            />
+          </div>
+        )}
+
+        {/* Center Feed */}
+        <main className="min-w-0 flex-1 overflow-y-auto px-4 py-5 sm:px-6">
+          <div className="mx-auto max-w-3xl">
+            {/* Active Community Header */}
+            {activeCommunity && (
+              <div className="mb-3 rounded-lg border border-zinc-200 border-t-[3px] border-t-[#5c8a73] bg-white p-4">
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <h1 className="text-xl font-bold tracking-tight text-zinc-900">
+                        {activeCommunity.name}
+                      </h1>
+                      <span className="rounded border border-[#d1b0b3]/70 bg-[#d1b0b3]/20 px-1.5 py-0.5 font-mono text-[11px] text-[#6b4347]">
+                        ::{activeCommunity.slug}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-sm text-zinc-600">
+                      {activeCommunity.description}
+                    </p>
+                  </div>
+
+                  <div className="flex items-center gap-2.5">
+                    <span className="flex items-center gap-1 font-mono text-xs text-zinc-500">
+                      <Users className="h-3.5 w-3.5" />
+                      {activeCommunity.memberCount}
+                    </span>
+                    <button
+                      onClick={() => handleToggleJoin(activeCommunity.slug)}
+                      className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition ${
+                        activeCommunity.joined
+                          ? "border border-zinc-300 bg-white text-zinc-800 hover:bg-zinc-50"
+                          : "bg-[#5c8a73] text-white hover:bg-[#4d7661]"
+                      }`}
+                    >
+                      {activeCommunity.joined ? "Joined" : "Join"}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="mt-3 flex items-center gap-4 border-t border-zinc-100 pt-2.5 text-xs font-semibold">
+                  <button
+                    onClick={() => setActiveTab("feed")}
+                    className={`flex items-center gap-1.5 pb-1 transition ${
+                      activeTab === "feed"
+                        ? "border-b-2 border-[#5c8a73] text-zinc-900"
+                        : "text-zinc-500 hover:text-zinc-800"
+                    }`}
+                  >
+                    <Layers className="h-3.5 w-3.5" />
+                    Posts
+                  </button>
+                  <button
+                    onClick={() => setActiveTab("chat")}
+                    className={`flex items-center gap-1.5 pb-1 transition ${
+                      activeTab === "chat"
+                        ? "border-b-2 border-[#5c8a73] text-zinc-900"
+                        : "text-zinc-500 hover:text-zinc-800"
+                    }`}
+                  >
+                    <Radio className="h-3.5 w-3.5 text-emerald-600" />
+                    Live Chat
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {activeTab === "chat" && activeCommunity ? (
+              <LiveChatPanel
+                communitySlug={activeCommunity.slug}
+                communityName={activeCommunity.name}
+                user={user}
+                onRequireAuth={() => setAuthOpen(true)}
+              />
+            ) : (
+              <>
+                {/* Sort & Filter Bar */}
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-zinc-200 bg-white px-3 py-2">
+                  <div className="flex items-center gap-1 text-xs font-semibold">
+                    <button
+                      onClick={() => setSort("hot")}
+                      className={`flex items-center gap-1.5 rounded-md px-2.5 py-1 transition ${
+                        sort === "hot"
+                          ? "bg-zinc-100 text-zinc-950"
+                          : "text-zinc-500 hover:bg-zinc-50 hover:text-zinc-800"
+                      }`}
+                    >
+                      <Flame
+                        className={`h-3.5 w-3.5 ${
+                          sort === "hot" ? "text-[#5c8a73]" : "text-zinc-400"
+                        }`}
+                      />
+                      Hot
+                    </button>
+                    <button
+                      onClick={() => setSort("new")}
+                      className={`flex items-center gap-1.5 rounded-md px-2.5 py-1 transition ${
+                        sort === "new"
+                          ? "bg-zinc-100 text-zinc-950"
+                          : "text-zinc-500 hover:bg-zinc-50 hover:text-zinc-800"
+                      }`}
+                    >
+                      <Clock
+                        className={`h-3.5 w-3.5 ${
+                          sort === "new" ? "text-[#5c8a73]" : "text-zinc-400"
+                        }`}
+                      />
+                      New
+                    </button>
+                    <button
+                      onClick={() => setSort("top")}
+                      className={`flex items-center gap-1.5 rounded-md px-2.5 py-1 transition ${
+                        sort === "top"
+                          ? "bg-zinc-100 text-zinc-950"
+                          : "text-zinc-500 hover:bg-zinc-50 hover:text-zinc-800"
+                      }`}
+                    >
+                      <Trophy
+                        className={`h-3.5 w-3.5 ${
+                          sort === "top" ? "text-[#5c8a73]" : "text-zinc-400"
+                        }`}
+                      />
+                      Top
+                    </button>
+                  </div>
+
+                  {activeCommunity && activeCommunity.flairs.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-1">
+                      <button
+                        onClick={() => setFlairFilter("")}
+                        className={`rounded px-2 py-0.5 text-[11px] font-medium ${
+                          flairFilter === ""
+                            ? "bg-[#5c8a73] text-white"
+                            : "text-zinc-500 hover:bg-zinc-100"
+                        }`}
+                      >
+                        All
+                      </button>
+                      {activeCommunity.flairs.map((f) => (
+                        <button
+                          key={f}
+                          onClick={() =>
+                            setFlairFilter(flairFilter === f ? "" : f)
+                          }
+                          className={`rounded border px-2 py-0.5 text-[11px] font-semibold transition ${
+                            flairFilter === f
+                              ? "ring-2 ring-zinc-900 ring-offset-1 " +
+                                getTagStyle(f)
+                              : getTagStyle(f) + " opacity-85 hover:opacity-100"
+                          }`}
+                        >
+                          {f}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* Feed List */}
+                {loadingPosts ? (
+                  <div className="rounded-lg border border-zinc-200 bg-white p-10 text-center text-sm text-zinc-500">
+                    Loading posts...
+                  </div>
+                ) : posts.length === 0 ? (
+                  <div className="rounded-lg border border-zinc-200 bg-white p-10 text-center">
+                    <h3 className="text-base font-bold text-zinc-900">
+                      No posts here yet
+                    </h3>
+                    <p className="mt-1 text-sm text-zinc-500">
+                      Be the first to start a discussion in this community.
+                    </p>
+                    <button
+                      onClick={() =>
+                        user ? setNewPostOpen(true) : setAuthOpen(true)
+                      }
+                      className="mt-4 rounded-md bg-[#5c8a73] px-4 py-2 text-xs font-semibold text-white hover:bg-[#4d7661]"
+                    >
+                      Create Post
+                    </button>
+                  </div>
+                ) : (
+                  <div className="divide-y divide-zinc-200 overflow-hidden rounded-lg border border-zinc-200 bg-white">
+                    {posts.map((post) => (
+                      <article
+                        key={post._id}
+                        className="flex transition hover:bg-zinc-50/60"
+                      >
+                        {/* Left Vote Rail */}
+                        <div className="flex w-11 shrink-0 flex-col items-center gap-0.5 py-3.5">
+                          <button
+                            onClick={() => handleVote(post._id, 1)}
+                            className={`rounded p-1 transition hover:bg-zinc-100 ${
+                              post.userVote === 1
+                                ? "text-[#5c8a73]"
+                                : "text-zinc-400 hover:text-zinc-700"
+                            }`}
+                            aria-label="Upvote"
+                          >
+                            <ArrowUp className="h-4 w-4" />
+                          </button>
+                          <span
+                            className={`font-mono text-xs font-semibold tabular-nums ${
+                              post.userVote === 1
+                                ? "text-[#5c8a73]"
+                                : post.userVote === -1
+                                  ? "text-blue-600"
+                                  : "text-zinc-700"
+                            }`}
+                          >
+                            {post.score}
+                          </span>
+                          <button
+                            onClick={() => handleVote(post._id, -1)}
+                            className={`rounded p-1 transition hover:bg-zinc-100 ${
+                              post.userVote === -1
+                                ? "text-blue-600"
+                                : "text-zinc-400 hover:text-zinc-700"
+                            }`}
+                            aria-label="Downvote"
+                          >
+                            <ArrowDown className="h-4 w-4" />
+                          </button>
+                        </div>
+
+                        {/* Post Content */}
+                        <div className="min-w-0 flex-1 py-3.5 pr-4">
+                          <div className="flex flex-wrap items-center gap-1.5 text-xs text-zinc-500">
+                            <button
+                              onClick={() =>
+                                selectSpace(post.community?.slug || "general")
+                              }
+                              className="font-semibold text-zinc-900 hover:underline"
+                            >
+                              {post.community?.name || "General"}
+                            </button>
+                            <span>·</span>
+                            <span>
+                              {post.author?.name || "JMIT Student"}
+                              {post.author?.department && (
+                                <span className="ml-1 text-zinc-400">
+                                  ({post.author.department} &apos;
+                                  {post.author.batchYear?.slice(-2) || "27"})
+                                </span>
+                              )}
+                            </span>
+                            <span>·</span>
+                            <span>{formatRelativeTime(post.createdAt)}</span>
+                            <span
+                              className={`ml-auto rounded border px-2 py-0.5 text-[11px] font-medium ${getTagStyle(
+                                post.flair
+                              )}`}
+                            >
+                              {post.flair}
+                            </span>
+                          </div>
+
+                          <Link
+                            href={`/post/${post._id}`}
+                            className="mt-1.5 block w-full text-left"
+                          >
+                            <h2 className="text-[16px] font-semibold leading-snug tracking-tight text-zinc-900 hover:text-[#4d7661]">
+                              {post.title}
+                            </h2>
+                            <p className="mt-1 line-clamp-2 whitespace-pre-wrap text-[14px] leading-relaxed text-zinc-600">
+                              {post.content}
+                            </p>
+                          </Link>
+
+                          <div className="mt-2.5 flex flex-wrap items-center gap-4 text-xs font-medium text-zinc-500">
+                            <Link
+                              href={`/post/${post._id}`}
+                              className="inline-flex items-center gap-1.5 rounded px-1.5 py-1 transition hover:bg-zinc-100 hover:text-zinc-900"
+                            >
+                              <MessageSquare className="h-3.5 w-3.5" />
+                              <span className="tabular-nums">
+                                {post.commentsCount}{" "}
+                                {post.commentsCount === 1
+                                  ? "comment"
+                                  : "comments"}
+                              </span>
+                            </Link>
+
+                            {post.mediaUrl && (
+                              <a
+                                href={post.mediaUrl}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex items-center gap-1 rounded px-1.5 py-1 text-[#5c8a73] hover:bg-zinc-100"
+                              >
+                                <ExternalLink className="h-3.5 w-3.5" />
+                                Link
+                              </a>
+                            )}
+                          </div>
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+        </main>
+
+        {/* Right Sidebar */}
+        <aside className="hidden w-72 shrink-0 overflow-y-auto border-l border-zinc-200 bg-[#f5f5f5] p-4 xl:block">
+          <div className="space-y-3">
+            <div className="rounded-lg border border-zinc-200 border-t-[3px] border-t-[#5c8a73] bg-white p-4">
+              <h2 className="text-xs font-bold uppercase tracking-wider text-zinc-900">
+                The Portal
+              </h2>
+              <p className="mt-1.5 text-[13px] leading-relaxed text-zinc-600">
+                Open campus forum for JMIT departments, batches, project
+                showcases, and student clubs.
+              </p>
+              <div className="mt-3 grid grid-cols-2 gap-3 border-t border-zinc-100 pt-3">
+                <div>
+                  <p className="font-mono text-base font-bold tabular-nums text-zinc-900">
+                    {communities.filter((c) => c.type === "department").length}
+                  </p>
+                  <p className="text-xs text-zinc-500">Departments</p>
+                </div>
+                <div>
+                  <p className="font-mono text-base font-bold tabular-nums text-zinc-900">
+                    {communities.filter((c) => c.type === "year").length}
+                  </p>
+                  <p className="text-xs text-zinc-500">Batches</p>
+                </div>
+              </div>
+              <button
+                onClick={() => (user ? setNewPostOpen(true) : setAuthOpen(true))}
+                className="mt-4 w-full rounded-md bg-[#5c8a73] py-2 text-xs font-semibold text-white transition hover:bg-[#4d7661]"
+              >
+                New Post
+              </button>
+            </div>
+
+            <div className="rounded-lg border border-zinc-200 bg-white p-4">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">
+                  Account
+                </span>
+                {user && (
+                  <button
+                    onClick={() => setProfileOpen(true)}
+                    className="rounded p-1 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-800"
+                    title="Edit profile"
+                  >
+                    <SlidersHorizontal className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
+
+              {user ? (
+                <div className="mt-2">
+                  <p className="text-sm font-semibold text-zinc-900">
+                    {user.name}
+                  </p>
+                  <p className="text-xs text-zinc-500">{user.email}</p>
+                  <p className="mt-2 font-mono text-xs text-zinc-600">
+                    {user.department || "General"} · Batch{" "}
+                    {user.batchYear || "2027"}
+                  </p>
+                </div>
+              ) : (
+                <div className="mt-2">
+                  <p className="text-xs leading-relaxed text-zinc-600">
+                    Sign in with Google or email to post, vote, comment, and
+                    join live chats.
+                  </p>
+                  <button
+                    onClick={() => setAuthOpen(true)}
+                    className="mt-3 w-full rounded-md border border-zinc-300 bg-white py-1.5 text-xs font-semibold text-zinc-800 transition hover:bg-zinc-50"
+                  >
+                    Sign In
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {posts.length > 0 && (
+              <div className="rounded-lg border border-zinc-200 bg-white p-4">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">
+                  Latest Discussions
+                </span>
+                <div className="mt-2.5 divide-y divide-zinc-100">
+                  {[...posts]
+                    .sort(
+                      (a, b) =>
+                        new Date(b.createdAt).getTime() -
+                        new Date(a.createdAt).getTime()
+                    )
+                    .slice(0, 3)
+                    .map((lp) => (
+                      <Link
+                        key={lp._id}
+                        href={`/post/${lp._id}`}
+                        className="group block py-2 first:pt-0 last:pb-0"
+                      >
+                        <p className="line-clamp-2 text-xs font-semibold leading-snug text-zinc-800 group-hover:text-[#5c8a73]">
+                          {lp.title}
+                        </p>
+                        <p className="mt-0.5 font-mono text-[10px] text-zinc-400">
+                          {lp.community?.name || "Campus"} ·{" "}
+                          {formatRelativeTime(lp.createdAt)}
+                        </p>
+                      </Link>
+                    ))}
+                </div>
+              </div>
+            )}
+
+            {previewMode && (
+              <div className="rounded-lg border border-[#d1b0b3] bg-[#d1b0b3]/15 p-4">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#6b4347]">
+                  Preview Mode
+                </span>
+                <p className="mt-1 text-xs leading-relaxed text-zinc-600">
+                  Showing sample posts. Add{" "}
+                  <code className="rounded bg-zinc-100 px-1 py-0.5 font-mono text-[11px]">
+                    MONGODB_URI
+                  </code>{" "}
+                  and{" "}
+                  <code className="rounded bg-zinc-100 px-1 py-0.5 font-mono text-[11px]">
+                    AUTH_SECRET
+                  </code>{" "}
+                  in <code className="font-mono text-[11px]">.env.local</code>{" "}
+                  for live persistence.
+                </p>
+              </div>
+            )}
+          </div>
+        </aside>
+      </div>
+
+      {/* Modals */}
+      <AuthModal
+        open={authOpen}
+        onClose={() => setAuthOpen(false)}
+        googleEnabled={googleEnabled}
+        allowedDomain={allowedDomain}
+      />
+
+      {user && (
+        <ProfileModal
+          open={profileOpen}
+          onClose={() => setProfileOpen(false)}
+          user={user}
+        />
+      )}
+
+      <NewPostModal
+        open={newPostOpen}
+        onClose={() => setNewPostOpen(false)}
+        communities={communities}
+        defaultCommunitySlug={activeSlug}
+        onCreated={(post) => setPosts((prev) => [post, ...prev])}
+      />
+
+      {createCommunityOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="relative w-full max-w-md rounded-lg border border-zinc-200 bg-white p-6 text-zinc-900 shadow-lg">
+            <button
+              onClick={() => setCreateCommunityOpen(false)}
+              className="absolute right-4 top-4 rounded p-1.5 text-zinc-400 hover:bg-zinc-100"
+            >
+              <X className="h-4 w-4" />
+            </button>
+            <h2 className="text-base font-bold">Create a Community</h2>
+            <p className="mt-1 text-xs text-zinc-500">
+              Start a new club, study group, or batch space.
+            </p>
+            <form onSubmit={handleCreateCommunity} className="mt-4 space-y-3">
+              <div className="grid grid-cols-4 gap-2">
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-zinc-700">
+                    Code
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={4}
+                    value={newCommIcon}
+                    onChange={(e) => setNewCommIcon(e.target.value)}
+                    className="w-full rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-center font-mono text-xs uppercase"
+                  />
+                </div>
+                <div className="col-span-3">
+                  <label className="mb-1 block text-xs font-medium text-zinc-700">
+                    Name
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={newCommName}
+                    onChange={(e) => setNewCommName(e.target.value)}
+                    placeholder="AI & ML Club"
+                    className="w-full rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-sm"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-zinc-700">
+                  Category
+                </label>
+                <select
+                  value={newCommType}
+                  onChange={(e) =>
+                    setNewCommType(e.target.value as CommunityType)
+                  }
+                  className="w-full rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-sm"
+                >
+                  <option value="club">Club</option>
+                  <option value="department">Department</option>
+                  <option value="year">Batch / Year</option>
+                  <option value="college">Campus-Wide</option>
+                </select>
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-zinc-700">
+                  Description
+                </label>
+                <textarea
+                  required
+                  rows={2}
+                  value={newCommDesc}
+                  onChange={(e) => setNewCommDesc(e.target.value)}
+                  placeholder="What is this community about?"
+                  className="w-full rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-sm"
+                />
+              </div>
+              {commError && (
+                <p className="text-xs text-red-600">{commError}</p>
+              )}
+              <button
+                type="submit"
+                className="w-full rounded-md bg-[#5c8a73] py-2 text-xs font-semibold text-white hover:bg-[#4d7661]"
+              >
+                Create Community
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

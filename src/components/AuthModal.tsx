@@ -1,0 +1,260 @@
+"use client";
+
+import { useState } from "react";
+import { signIn } from "next-auth/react";
+import { X, Mail, Lock, User as UserIcon, ShieldCheck } from "lucide-react";
+
+interface AuthModalProps {
+  open: boolean;
+  onClose: () => void;
+  googleEnabled: boolean;
+  allowedDomain: string | null;
+}
+
+const DEPARTMENTS = ["CSE", "IT", "ECE", "ME", "CE", "BBA/MBA", "Faculty"];
+
+export function AuthModal({
+  open,
+  onClose,
+  googleEnabled,
+  allowedDomain,
+}: AuthModalProps) {
+  const [mode, setMode] = useState<"login" | "register">("login");
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [department, setDepartment] = useState("CSE");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  if (!open) return null;
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setError("");
+    setLoading(true);
+
+    try {
+      if (mode === "register") {
+        const res = await fetch("/api/auth/register", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name,
+            email,
+            password,
+            department,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          setError(data.error || "Registration failed.");
+          setLoading(false);
+          return;
+        }
+      }
+
+      const result = await signIn("credentials", {
+        email,
+        password,
+        redirect: false,
+      });
+
+      if (result?.error) {
+        setError(
+          allowedDomain
+            ? `Invalid credentials or email not on @${allowedDomain}.`
+            : "Invalid email or password."
+        );
+        setLoading(false);
+        return;
+      }
+
+      window.location.reload();
+    } catch {
+      setError("Something went wrong. Please try again.");
+      setLoading(false);
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+      <div className="relative w-full max-w-md rounded-lg border border-zinc-200 bg-white p-6 text-zinc-900 shadow-lg">
+        <button
+          onClick={onClose}
+          className="absolute right-4 top-4 rounded p-1.5 text-zinc-400 hover:bg-zinc-100"
+          aria-label="Close"
+        >
+          <X className="h-4 w-4" />
+        </button>
+
+        <div className="mb-5">
+          <h2 className="text-lg font-bold text-zinc-950">
+            {mode === "login" ? "Log in to The Portal" : "Join The Portal"}
+          </h2>
+          <p className="mt-1 text-xs text-zinc-500">
+            {mode === "login"
+              ? "Sign in to post, vote, comment, and chat."
+              : "Create your campus account with department and batch."}
+          </p>
+          {allowedDomain && (
+            <div className="mt-3 flex items-center gap-2 rounded-md border border-[#d1b0b3] bg-[#d1b0b3]/15 px-3 py-2 text-xs text-zinc-800">
+              <ShieldCheck className="h-4 w-4 shrink-0 text-[#5c8a73]" />
+              <span>
+                Restricted to <strong>@{allowedDomain}</strong> addresses.
+              </span>
+            </div>
+          )}
+        </div>
+
+        {googleEnabled && (
+          <>
+            <button
+              type="button"
+              onClick={() => signIn("google")}
+              className="flex w-full items-center justify-center gap-2.5 rounded-md border border-zinc-300 bg-white px-4 py-2 text-xs font-semibold text-zinc-800 transition hover:bg-zinc-50"
+            >
+              <svg className="h-4 w-4" viewBox="0 0 24 24">
+                <path
+                  fill="#4285F4"
+                  d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
+                />
+                <path
+                  fill="#34A853"
+                  d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"
+                />
+                <path
+                  fill="#FBBC05"
+                  d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"
+                />
+                <path
+                  fill="#EA4335"
+                  d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"
+                />
+              </svg>
+              Continue with Google
+            </button>
+
+            <div className="my-4 flex items-center gap-3 text-[11px] font-medium text-zinc-400">
+              <div className="h-px flex-1 bg-zinc-200" />
+              <span>OR</span>
+              <div className="h-px flex-1 bg-zinc-200" />
+            </div>
+          </>
+        )}
+
+        <form onSubmit={handleSubmit} className="space-y-3">
+          {mode === "register" && (
+            <>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-zinc-700">
+                  Full Name
+                </label>
+                <div className="relative">
+                  <UserIcon className="absolute left-3 top-2.5 h-4 w-4 text-zinc-400" />
+                  <input
+                    type="text"
+                    required
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="Ankit Sharma"
+                    className="w-full rounded-md border border-zinc-300 bg-white py-1.5 pl-9 pr-3 text-sm text-zinc-900 placeholder-zinc-400 focus:border-[#5c8a73] focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-medium text-zinc-700">
+                  Department
+                </label>
+                <select
+                  value={department}
+                  onChange={(e) => setDepartment(e.target.value)}
+                  className="w-full rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-sm text-zinc-900 focus:border-[#5c8a73] focus:outline-none"
+                >
+                  {DEPARTMENTS.map((d) => (
+                    <option key={d} value={d}>
+                      {d}
+                    </option>
+                  ))}
+                </select>
+                <p className="mt-1 text-[11px] text-zinc-400">
+                  Your batch year is detected automatically from your JMIT email.
+                </p>
+              </div>
+            </>
+          )}
+
+          <div>
+            <label className="mb-1 block text-xs font-medium text-zinc-700">
+              Email Address
+            </label>
+            <div className="relative">
+              <Mail className="absolute left-3 top-2.5 h-4 w-4 text-zinc-400" />
+              <input
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder={
+                  allowedDomain ? `you@${allowedDomain}` : "you@jmit.ac.in"
+                }
+                className="w-full rounded-md border border-zinc-300 bg-white py-1.5 pl-9 pr-3 text-sm text-zinc-900 placeholder-zinc-400 focus:border-[#C3AB02] focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs font-medium text-zinc-700">
+              Password
+            </label>
+            <div className="relative">
+              <Lock className="absolute left-3 top-2.5 h-4 w-4 text-zinc-400" />
+              <input
+                type="password"
+                required
+                minLength={6}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Minimum 6 characters"
+                className="w-full rounded-md border border-zinc-300 bg-white py-1.5 pl-9 pr-3 text-sm text-zinc-900 placeholder-zinc-400 focus:border-[#C3AB02] focus:outline-none"
+              />
+            </div>
+          </div>
+
+          {error && (
+            <p className="rounded bg-red-50 px-3 py-2 text-xs text-red-700">
+              {error}
+            </p>
+          )}
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full rounded-md bg-[#5c8a73] py-2 text-xs font-semibold text-white transition hover:bg-[#4d7661] disabled:opacity-60"
+          >
+            {loading
+              ? "Please wait..."
+              : mode === "login"
+                ? "Log In"
+                : "Create Account"}
+          </button>
+        </form>
+
+        <p className="mt-4 text-center text-xs text-zinc-500">
+          {mode === "login" ? "New to The Portal?" : "Already have an account?"}{" "}
+          <button
+            type="button"
+            onClick={() => {
+              setError("");
+              setMode(mode === "login" ? "register" : "login");
+            }}
+            className="font-semibold text-[#5c8a73] hover:underline"
+          >
+            {mode === "login" ? "Sign Up" : "Log In"}
+          </button>
+        </p>
+      </div>
+    </div>
+  );
+}

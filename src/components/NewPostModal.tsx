@@ -1,0 +1,219 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import { X, Link as LinkIcon } from "lucide-react";
+import type { CommunityDTO, PostDTO } from "@/types/portal";
+
+interface NewPostModalProps {
+  open: boolean;
+  onClose: () => void;
+  communities: CommunityDTO[];
+  defaultCommunitySlug: string;
+  onCreated: (post: PostDTO) => void;
+}
+
+export function NewPostModal({
+  open,
+  onClose,
+  communities,
+  defaultCommunitySlug,
+  onCreated,
+}: NewPostModalProps) {
+  const initialSlug =
+    defaultCommunitySlug === "all" || defaultCommunitySlug === "home"
+      ? communities[0]?.slug || "general"
+      : defaultCommunitySlug;
+
+  const [communitySlug, setCommunitySlug] = useState(initialSlug);
+  const [title, setTitle] = useState("");
+  const [content, setContent] = useState("");
+  const [flair, setFlair] = useState("Discussion");
+  const [mediaUrl, setMediaUrl] = useState("");
+  const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+
+  const selectedCommunity = communities.find((c) => c.slug === communitySlug);
+  const flairs = selectedCommunity?.flairs?.length
+    ? selectedCommunity.flairs
+    : ["Discussion", "Question", "Resource", "Showcase"];
+
+  useEffect(() => {
+    if (open) {
+      const slug =
+        defaultCommunitySlug === "all" || defaultCommunitySlug === "home"
+          ? communities[0]?.slug || "general"
+          : defaultCommunitySlug;
+      setCommunitySlug(slug);
+      const comm = communities.find((c) => c.slug === slug);
+      setFlair(comm?.flairs?.[0] || "Discussion");
+    }
+  }, [open, defaultCommunitySlug, communities]);
+
+  if (!open) return null;
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setError("");
+    setSubmitting(true);
+
+    try {
+      const res = await fetch("/api/posts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          communitySlug,
+          title,
+          content,
+          flair,
+          mediaUrl,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || "Failed to publish post.");
+        setSubmitting(false);
+        return;
+      }
+
+      setTitle("");
+      setContent("");
+      setMediaUrl("");
+      onCreated(data.post);
+      onClose();
+    } catch {
+      setError("Network error while publishing post.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+      <div className="relative w-full max-w-xl rounded-lg border border-zinc-200 bg-white p-6 text-zinc-900 shadow-lg">
+        <button
+          onClick={onClose}
+          className="absolute right-4 top-4 rounded p-1.5 text-zinc-400 hover:bg-zinc-100"
+          aria-label="Close"
+        >
+          <X className="h-4 w-4" />
+        </button>
+
+        <h2 className="text-base font-bold">Create a Post</h2>
+        <p className="mt-0.5 text-xs text-zinc-500">
+          Share a project, question, notes, or campus update.
+        </p>
+
+        <form onSubmit={handleSubmit} className="mt-4 space-y-3.5">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-xs font-medium text-zinc-700">
+                Community
+              </label>
+              <select
+                value={communitySlug}
+                onChange={(e) => {
+                  const next = e.target.value;
+                  setCommunitySlug(next);
+                  const c = communities.find((item) => item.slug === next);
+                  if (c?.flairs?.[0]) setFlair(c.flairs[0]);
+                }}
+                className="w-full rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-sm text-zinc-900 focus:border-[#5c8a73] focus:outline-none"
+              >
+                {communities.map((c) => (
+                  <option key={c.slug} value={c.slug}>
+                    {c.name} ({c.type})
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-medium text-zinc-700">
+                Flair
+              </label>
+              <select
+                value={flair}
+                onChange={(e) => setFlair(e.target.value)}
+                className="w-full rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-sm text-zinc-900 focus:border-[#5c8a73] focus:outline-none"
+              >
+                {flairs.map((f) => (
+                  <option key={f} value={f}>
+                    {f}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs font-medium text-zinc-700">
+              Title
+            </label>
+            <input
+              type="text"
+              required
+              maxLength={200}
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="Title..."
+              className="w-full rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-sm text-zinc-900 placeholder-zinc-400 focus:border-[#5c8a73] focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs font-medium text-zinc-700">
+              Body
+            </label>
+            <textarea
+              required
+              rows={5}
+              value={content}
+              onChange={(e) => setContent(e.target.value)}
+              placeholder="Write your post..."
+              className="w-full rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-sm text-zinc-900 placeholder-zinc-400 focus:border-[#5c8a73] focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs font-medium text-zinc-700">
+              Link URL (optional)
+            </label>
+            <div className="relative">
+              <LinkIcon className="absolute left-3 top-2.5 h-4 w-4 text-zinc-400" />
+              <input
+                type="url"
+                value={mediaUrl}
+                onChange={(e) => setMediaUrl(e.target.value)}
+                placeholder="https://github.com/..."
+                className="w-full rounded-md border border-zinc-300 bg-white py-1.5 pl-9 pr-3 text-sm text-zinc-900 placeholder-zinc-400 focus:border-[#5c8a73] focus:outline-none"
+              />
+            </div>
+          </div>
+
+          {error && (
+            <p className="rounded bg-red-50 px-3 py-2 text-xs text-red-700">
+              {error}
+            </p>
+          )}
+
+          <div className="flex justify-end gap-2 pt-1">
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-md px-4 py-1.5 text-xs font-semibold text-zinc-600 hover:bg-zinc-100"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={submitting}
+              className="rounded-md bg-[#5c8a73] px-5 py-1.5 text-xs font-semibold text-white transition hover:bg-[#4d7661] disabled:opacity-60"
+            >
+              {submitting ? "Posting..." : "Post"}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}

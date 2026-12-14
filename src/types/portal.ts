@@ -1,0 +1,72 @@
+export type CommunityType = "college" | "department" | "year" | "club";
+
+export interface AuthorDTO {
+  _id: string;
+  name: string;
+  department?: string;
+  batchYear?: string;
+  role?: "student" | "faculty" | "admin";
+  image?: string;
+}
+
+export interface CommunityDTO {
+  _id: string;
+  slug: string;
+  name: string;
+  description: string;
+  type: CommunityType;
+  icon: string;
+  flairs: string[];
+  memberCount: number;
+  isPrivate: boolean;
+  joined: boolean;
+}
+
+export interface PostDTO {
+  _id: string;
+  title: string;
+  content: string;
+  flair: string;
+  mediaUrl?: string | null;
+  score: number;
+  commentsCount: number;
+  isPinned?: boolean;
+  createdAt: string;
+  userVote: 1 | -1 | 0;
+  author: AuthorDTO;
+  community: {
+    _id: string;
+    slug: string;
+    name: string;
+    icon: string;
+    type: CommunityType;
+  };
+}
+
+export interface CommentDTO {
+  _id: string;
+  postId: string;
+  parentId: string | null;
+  content: string;
+  score: number;
+  createdAt: string;
+  userVote: 1 | -1 | 0;
+  author: AuthorDTO;
+}
+
+export interface ChatMessageDTO {
+  _id: string;
+  content: string;
+  createdAt: string;
+  author: AuthorDTO;
+}
+
+export interface SessionUser {
+  id: string;
+  name?: string | null;
+  email?: string | null;
+  image?: string | null;
+  department?: string;
+  batchYear?: string;
+  role?: string;
+}

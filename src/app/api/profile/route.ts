@@ -1,0 +1,44 @@
+import { NextResponse } from "next/server";
+import { auth } from "@/lib/auth";
+import { connectDB } from "@/lib/db";
+import { User } from "@/models/User";
+
+export async function PATCH(req: Request) {
+  const session = await auth();
+  if (!session?.user?.id) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  try {
+    const body = await req.json();
+    const updates: Record<string, string> = {};
+
+    if (typeof body.name === "string" && body.name.trim()) {
+      updates.name = body.name.trim().slice(0, 60);
+    }
+    if (typeof body.department === "string" && body.department.trim()) {
+      updates.department = body.department.trim().slice(0, 40);
+    }
+    if (typeof body.batchYear === "string" && body.batchYear.trim()) {
+      updates.batchYear = body.batchYear.trim().slice(0, 10);
+    }
+    if (typeof body.bio === "string") {
+      updates.bio = body.bio.trim().slice(0, 300);
+    }
+
+    await connectDB();
+    const user = await User.findByIdAndUpdate(
+      session.user.id,
+      { $set: updates },
+      { new: true }
+    ).lean();
+
+    return NextResponse.json({ user });
+  } catch (err) {
+    console.error("Profile update error:", err);
+    return NextResponse.json(
+      { error: "Failed to update profile." },
+      { status: 500 }
+    );
+  }
+}
