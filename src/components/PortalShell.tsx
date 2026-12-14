@@ -88,6 +88,7 @@ export function PortalShell({
   const [resending, setResending] = useState(false);
 
   const isUnverified = Boolean(user && user.emailVerified === false);
+  const isModOrAdmin = user?.role === "admin" || user?.role === "mod";
 
   const [newCommName, setNewCommName] = useState("");
   const [newCommType, setNewCommType] = useState<CommunityType>("club");
@@ -414,13 +415,15 @@ export function PortalShell({
 
         {/* Right Actions */}
         <div className="flex items-center gap-2">
-          {user?.role === "admin" && (
+          {isModOrAdmin && (
             <Link
               href="/admin"
               className="inline-flex items-center gap-1 rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-zinc-800 hover:bg-zinc-50"
             >
               <Shield className="h-3.5 w-3.5 text-[#5c8a73]" />
-              <span className="hidden sm:inline">Admin</span>
+              <span className="hidden sm:inline">
+                {user?.role === "admin" ? "Admin" : "Mod"}
+              </span>
             </Link>
           )}
 
@@ -843,7 +846,7 @@ export function PortalShell({
                               </a>
                             )}
 
-                            {user?.role === "admin" && (
+                            {isModOrAdmin && (
                               <div className="ml-auto flex items-center gap-1">
                                 <button
                                   onClick={() =>

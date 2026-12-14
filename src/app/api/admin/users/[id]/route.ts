@@ -5,6 +5,7 @@ import {
   canManageUser,
   getRoleRank,
   isAdminSession,
+  isModOrAdminSession,
   logAdminAction,
 } from "@/lib/admin";
 import { connectDB } from "@/lib/db";
@@ -15,8 +16,8 @@ export async function PATCH(
   context: { params: Promise<{ id: string }> }
 ) {
   const session = await auth();
-  if (!isAdminSession(session) || !session?.user?.id) {
-    return NextResponse.json({ error: "Admin access required." }, { status: 403 });
+  if (!isModOrAdminSession(session) || !session?.user?.id) {
+    return NextResponse.json({ error: "Access denied." }, { status: 403 });
   }
 
   try {
@@ -51,7 +52,13 @@ export async function PATCH(
     const actions: string[] = [];
 
     if (typeof body.role === "string") {
-      if (!["student", "faculty", "admin"].includes(body.role)) {
+      if (!isAdminSession(session)) {
+        return NextResponse.json(
+          { error: "Only admins can change user roles." },
+          { status: 403 }
+        );
+      }
+      if (!["student", "faculty", "mod", "admin"].includes(body.role)) {
         return NextResponse.json({ error: "Invalid role." }, { status: 400 });
       }
       const actorRank = getRoleRank(actorRole, actorEmail);
@@ -72,8 +79,26 @@ export async function PATCH(
     }
 
     if (typeof body.isBanned === "boolean" && target.isBanned !== body.isBanned) {
+      if (!isAdminSession(session)) {
+        return NextResponse.json(
+          { error: "Only admins can ban or unban users." },
+          { status: 403 }
+        );
+      }
       actions.push(body.isBanned ? "banned" : "unbanned");
       target.isBanned = body.isBanned;
+    }
+
+    if (typeof body.timeoutMinutes === "number") {
+      if (body.timeoutMinutes <= 0) {
+        target.timeoutUntil = null;
+        target.moderationStrikes = 0;
+        actions.push("cleared timeout");
+      } else {
+        const mins = Math.min(10080, Math.floor(body.timeoutMinutes));
+        target.timeoutUntil = new Date(Date.now() + mins * 60000);
+        actions.push(`timed out ${mins}m`);
+      }
     }
 
     await target.save();
@@ -98,6 +123,9 @@ export async function PATCH(
         batchYear: target.batchYear,
         role: target.role,
         isBanned: Boolean(target.isBanned),
+        timeoutUntil: target.timeoutUntil
+          ? target.timeoutUntil.toISOString()
+          : null,
       },
     });
   } catch (err) {

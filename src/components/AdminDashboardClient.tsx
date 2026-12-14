@@ -19,6 +19,8 @@ import {
   Unlock,
   History,
   Pencil,
+  Clock,
+  Filter,
 } from "lucide-react";
 import type { CommunityType } from "@/types/portal";
 
@@ -28,9 +30,10 @@ interface AdminUserRow {
   email: string;
   department: string;
   batchYear: string;
-  role: "student" | "faculty" | "admin";
+  role: "student" | "faculty" | "mod" | "admin";
   isSuperAdmin: boolean;
   isBanned: boolean;
+  timeoutUntil?: string | null;
   createdAt: string;
 }
 
@@ -78,10 +81,12 @@ interface AdminStats {
 export function AdminDashboardClient({
   actorId,
   adminEmail,
+  isAdmin,
   isSuperAdmin,
 }: {
   actorId: string;
   adminEmail: string;
+  isAdmin: boolean;
   isSuperAdmin: boolean;
 }) {
   const [stats, setStats] = useState<AdminStats>({
@@ -96,11 +101,22 @@ export function AdminDashboardClient({
   const [auditLogs, setAuditLogs] = useState<AuditLogRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<
-    "spaces" | "posts" | "users" | "audit"
-  >("spaces");
+    "spaces" | "posts" | "filter" | "users" | "audit"
+  >(isAdmin ? "spaces" : "posts");
   const [userSearch, setUserSearch] = useState("");
   const [postSearch, setPostSearch] = useState("");
   const [statusMsg, setStatusMsg] = useState("");
+
+  // Word filter & timeout settings
+  const [filterEnabled, setFilterEnabled] = useState(true);
+  const [filterAction, setFilterAction] = useState<"censor" | "block">(
+    "censor"
+  );
+  const [strikesBeforeTimeout, setStrikesBeforeTimeout] = useState(2);
+  const [timeoutMinutes, setTimeoutMinutes] = useState(10);
+  const [customWordsText, setCustomWordsText] = useState("");
+  const [allowedWordsText, setAllowedWordsText] = useState("");
+  const [savingFilter, setSavingFilter] = useState(false);
 
   // Create / Edit Space form
   const [editingSlug, setEditingSlug] = useState<string | null>(null);
@@ -116,14 +132,30 @@ export function AdminDashboardClient({
   async function loadOverview() {
     setLoading(true);
     try {
-      const res = await fetch("/api/admin/overview");
-      if (res.ok) {
-        const data = await res.json();
+      const [overviewRes, modRes] = await Promise.all([
+        fetch("/api/admin/overview"),
+        fetch("/api/admin/moderation"),
+      ]);
+      if (overviewRes.ok) {
+        const data = await overviewRes.json();
         setStats(data.stats);
         setUsers(data.users ?? []);
         setCommunities(data.communities ?? []);
         setPosts(data.posts ?? []);
         setAuditLogs(data.auditLogs ?? []);
+      }
+      if (modRes.ok) {
+        const modData = await modRes.json();
+        if (modData.config) {
+          setFilterEnabled(Boolean(modData.config.enabled));
+          setFilterAction(
+            modData.config.action === "block" ? "block" : "censor"
+          );
+          setStrikesBeforeTimeout(modData.config.strikesBeforeTimeout ?? 2);
+          setTimeoutMinutes(modData.config.timeoutMinutes ?? 10);
+          setCustomWordsText((modData.config.customWords ?? []).join(", "));
+          setAllowedWordsText((modData.config.allowedWords ?? []).join(", "));
+        }
       }
     } finally {
       setLoading(false);
@@ -276,7 +308,11 @@ export function AdminDashboardClient({
 
   async function handleUpdateUser(
     id: string,
-    updates: { role?: "student" | "faculty" | "admin"; isBanned?: boolean }
+    updates: {
+      role?: "student" | "faculty" | "mod" | "admin";
+      isBanned?: boolean;
+      timeoutMinutes?: number;
+    }
   ) {
     setStatusMsg("");
     const res = await fetch(`/api/admin/users/${id}`, {
@@ -294,6 +330,45 @@ export function AdminDashboardClient({
     );
   }
 
+  async function handleSaveFilter(e: React.FormEvent) {
+    e.preventDefault();
+    setSavingFilter(true);
+    setStatusMsg("");
+    try {
+      const customWords = customWordsText
+        .split(",")
+        .map((w) => w.trim())
+        .filter(Boolean);
+      const allowedWords = allowedWordsText
+        .split(",")
+        .map((w) => w.trim())
+        .filter(Boolean);
+
+      const res = await fetch("/api/admin/moderation", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          enabled: filterEnabled,
+          action: filterAction,
+          strikesBeforeTimeout: Number(strikesBeforeTimeout),
+          timeoutMinutes: Number(timeoutMinutes),
+          customWords,
+          allowedWords,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setStatusMsg(data.error || "Failed to save moderation settings.");
+        return;
+      }
+      setStatusMsg("Saved word filter and timeout rules.");
+    } finally {
+      setSavingFilter(false);
+    }
+  }
+
+  const actorRank = isSuperAdmin ? 4 : isAdmin ? 3 : 2;
+
   return (
     <div className="min-h-screen bg-[#f5f5f5] text-[#111111]">
       <header className="sticky top-0 z-20 flex h-[52px] items-center justify-between border-b border-zinc-200 bg-white px-4 sm:px-6">
@@ -309,7 +384,7 @@ export function AdminDashboardClient({
             </span>
           </Link>
           <span className="rounded bg-[#5c8a73] px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-white">
-            {isSuperAdmin ? "Super Admin" : "Admin"}
+            {isSuperAdmin ? "Super Admin" : isAdmin ? "Admin" : "Moderator"}
           </span>
         </div>
 
@@ -330,11 +405,11 @@ export function AdminDashboardClient({
       <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
         <div className="mb-6">
           <h1 className="text-2xl font-bold tracking-tight text-zinc-950">
-            Portal Administration
+            Moderation & Administration
           </h1>
           <p className="mt-1 text-sm text-zinc-500">
-            Manage spaces, moderate posts, enforce role hierarchy, and review
-            audit logs.
+            Manage spaces, bad-word filtering, timeouts, user roles, and audit
+            logs.
           </p>
         </div>
 
@@ -388,16 +463,18 @@ export function AdminDashboardClient({
 
         {/* Section Tabs */}
         <div className="mb-4 flex flex-wrap items-center gap-5 border-b border-zinc-200 text-sm font-semibold">
-          <button
-            onClick={() => setActiveTab("spaces")}
-            className={`pb-2.5 transition ${
-              activeTab === "spaces"
-                ? "border-b-2 border-[#5c8a73] text-zinc-950"
-                : "text-zinc-500 hover:text-zinc-800"
-            }`}
-          >
-            Spaces ({communities.length})
-          </button>
+          {isAdmin && (
+            <button
+              onClick={() => setActiveTab("spaces")}
+              className={`pb-2.5 transition ${
+                activeTab === "spaces"
+                  ? "border-b-2 border-[#5c8a73] text-zinc-950"
+                  : "text-zinc-500 hover:text-zinc-800"
+              }`}
+            >
+              Spaces ({communities.length})
+            </button>
+          )}
           <button
             onClick={() => setActiveTab("posts")}
             className={`pb-2.5 transition ${
@@ -409,6 +486,17 @@ export function AdminDashboardClient({
             Moderation ({posts.length})
           </button>
           <button
+            onClick={() => setActiveTab("filter")}
+            className={`inline-flex items-center gap-1.5 pb-2.5 transition ${
+              activeTab === "filter"
+                ? "border-b-2 border-[#5c8a73] text-zinc-950"
+                : "text-zinc-500 hover:text-zinc-800"
+            }`}
+          >
+            <Filter className="h-3.5 w-3.5" />
+            Word Filter & Timeouts
+          </button>
+          <button
             onClick={() => setActiveTab("users")}
             className={`pb-2.5 transition ${
               activeTab === "users"
@@ -416,7 +504,7 @@ export function AdminDashboardClient({
                 : "text-zinc-500 hover:text-zinc-800"
             }`}
           >
-            Users & Roles ({users.length})
+            Users ({users.length})
           </button>
           <button
             onClick={() => {
@@ -438,7 +526,7 @@ export function AdminDashboardClient({
           <div className="rounded-lg border border-zinc-200 bg-white p-10 text-center text-sm text-zinc-500">
             Loading administration data...
           </div>
-        ) : activeTab === "spaces" ? (
+        ) : activeTab === "spaces" && isAdmin ? (
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
             {/* Create / Edit Space Form */}
             <div className="rounded-lg border border-zinc-200 border-t-[3px] border-t-[#5c8a73] bg-white p-5">
@@ -719,6 +807,112 @@ export function AdminDashboardClient({
               </div>
             )}
           </div>
+        ) : activeTab === "filter" ? (
+          <div className="rounded-lg border border-zinc-200 border-t-[3px] border-t-[#5c8a73] bg-white p-6">
+            <h2 className="text-base font-bold text-zinc-900">
+              Bad-Word Filter & Auto-Timeout Rules
+            </h2>
+            <p className="mt-1 text-xs text-zinc-500">
+              Built-in English, Hindi, and Hinglish profanity detection applies
+              to all posts, comments, and live chat messages.
+            </p>
+
+            <form onSubmit={handleSaveFilter} className="mt-5 space-y-4">
+              <label className="flex items-center gap-2.5 text-sm font-medium text-zinc-800">
+                <input
+                  type="checkbox"
+                  checked={filterEnabled}
+                  onChange={(e) => setFilterEnabled(e.target.checked)}
+                  className="h-4 w-4 accent-[#5c8a73]"
+                />
+                Enable automatic bad-word filter
+              </label>
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-zinc-700">
+                    Filter Action
+                  </label>
+                  <select
+                    value={filterAction}
+                    onChange={(e) =>
+                      setFilterAction(
+                        e.target.value === "block" ? "block" : "censor"
+                      )
+                    }
+                    className="w-full rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-sm focus:border-[#5c8a73] focus:outline-none"
+                  >
+                    <option value="censor">Censor words (***)</option>
+                    <option value="block">Block message completely</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-zinc-700">
+                    Strikes before Timeout
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={10}
+                    value={strikesBeforeTimeout}
+                    onChange={(e) =>
+                      setStrikesBeforeTimeout(Number(e.target.value))
+                    }
+                    className="w-full rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-sm focus:border-[#5c8a73] focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-zinc-700">
+                    Timeout Duration (minutes)
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={10080}
+                    value={timeoutMinutes}
+                    onChange={(e) => setTimeoutMinutes(Number(e.target.value))}
+                    className="w-full rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-sm focus:border-[#5c8a73] focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-medium text-zinc-700">
+                  Additional Custom Blocked Words (comma separated)
+                </label>
+                <textarea
+                  rows={2}
+                  value={customWordsText}
+                  onChange={(e) => setCustomWordsText(e.target.value)}
+                  placeholder="word1, word2, phrase3"
+                  className="w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm focus:border-[#5c8a73] focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-medium text-zinc-700">
+                  Allowed Whitelist Words (comma separated)
+                </label>
+                <textarea
+                  rows={2}
+                  value={allowedWordsText}
+                  onChange={(e) => setAllowedWordsText(e.target.value)}
+                  placeholder="Words that should never be flagged"
+                  className="w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm focus:border-[#5c8a73] focus:outline-none"
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={savingFilter}
+                className="rounded-md bg-[#5c8a73] px-5 py-2 text-xs font-semibold text-white hover:bg-[#4d7661] disabled:opacity-60"
+              >
+                {savingFilter ? "Saving..." : "Save Filter Settings"}
+              </button>
+            </form>
+          </div>
         ) : activeTab === "users" ? (
           <div className="rounded-lg border border-zinc-200 bg-white">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 px-5 py-3.5">
@@ -751,15 +945,29 @@ export function AdminDashboardClient({
               <div className="divide-y divide-zinc-100">
                 {filteredUsers.map((u) => {
                   const isSelf = u._id === actorId;
-                  const actorRank = isSuperAdmin ? 3 : 2;
                   const targetRank = u.isSuperAdmin
-                    ? 3
+                    ? 4
                     : u.role === "admin"
-                      ? 2
-                      : u.role === "faculty"
-                        ? 1
-                        : 0;
-                  const canEdit = !isSelf && !u.isSuperAdmin && actorRank > targetRank;
+                      ? 3
+                      : u.role === "mod"
+                        ? 2
+                        : u.role === "faculty"
+                          ? 1
+                          : 0;
+                  const canEdit =
+                    !isSelf && !u.isSuperAdmin && actorRank > targetRank;
+                  const isTimedOut =
+                    Boolean(u.timeoutUntil) &&
+                    new Date(u.timeoutUntil!).getTime() > Date.now();
+                  const remainingMins = isTimedOut
+                    ? Math.max(
+                        1,
+                        Math.ceil(
+                          (new Date(u.timeoutUntil!).getTime() - Date.now()) /
+                            60000
+                        )
+                      )
+                    : 0;
 
                   return (
                     <div
@@ -767,7 +975,7 @@ export function AdminDashboardClient({
                       className="flex flex-wrap items-center justify-between gap-4 px-5 py-3"
                     >
                       <div className="min-w-0">
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                           <span className="text-sm font-semibold text-zinc-900">
                             {u.name}
                           </span>
@@ -786,7 +994,17 @@ export function AdminDashboardClient({
                               <Shield className="h-2.5 w-2.5" />
                               ADMIN
                             </span>
+                          ) : u.role === "mod" ? (
+                            <span className="inline-flex items-center gap-1 rounded bg-amber-600 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-white">
+                              MOD
+                            </span>
                           ) : null}
+                          {isTimedOut && (
+                            <span className="inline-flex items-center gap-1 rounded bg-amber-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-amber-800">
+                              <Clock className="h-2.5 w-2.5" />
+                              TIMED OUT ({remainingMins}m)
+                            </span>
+                          )}
                           {u.isBanned && (
                             <span className="rounded bg-red-600 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-white">
                               BANNED
@@ -800,48 +1018,72 @@ export function AdminDashboardClient({
                       </div>
 
                       {canEdit ? (
-                        <div className="flex items-center gap-2">
-                          <select
-                            value={u.role}
-                            onChange={(e) =>
-                              handleUpdateUser(u._id, {
-                                role: e.target.value as
-                                  | "student"
-                                  | "faculty"
-                                  | "admin",
-                              })
-                            }
-                            className="rounded-md border border-zinc-300 bg-white px-2.5 py-1 text-xs font-medium text-zinc-800 focus:border-[#5c8a73] focus:outline-none"
-                          >
-                            <option value="student">Student</option>
-                            <option value="faculty">Faculty</option>
-                            {isSuperAdmin && (
-                              <option value="admin">Admin</option>
-                            )}
-                          </select>
+                        <div className="flex flex-wrap items-center gap-2">
+                          {isAdmin && (
+                            <select
+                              value={u.role}
+                              onChange={(e) =>
+                                handleUpdateUser(u._id, {
+                                  role: e.target.value as
+                                    | "student"
+                                    | "faculty"
+                                    | "mod"
+                                    | "admin",
+                                })
+                              }
+                              className="rounded-md border border-zinc-300 bg-white px-2.5 py-1 text-xs font-medium text-zinc-800 focus:border-[#5c8a73] focus:outline-none"
+                            >
+                              <option value="student">Student</option>
+                              <option value="faculty">Faculty</option>
+                              <option value="mod">Moderator</option>
+                              {isSuperAdmin && (
+                                <option value="admin">Admin</option>
+                              )}
+                            </select>
+                          )}
 
                           <button
                             onClick={() =>
-                              handleUpdateUser(u._id, { isBanned: !u.isBanned })
+                              handleUpdateUser(u._id, {
+                                timeoutMinutes: isTimedOut ? 0 : 15,
+                              })
                             }
                             className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-semibold transition ${
-                              u.isBanned
-                                ? "border-emerald-300 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
-                                : "border-zinc-300 bg-white text-zinc-700 hover:border-red-300 hover:bg-red-50 hover:text-red-700"
+                              isTimedOut
+                                ? "border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100"
+                                : "border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-50"
                             }`}
                           >
-                            {u.isBanned ? (
-                              <>
-                                <CheckCircle2 className="h-3.5 w-3.5" />
-                                Unban
-                              </>
-                            ) : (
-                              <>
-                                <Ban className="h-3.5 w-3.5" />
-                                Ban
-                              </>
-                            )}
+                            <Clock className="h-3.5 w-3.5" />
+                            {isTimedOut ? "Clear Timeout" : "Timeout 15m"}
                           </button>
+
+                          {isAdmin && (
+                            <button
+                              onClick={() =>
+                                handleUpdateUser(u._id, {
+                                  isBanned: !u.isBanned,
+                                })
+                              }
+                              className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-semibold transition ${
+                                u.isBanned
+                                  ? "border-emerald-300 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
+                                  : "border-zinc-300 bg-white text-zinc-700 hover:border-red-300 hover:bg-red-50 hover:text-red-700"
+                              }`}
+                            >
+                              {u.isBanned ? (
+                                <>
+                                  <CheckCircle2 className="h-3.5 w-3.5" />
+                                  Unban
+                                </>
+                              ) : (
+                                <>
+                                  <Ban className="h-3.5 w-3.5" />
+                                  Ban
+                                </>
+                              )}
+                            </button>
+                          )}
                         </div>
                       ) : (
                         <span className="font-mono text-[11px] text-zinc-400">

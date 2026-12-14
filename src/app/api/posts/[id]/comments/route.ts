@@ -4,6 +4,7 @@ import { auth } from "@/lib/auth";
 import { isAdminSession } from "@/lib/admin";
 import { checkVerifiedSession } from "@/lib/verify-guard";
 import { connectDB } from "@/lib/db";
+import { enforceModeration } from "@/lib/moderation";
 import { Comment } from "@/models/Comment";
 import { Post } from "@/models/Post";
 import { Vote } from "@/models/Vote";
@@ -36,15 +37,6 @@ export async function POST(
     }
 
     await connectDB();
-    const { User } = await import("@/models/User");
-    const dbUser = await User.findById(session.user.id).select("isBanned").lean();
-    if (dbUser?.isBanned) {
-      return NextResponse.json(
-        { error: "Your account has been suspended." },
-        { status: 403 }
-      );
-    }
-
     const post = await Post.findById(id);
     if (!post) {
       return NextResponse.json({ error: "Post not found." }, { status: 404 });
@@ -56,11 +48,25 @@ export async function POST(
       );
     }
 
+    const modResult = await enforceModeration({
+      userId: session.user.id,
+      userEmail: session.user.email || "",
+      texts: [content],
+      targetType: "comment",
+    });
+    if (!modResult.allowed) {
+      return NextResponse.json(
+        { error: modResult.error },
+        { status: modResult.status ?? 403 }
+      );
+    }
+    const [cleanContent] = modResult.censoredTexts;
+
     const comment = await Comment.create({
       postId: post._id,
       parentId,
       authorId: session.user.id,
-      content,
+      content: cleanContent,
       score: 1,
     });
 

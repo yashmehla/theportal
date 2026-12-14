@@ -7,8 +7,10 @@ export interface IUser extends Document {
   image?: string;
   department: string;
   batchYear: string;
-  role: "student" | "faculty" | "admin";
+  role: "student" | "faculty" | "mod" | "admin";
   isBanned: boolean;
+  timeoutUntil?: Date | null;
+  moderationStrikes: number;
   emailVerified: boolean;
   verificationTokenHash?: string;
   verificationExpires?: Date;
@@ -35,10 +37,12 @@ const UserSchema = new Schema<IUser>(
     batchYear: { type: String, default: "2027", trim: true },
     role: {
       type: String,
-      enum: ["student", "faculty", "admin"],
+      enum: ["student", "faculty", "mod", "admin"],
       default: "student",
     },
     isBanned: { type: Boolean, default: false },
+    timeoutUntil: { type: Date, default: null },
+    moderationStrikes: { type: Number, default: 0 },
     emailVerified: { type: Boolean, default: false },
     verificationTokenHash: { type: String, select: false },
     verificationExpires: { type: Date, select: false },

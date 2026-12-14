@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
-import { isAdminSession, isSuperAdminEmail } from "@/lib/admin";
+import { isModOrAdminSession, isSuperAdminEmail } from "@/lib/admin";
 import { connectDB } from "@/lib/db";
 import { AuditLog } from "@/models/AuditLog";
 import { Comment } from "@/models/Comment";
@@ -10,8 +10,8 @@ import { User } from "@/models/User";
 
 export async function GET() {
   const session = await auth();
-  if (!isAdminSession(session)) {
-    return NextResponse.json({ error: "Admin access required." }, { status: 403 });
+  if (!isModOrAdminSession(session)) {
+    return NextResponse.json({ error: "Access denied." }, { status: 403 });
   }
 
   try {
@@ -34,7 +34,9 @@ export async function GET() {
       User.find()
         .sort({ createdAt: -1 })
         .limit(100)
-        .select("name email department batchYear role isBanned createdAt")
+        .select(
+          "name email department batchYear role isBanned timeoutUntil createdAt"
+        )
         .lean(),
       Community.find().sort({ type: 1, name: 1 }).lean(),
       Post.find()
@@ -62,6 +64,7 @@ export async function GET() {
         role: u.role,
         isSuperAdmin: isSuperAdminEmail(u.email),
         isBanned: Boolean(u.isBanned),
+        timeoutUntil: u.timeoutUntil ? u.timeoutUntil.toISOString() : null,
         createdAt: u.createdAt,
       })),
       communities: communities.map((c) => ({

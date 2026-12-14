@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import mongoose from "mongoose";
 import { auth } from "@/lib/auth";
-import { isAdminSession, logAdminAction } from "@/lib/admin";
+import { isModOrAdminSession, logAdminAction } from "@/lib/admin";
 import { connectDB } from "@/lib/db";
 import { Comment } from "@/models/Comment";
 import { Post } from "@/models/Post";
@@ -126,8 +126,8 @@ export async function PATCH(
   context: { params: Promise<{ id: string }> }
 ) {
   const session = await auth();
-  if (!isAdminSession(session)) {
-    return NextResponse.json({ error: "Admin access required." }, { status: 403 });
+  if (!isModOrAdminSession(session)) {
+    return NextResponse.json({ error: "Access denied." }, { status: 403 });
   }
 
   try {
@@ -200,8 +200,8 @@ export async function DELETE(
     }
 
     const isOwner = post.authorId.toString() === session.user.id;
-    const isAdmin = isAdminSession(session);
-    if (!isOwner && !isAdmin) {
+    const isModOrAdmin = isModOrAdminSession(session);
+    if (!isOwner && !isModOrAdmin) {
       return NextResponse.json({ error: "Forbidden." }, { status: 403 });
     }
 
@@ -219,7 +219,7 @@ export async function DELETE(
       Post.deleteOne({ _id: post._id }),
     ]);
 
-    if (isAdmin) {
+    if (isModOrAdmin) {
       await logAdminAction({
         actorId: session.user.id,
         actorEmail: session.user.email || "",

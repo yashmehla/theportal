@@ -31,16 +31,23 @@ export function isAdminSession(session: Session | null): boolean {
   return role === "admin" || isAdminEmail(session.user.email);
 }
 
+export function isModOrAdminSession(session: Session | null): boolean {
+  if (!session?.user) return false;
+  const role = (session.user as unknown as { role?: string }).role;
+  return role === "admin" || role === "mod" || isAdminEmail(session.user.email);
+}
+
 /**
  * Numeric rank for strict role hierarchy:
- * 3 = built-in super admin, 2 = admin, 1 = faculty, 0 = student
+ * 4 = built-in super admin, 3 = admin, 2 = mod, 1 = faculty, 0 = student
  */
 export function getRoleRank(
   role?: string | null,
   email?: string | null
 ): number {
-  if (isSuperAdminEmail(email)) return 3;
-  if (role === "admin") return 2;
+  if (isSuperAdminEmail(email)) return 4;
+  if (role === "admin") return 3;
+  if (role === "mod") return 2;
   if (role === "faculty") return 1;
   return 0;
 }

@@ -3,11 +3,11 @@ import { auth } from "@/lib/auth";
 import { isAdminSession } from "@/lib/admin";
 import { checkVerifiedSession } from "@/lib/verify-guard";
 import { connectDB } from "@/lib/db";
+import { enforceModeration } from "@/lib/moderation";
 import { getPusherServer } from "@/lib/pusher";
 import { ChatMessage } from "@/models/ChatMessage";
 import { Community } from "@/models/Community";
 import { Membership } from "@/models/Membership";
-import { User } from "@/models/User";
 
 export async function GET(req: Request) {
   try {
@@ -66,16 +66,6 @@ export async function POST(req: Request) {
     }
 
     await connectDB();
-    const dbUser = await User.findById(session.user.id)
-      .select("isBanned")
-      .lean();
-    if (dbUser?.isBanned) {
-      return NextResponse.json(
-        { error: "Your account has been suspended." },
-        { status: 403 }
-      );
-    }
-
     const community = await Community.findOne({ slug }).select("_id").lean();
     if (!community) {
       return NextResponse.json(
@@ -99,10 +89,24 @@ export async function POST(req: Request) {
       }
     }
 
+    const modResult = await enforceModeration({
+      userId: session.user.id,
+      userEmail: session.user.email || "",
+      texts: [content],
+      targetType: "chat",
+    });
+    if (!modResult.allowed) {
+      return NextResponse.json(
+        { error: modResult.error },
+        { status: modResult.status ?? 403 }
+      );
+    }
+    const [cleanContent] = modResult.censoredTexts;
+
     const msg = await ChatMessage.create({
       communityId: community._id,
       authorId: session.user.id,
-      content: content.slice(0, 2000),
+      content: cleanContent.slice(0, 2000),
     });
 
     const populated = await ChatMessage.findById(msg._id)

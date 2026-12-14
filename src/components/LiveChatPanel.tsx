@@ -25,6 +25,7 @@ export function LiveChatPanel({
   const [messages, setMessages] = useState<ChatMessageDTO[]>([]);
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
+  const [chatError, setChatError] = useState("");
   const [realtimeMode, setRealtimeMode] = useState<"pusher" | "polling">(
     "polling"
   );
@@ -107,6 +108,7 @@ export function LiveChatPanel({
 
     const draft = text.trim();
     setText("");
+    setChatError("");
     setSending(true);
     try {
       const res = await fetch("/api/chat", {
@@ -114,14 +116,17 @@ export function LiveChatPanel({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ communitySlug, content: draft }),
       });
-      if (res.ok) {
-        const data = await res.json();
-        setMessages((prev) =>
-          prev.some((m) => m._id === data.message._id)
-            ? prev
-            : [...prev, data.message]
-        );
+      const data = await res.json();
+      if (!res.ok) {
+        setChatError(data.error || "Could not send message.");
+        setText(draft);
+        return;
       }
+      setMessages((prev) =>
+        prev.some((m) => m._id === data.message._id)
+          ? prev
+          : [...prev, data.message]
+      );
     } finally {
       setSending(false);
     }
@@ -189,6 +194,7 @@ export function LiveChatPanel({
 
             const canDelete =
               user?.role === "admin" ||
+              user?.role === "mod" ||
               (user?.id && m.author?._id === user.id);
             return (
             <div key={m._id} className="group flex items-start gap-2.5">
@@ -234,11 +240,17 @@ export function LiveChatPanel({
         <div ref={bottomRef} />
       </div>
 
+      {chatError && (
+        <div className="border-t border-red-200 bg-red-50 px-4 py-2 text-xs text-red-700">
+          {chatError}
+        </div>
+      )}
+
       {user && user.emailVerified === false ? (
         <div className="border-t border-zinc-200 bg-amber-50 px-4 py-3 text-xs text-amber-900">
           Verify your email address to send messages in this live room.
         </div>
-      ) : user && !joined && user.role !== "admin" ? (
+      ) : user && !joined && user.role !== "admin" && user.role !== "mod" ? (
         <div className="flex items-center justify-between gap-3 border-t border-zinc-200 bg-zinc-50 px-4 py-3">
           <span className="text-xs text-zinc-600">
             Join <strong>{communityName}</strong> to send messages in this live

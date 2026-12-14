@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import mongoose from "mongoose";
 import { auth } from "@/lib/auth";
-import { isAdminSession, logAdminAction } from "@/lib/admin";
+import { isModOrAdminSession, logAdminAction } from "@/lib/admin";
 import { connectDB } from "@/lib/db";
 import { getPusherServer } from "@/lib/pusher";
 import { ChatMessage } from "@/models/ChatMessage";
@@ -35,7 +35,7 @@ export async function DELETE(
     }
 
     const isOwner = msg.authorId.toString() === session.user.id;
-    const isAdmin = isAdminSession(session);
+    const isAdmin = isModOrAdminSession(session);
     if (!isOwner && !isAdmin) {
       return NextResponse.json({ error: "Forbidden." }, { status: 403 });
     }
