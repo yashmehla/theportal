@@ -155,6 +155,9 @@ export function DirectMessagesPanel({
   const [partner, setPartner] = useState<AuthorDTO | null>(null);
   const [messages, setMessages] = useState<DirectMessageDTO[]>([]);
   const [loadingThread, setLoadingThread] = useState(false);
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingOlder, setLoadingOlder] = useState(false);
+  const [partnerTyping, setPartnerTyping] = useState(false);
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
   const [dmError, setDmError] = useState("");
@@ -179,6 +182,48 @@ export function DirectMessagesPanel({
   const inputRef = useRef<HTMLInputElement | null>(null);
   const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const dmSwipeRef = useRef<{ x: number; y: number; time: number } | null>(null);
+  const lastTypingPingRef = useRef<number>(0);
+  const typingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  function notifyTyping() {
+    if (realtimeMode !== "pusher" || !user || !activePartnerId) return;
+    const now = Date.now();
+    if (now - lastTypingPingRef.current < 2500) return;
+    lastTypingPingRef.current = now;
+    fetch(`/api/dm/${activePartnerId}/typing`, { method: "POST" }).catch(
+      () => {}
+    );
+  }
+
+  async function loadOlderMessages() {
+    if (
+      loadingOlder ||
+      !hasMore ||
+      !activePartnerId ||
+      messages.length === 0
+    ) {
+      return;
+    }
+    setLoadingOlder(true);
+    try {
+      const oldestId = messages[0]._id;
+      const res = await fetch(
+        `/api/dm/${activePartnerId}?before=${encodeURIComponent(oldestId)}`
+      );
+      if (!res.ok) return;
+      const data = await res.json();
+      const older: DirectMessageDTO[] = data.messages ?? [];
+      setHasMore(Boolean(data.hasMore));
+      if (older.length > 0) {
+        setMessages((prev) => {
+          const seen = new Set(prev.map((m) => m._id));
+          return [...older.filter((m) => !seen.has(m._id)), ...prev];
+        });
+      }
+    } finally {
+      setLoadingOlder(false);
+    }
+  }
 
   useEffect(() => {
     if (initialPartnerId !== undefined && initialPartnerId !== activePartnerId) {
@@ -227,7 +272,8 @@ export function DirectMessagesPanel({
     }
 
     loadList();
-    const timer = setInterval(loadList, 6000);
+    const listPollMs = process.env.NEXT_PUBLIC_PUSHER_KEY ? 20000 : 6000;
+    const timer = setInterval(loadList, listPollMs);
     return () => {
       active = false;
       clearInterval(timer);
@@ -254,6 +300,7 @@ export function DirectMessagesPanel({
         if (!active) return;
         setPartner(data.partner ?? null);
         setMessages(data.messages ?? []);
+        setHasMore(Boolean(data.hasMore));
         setConversations((prev) =>
           prev.map((c) =>
             c.partner._id === activePartnerId ? { ...c, unreadCount: 0 } : c
@@ -280,6 +327,19 @@ export function DirectMessagesPanel({
       channel.bind("new-dm", (incoming: DirectMessageDTO) => {
         setMessages((prev) =>
           prev.some((m) => m._id === incoming._id) ? prev : [...prev, incoming]
+        );
+        if (incoming.author?._id !== user.id) {
+          setPartnerTyping(false);
+        }
+      });
+
+      channel.bind("typing", (payload: { userId: string }) => {
+        if (!payload?.userId || payload.userId === user.id) return;
+        setPartnerTyping(true);
+        if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
+        typingTimeoutRef.current = setTimeout(
+          () => setPartnerTyping(false),
+          3500
         );
       });
 
@@ -749,6 +809,18 @@ export function DirectMessagesPanel({
                 </div>
               ) : (
                 <div>
+                  {hasMore && (
+                    <div className="mb-2 flex justify-center">
+                      <button
+                        type="button"
+                        disabled={loadingOlder}
+                        onClick={loadOlderMessages}
+                        className="rounded-md border border-zinc-200 bg-zinc-50 px-3 py-1 text-xs font-medium text-zinc-600 transition hover:bg-zinc-100 disabled:opacity-50"
+                      >
+                        {loadingOlder ? "Loading..." : "Load older messages"}
+                      </button>
+                    </div>
+                  )}
                   {messages.map((m, idx) => {
                     if (m.isDeleted) {
                       return (
@@ -1021,6 +1093,12 @@ export function DirectMessagesPanel({
               <div ref={bottomRef} />
             </div>
 
+            {partnerTyping && (
+              <div className="border-t border-zinc-100 bg-white px-3.5 py-1 text-[11px] italic text-zinc-500">
+                {partner?.name || "User"} is typing...
+              </div>
+            )}
+
             {dmNotice && (
               <div className="border-t border-emerald-200 bg-emerald-50 px-4 py-2 text-xs text-emerald-800">
                 {dmNotice}
@@ -1138,7 +1216,10 @@ export function DirectMessagesPanel({
                     ref={inputRef}
                     type="text"
                     value={text}
-                    onChange={(e) => setText(e.target.value)}
+                    onChange={(e) => {
+                      setText(e.target.value);
+                      if (e.target.value.trim()) notifyTyping();
+                    }}
                     placeholder={`Message @${partner?.name || "user"}...`}
                     className="flex-1 rounded-md border border-zinc-300 bg-white px-3.5 py-1.5 text-sm text-zinc-900 placeholder-zinc-400 focus:border-[#5c8a73] focus:outline-none"
                   />

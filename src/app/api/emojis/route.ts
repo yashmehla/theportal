@@ -17,13 +17,20 @@ export async function GET() {
       .select("_id name imageUrl")
       .lean();
 
-    return NextResponse.json({
-      emojis: emojis.map((e) => ({
-        _id: e._id.toString(),
-        name: e.name,
-        imageUrl: e.imageUrl,
-      })),
-    });
+    return NextResponse.json(
+      {
+        emojis: emojis.map((e) => ({
+          _id: e._id.toString(),
+          name: e.name,
+          imageUrl: e.imageUrl,
+        })),
+      },
+      {
+        headers: {
+          "Cache-Control": "private, max-age=60, stale-while-revalidate=300",
+        },
+      }
+    );
   } catch (err) {
     console.error("GET /api/emojis error:", err);
     return NextResponse.json(

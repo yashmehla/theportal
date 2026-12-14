@@ -79,7 +79,7 @@ function serializeDm(
 }
 
 export async function GET(
-  _req: Request,
+  req: Request,
   context: { params: Promise<{ userId: string }> }
 ) {
   const session = await auth();
@@ -102,20 +102,30 @@ export async function GET(
       return NextResponse.json({ error: "User not found." }, { status: 404 });
     }
 
+    const { searchParams } = new URL(req.url);
+    const before = searchParams.get("before")?.trim() || "";
     const key = getDmConversationKey(me, userId);
 
-    await DirectMessage.updateMany(
-      {
-        conversationKey: key,
-        recipientId: new mongoose.Types.ObjectId(me),
-        isRead: false,
-      },
-      { $set: { isRead: true } }
-    );
+    if (!before) {
+      await DirectMessage.updateMany(
+        {
+          conversationKey: key,
+          recipientId: new mongoose.Types.ObjectId(me),
+          isRead: false,
+        },
+        { $set: { isRead: true } }
+      );
+    }
 
-    const messages = await DirectMessage.find({ conversationKey: key })
-      .sort({ createdAt: -1 })
-      .limit(80)
+    const query: Record<string, unknown> = { conversationKey: key };
+    if (before && mongoose.isValidObjectId(before)) {
+      query._id = { $lt: new mongoose.Types.ObjectId(before) };
+    }
+
+    const PAGE_SIZE = 80;
+    const rawMessages = await DirectMessage.find(query)
+      .sort({ _id: -1 })
+      .limit(PAGE_SIZE + 1)
       .populate("senderId", "name department batchYear role image emailVerified lastActiveAt")
       .populate({
         path: "replyTo",
@@ -124,7 +134,11 @@ export async function GET(
       })
       .lean();
 
+    const hasMore = rawMessages.length > PAGE_SIZE;
+    const messages = rawMessages.slice(0, PAGE_SIZE);
+
     return NextResponse.json({
+      hasMore,
       partner: {
         _id: partnerDoc._id.toString(),
         name: partnerDoc.name || "JMIT Student",

@@ -20,55 +20,72 @@ export async function GET(req: Request) {
 
     const meObj = new mongoose.Types.ObjectId(me);
 
-    const recentMessages = await DirectMessage.find({
-      $or: [{ senderId: meObj }, { recipientId: meObj }],
-    })
-      .sort({ createdAt: -1 })
-      .limit(500)
-      .lean();
-
-    const partnerIds = new Set<string>();
-    const convMap = new Map<
-      string,
+    const grouped = await DirectMessage.aggregate<{
+      _id: string;
+      lastMessage: string;
+      lastIsDeleted: boolean;
+      lastSenderId: mongoose.Types.ObjectId;
+      lastRecipientId: mongoose.Types.ObjectId;
+      lastMessageAt: Date;
+      unreadCount: number;
+    }>([
       {
-        partnerId: string;
-        lastMessage: string;
-        lastMessageFromMe: boolean;
-        lastMessageAt: Date;
-        unreadCount: number;
-      }
-    >();
+        $match: {
+          $or: [{ senderId: meObj }, { recipientId: meObj }],
+        },
+      },
+      { $sort: { createdAt: -1 } },
+      {
+        $group: {
+          _id: "$conversationKey",
+          lastMessage: { $first: "$content" },
+          lastIsDeleted: { $first: "$isDeleted" },
+          lastSenderId: { $first: "$senderId" },
+          lastRecipientId: { $first: "$recipientId" },
+          lastMessageAt: { $first: "$createdAt" },
+          unreadCount: {
+            $sum: {
+              $cond: [
+                {
+                  $and: [
+                    { $eq: ["$recipientId", meObj] },
+                    { $eq: ["$isRead", false] },
+                    { $ne: ["$isDeleted", true] },
+                  ],
+                },
+                1,
+                0,
+              ],
+            },
+          },
+        },
+      },
+      { $sort: { lastMessageAt: -1 } },
+      { $limit: 50 },
+    ]);
 
-    for (const m of recentMessages) {
-      const sId = m.senderId.toString();
-      const rId = m.recipientId.toString();
+    const partnerObjectIds: mongoose.Types.ObjectId[] = [];
+    const seenPartnerIds = new Set<string>();
+    const convRows = grouped.map((g) => {
+      const sId = g.lastSenderId.toString();
+      const rId = g.lastRecipientId.toString();
       const partnerId = sId === me ? rId : sId;
-      partnerIds.add(partnerId);
-
-      const existing = convMap.get(partnerId);
-      const preview = m.isDeleted ? "Message deleted" : m.content;
-      if (!existing) {
-        convMap.set(partnerId, {
-          partnerId,
-          lastMessage: preview,
-          lastMessageFromMe: sId === me,
-          lastMessageAt: m.createdAt,
-          unreadCount: rId === me && !m.isRead && !m.isDeleted ? 1 : 0,
-        });
-      } else if (rId === me && !m.isRead && !m.isDeleted) {
-        existing.unreadCount += 1;
+      if (!seenPartnerIds.has(partnerId)) {
+        seenPartnerIds.add(partnerId);
+        partnerObjectIds.push(new mongoose.Types.ObjectId(partnerId));
       }
-    }
+      return {
+        partnerId,
+        lastMessage: g.lastIsDeleted ? "Message deleted" : g.lastMessage,
+        lastMessageFromMe: sId === me,
+        lastMessageAt: g.lastMessageAt,
+        unreadCount: g.unreadCount,
+      };
+    });
 
     const partners =
-      partnerIds.size > 0
-        ? await User.find({
-            _id: {
-              $in: Array.from(partnerIds).map(
-                (id) => new mongoose.Types.ObjectId(id)
-              ),
-            },
-          })
+      partnerObjectIds.length > 0
+        ? await User.find({ _id: { $in: partnerObjectIds } })
             .select("name department batchYear role image emailVerified lastActiveAt")
             .lean()
         : [];
@@ -89,7 +106,7 @@ export async function GET(req: Request) {
       ])
     );
 
-    const conversations = Array.from(convMap.values())
+    const conversations = convRows
       .map((c) => {
         const partner = partnerById.get(c.partnerId);
         if (!partner) return null;
@@ -97,7 +114,7 @@ export async function GET(req: Request) {
           partner,
           lastMessage: c.lastMessage,
           lastMessageFromMe: c.lastMessageFromMe,
-          lastMessageAt: c.lastMessageAt.toISOString(),
+          lastMessageAt: new Date(c.lastMessageAt).toISOString(),
           unreadCount: c.unreadCount,
         };
       })
@@ -110,6 +127,7 @@ export async function GET(req: Request) {
       batchYear?: string;
       role?: string;
       emailVerified: boolean;
+      isOnline: boolean;
     }[] = [];
 
     if (q.length >= 1) {

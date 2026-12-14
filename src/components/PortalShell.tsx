@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import PusherClient from "pusher-js";
 import { signOut } from "next-auth/react";
 import {
   Flame,
@@ -80,6 +81,9 @@ export function PortalShell({
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [posts, setPosts] = useState<PostDTO[]>([]);
   const [loadingPosts, setLoadingPosts] = useState(true);
+  const [postsPage, setPostsPage] = useState(1);
+  const [postsHasMore, setPostsHasMore] = useState(false);
+  const [loadingMorePosts, setLoadingMorePosts] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [dmPartnerId, setDmPartnerId] = useState<string | null>(null);
   const [dmUnread, setDmUnread] = useState(0);
@@ -312,19 +316,46 @@ export function PortalShell({
     }
 
     fetchUnreadCounts();
-    const timer = setInterval(fetchUnreadCounts, 10000);
+    const hasPusher = Boolean(
+      process.env.NEXT_PUBLIC_PUSHER_KEY &&
+        process.env.NEXT_PUBLIC_PUSHER_CLUSTER
+    );
+    const timer = setInterval(fetchUnreadCounts, hasPusher ? 30000 : 10000);
+
+    let pusher: PusherClient | null = null;
+    if (
+      process.env.NEXT_PUBLIC_PUSHER_KEY &&
+      process.env.NEXT_PUBLIC_PUSHER_CLUSTER
+    ) {
+      pusher = new PusherClient(process.env.NEXT_PUBLIC_PUSHER_KEY, {
+        cluster: process.env.NEXT_PUBLIC_PUSHER_CLUSTER,
+      });
+      const userChannel = pusher.subscribe(`user-${user.id}`);
+      userChannel.bind("dm-notification", () => {
+        if (activeSlug !== "__dm__") {
+          setDmUnread((prev) => prev + 1);
+        }
+      });
+    }
+
     return () => {
       active = false;
       clearInterval(timer);
+      if (pusher) {
+        pusher.unsubscribe(`user-${user.id}`);
+        pusher.disconnect();
+      }
     };
   }, [user, communities, activeSlug, activeTab]);
 
   useEffect(() => {
     if (activeSlug === "__dm__") return;
     setLoadingPosts(true);
+    setPostsPage(1);
     const params = new URLSearchParams({
       community: activeSlug,
       sort,
+      page: "1",
     });
     if (flairFilter) params.set("flair", flairFilter);
     if (searchQuery.trim()) params.set("q", searchQuery.trim());
@@ -333,9 +364,40 @@ export function PortalShell({
       .then((r) => r.json())
       .then((d) => {
         setPosts(d.posts ?? []);
+        setPostsHasMore(Boolean(d.hasMore));
       })
       .finally(() => setLoadingPosts(false));
   }, [activeSlug, sort, flairFilter, searchQuery]);
+
+  async function loadMorePosts() {
+    if (loadingMorePosts || !postsHasMore || activeSlug === "__dm__") return;
+    setLoadingMorePosts(true);
+    const nextPage = postsPage + 1;
+    try {
+      const params = new URLSearchParams({
+        community: activeSlug,
+        sort,
+        page: String(nextPage),
+      });
+      if (flairFilter) params.set("flair", flairFilter);
+      if (searchQuery.trim()) params.set("q", searchQuery.trim());
+
+      const res = await fetch(`/api/posts?${params.toString()}`);
+      if (!res.ok) return;
+      const d = await res.json();
+      const incoming: PostDTO[] = d.posts ?? [];
+      setPostsHasMore(Boolean(d.hasMore));
+      setPostsPage(nextPage);
+      if (incoming.length > 0) {
+        setPosts((prev) => {
+          const seen = new Set(prev.map((p) => p._id));
+          return [...prev, ...incoming.filter((p) => !seen.has(p._id))];
+        });
+      }
+    } finally {
+      setLoadingMorePosts(false);
+    }
+  }
 
   const activeCommunity = useMemo(
     () => communities.find((c) => c.slug === activeSlug) ?? null,
@@ -1375,6 +1437,19 @@ export function PortalShell({
                         </div>
                       </article>
                     ))}
+
+                    {postsHasMore && (
+                      <div className="flex justify-center pt-2">
+                        <button
+                          type="button"
+                          disabled={loadingMorePosts}
+                          onClick={loadMorePosts}
+                          className="rounded-md border border-zinc-300 bg-white px-4 py-2 text-xs font-semibold text-zinc-700 transition hover:bg-zinc-50 disabled:opacity-50"
+                        >
+                          {loadingMorePosts ? "Loading..." : "Load more posts"}
+                        </button>
+                      </div>
+                    )}
                   </div>
                 )}
               </>

@@ -55,36 +55,59 @@ export async function POST(req: Request) {
     );
 
     const missingLastReadIds: mongoose.Types.ObjectId[] = [];
-    const counts: Record<string, number> = {};
+    const orConditions: {
+      communityId: mongoose.Types.ObjectId;
+      createdAt: { $gt: Date };
+    }[] = [];
 
-    await Promise.all(
-      memberships.map(async (m) => {
-        const slug = slugByCommId.get(m.communityId.toString());
-        if (!slug) return;
-        if (markReadSlug && slug === markReadSlug) return;
-
-        if (!m.lastReadAt) {
-          missingLastReadIds.push(m.communityId);
-          return;
-        }
-
-        const count = await ChatMessage.countDocuments({
-          communityId: m.communityId,
-          isDeleted: { $ne: true },
-          authorId: { $ne: meObj },
-          createdAt: { $gt: m.lastReadAt },
-        });
-        if (count > 0) {
-          counts[slug] = count;
-        }
-      })
-    );
+    for (const m of memberships) {
+      const slug = slugByCommId.get(m.communityId.toString());
+      if (!slug) continue;
+      if (markReadSlug && slug === markReadSlug) continue;
+      if (!m.lastReadAt) {
+        missingLastReadIds.push(m.communityId);
+        continue;
+      }
+      orConditions.push({
+        communityId: m.communityId,
+        createdAt: { $gt: m.lastReadAt },
+      });
+    }
 
     if (missingLastReadIds.length > 0) {
       await Membership.updateMany(
         { userId: meObj, communityId: { $in: missingLastReadIds } },
         { $set: { lastReadAt: now } }
       ).catch(() => {});
+    }
+
+    const counts: Record<string, number> = {};
+    if (orConditions.length > 0) {
+      const agg = await ChatMessage.aggregate<{
+        _id: mongoose.Types.ObjectId;
+        count: number;
+      }>([
+        {
+          $match: {
+            isDeleted: { $ne: true },
+            authorId: { $ne: meObj },
+            $or: orConditions,
+          },
+        },
+        {
+          $group: {
+            _id: "$communityId",
+            count: { $sum: 1 },
+          },
+        },
+      ]);
+
+      for (const row of agg) {
+        const slug = slugByCommId.get(row._id.toString());
+        if (slug && row.count > 0) {
+          counts[slug] = row.count;
+        }
+      }
     }
 
     return NextResponse.json({ counts });

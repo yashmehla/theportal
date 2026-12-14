@@ -185,6 +185,11 @@ export function LiveChatPanel({
 }: LiveChatPanelProps) {
   const [messages, setMessages] = useState<ChatMessageDTO[]>([]);
   const [loadingMessages, setLoadingMessages] = useState(true);
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingOlder, setLoadingOlder] = useState(false);
+  const [typingUsers, setTypingUsers] = useState<
+    { userId: string; name: string; expiresAt: number }[]
+  >([]);
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
   const [chatError, setChatError] = useState("");
@@ -214,6 +219,42 @@ export function LiveChatPanel({
   const inputRef = useRef<HTMLInputElement | null>(null);
   const emojiFileRef = useRef<HTMLInputElement | null>(null);
   const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastTypingPingRef = useRef<number>(0);
+
+  function notifyTyping() {
+    if (realtimeMode !== "pusher" || !user) return;
+    const now = Date.now();
+    if (now - lastTypingPingRef.current < 2500) return;
+    lastTypingPingRef.current = now;
+    fetch("/api/chat/typing", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ communitySlug }),
+    }).catch(() => {});
+  }
+
+  async function loadOlderMessages() {
+    if (loadingOlder || !hasMore || messages.length === 0) return;
+    setLoadingOlder(true);
+    try {
+      const oldestId = messages[0]._id;
+      const res = await fetch(
+        `/api/chat?community=${encodeURIComponent(communitySlug)}&before=${encodeURIComponent(oldestId)}`
+      );
+      if (!res.ok) return;
+      const data = await res.json();
+      const older: ChatMessageDTO[] = data.messages ?? [];
+      setHasMore(Boolean(data.hasMore));
+      if (older.length > 0) {
+        setMessages((prev) => {
+          const seen = new Set(prev.map((m) => m._id));
+          return [...older.filter((m) => !seen.has(m._id)), ...prev];
+        });
+      }
+    } finally {
+      setLoadingOlder(false);
+    }
+  }
 
   function openMessageMenuAt(m: ChatMessageDTO, clientX: number, clientY: number) {
     const menuWidth = 224;
@@ -270,6 +311,7 @@ export function LiveChatPanel({
         const data = await res.json();
         if (active) {
           setMessages(data.messages ?? []);
+          setHasMore(Boolean(data.hasMore));
           onViewed?.();
         }
       } catch {
@@ -292,8 +334,24 @@ export function LiveChatPanel({
         setMessages((prev) =>
           prev.some((m) => m._id === incoming._id) ? prev : [...prev, incoming]
         );
+        setTypingUsers((prev) =>
+          prev.filter((t) => t.userId !== incoming.author?._id)
+        );
         onViewed?.();
       });
+      channel.bind(
+        "typing",
+        (payload: { userId: string; name: string }) => {
+          if (!payload?.userId || payload.userId === user?.id) return;
+          const expiresAt = Date.now() + 3500;
+          setTypingUsers((prev) => [
+            ...prev.filter(
+              (t) => t.userId !== payload.userId && t.expiresAt > Date.now()
+            ),
+            { userId: payload.userId, name: payload.name || "Someone", expiresAt },
+          ]);
+        }
+      );
       channel.bind(
         "delete-message",
         (payload: { messageId: string; deletedBy?: string }) => {
@@ -349,6 +407,15 @@ export function LiveChatPanel({
       clearInterval(timer);
     };
   }, [communitySlug, user?.id]);
+
+  useEffect(() => {
+    if (typingUsers.length === 0) return;
+    const timer = setInterval(() => {
+      const now = Date.now();
+      setTypingUsers((prev) => prev.filter((t) => t.expiresAt > now));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [typingUsers.length]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -512,6 +579,18 @@ export function LiveChatPanel({
           </div>
         ) : (
           <div>
+            {hasMore && (
+              <div className="mb-2 flex justify-center">
+                <button
+                  type="button"
+                  disabled={loadingOlder}
+                  onClick={loadOlderMessages}
+                  className="rounded-md border border-zinc-200 bg-zinc-50 px-3 py-1 text-xs font-medium text-zinc-600 transition hover:bg-zinc-100 disabled:opacity-50"
+                >
+                  {loadingOlder ? "Loading..." : "Load older messages"}
+                </button>
+              </div>
+            )}
             {messages.map((m, idx) => {
               if (m.isDeleted) {
                 return (
@@ -812,6 +891,14 @@ export function LiveChatPanel({
         <div ref={bottomRef} />
       </div>
 
+      {typingUsers.length > 0 && (
+        <div className="border-t border-zinc-100 bg-white px-3.5 py-1 text-[11px] italic text-zinc-500">
+          {typingUsers.length === 1
+            ? `${typingUsers[0].name} is typing...`
+            : `${typingUsers.map((t) => t.name).slice(0, 2).join(", ")} are typing...`}
+        </div>
+      )}
+
       {chatNotice && (
         <div className="border-t border-emerald-200 bg-emerald-50 px-4 py-2 text-xs text-emerald-800">
           {chatNotice}
@@ -1054,7 +1141,10 @@ export function LiveChatPanel({
               ref={inputRef}
               type="text"
               value={text}
-              onChange={(e) => setText(e.target.value)}
+              onChange={(e) => {
+                setText(e.target.value);
+                if (e.target.value.trim()) notifyTyping();
+              }}
               placeholder={
                 user
                   ? `Message ${communityName}...`

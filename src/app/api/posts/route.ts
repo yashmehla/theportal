@@ -18,6 +18,8 @@ export async function GET(req: Request) {
     const sort = searchParams.get("sort")?.trim() || "hot";
     const flair = searchParams.get("flair")?.trim() || "";
     const q = searchParams.get("q")?.trim() || "";
+    const page = Math.max(1, parseInt(searchParams.get("page") || "1", 10) || 1);
+    const PAGE_SIZE = 25;
 
     const session = await auth();
     const filter: Record<string, unknown> = {};
@@ -58,15 +60,19 @@ export async function GET(req: Request) {
           ? { isPinned: -1, score: -1, createdAt: -1 }
           : { isPinned: -1, score: -1, createdAt: -1 };
 
-    const posts = await Post.find(filter)
+    const rawPosts = await Post.find(filter)
       .sort(sortQuery)
-      .limit(50)
+      .skip((page - 1) * PAGE_SIZE)
+      .limit(PAGE_SIZE + 1)
       .populate(
         "authorId",
         "name department batchYear role image emailVerified"
       )
       .populate("communityId", "slug name icon type")
       .lean();
+
+    const hasMore = rawPosts.length > PAGE_SIZE;
+    const posts = rawPosts.slice(0, PAGE_SIZE);
 
     let userVotes = new Map<string, 1 | -1>();
     if (session?.user?.id && posts.length > 0) {
@@ -96,7 +102,7 @@ export async function GET(req: Request) {
       community: p.communityId,
     }));
 
-    return NextResponse.json({ posts: serialized });
+    return NextResponse.json({ posts: serialized, hasMore, page });
   } catch (err) {
     console.error("GET /api/posts error:", err);
     return NextResponse.json(
