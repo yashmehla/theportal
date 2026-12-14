@@ -84,6 +84,7 @@ export function PortalShell({
   const [dmPartnerId, setDmPartnerId] = useState<string | null>(null);
   const [dmUnread, setDmUnread] = useState(0);
   const [chatUnread, setChatUnread] = useState<Record<string, number>>({});
+  const [keyboardOpen, setKeyboardOpen] = useState(false);
   const urlInitializedRef = useRef(false);
   const swipeRef = useRef<{ x: number; y: number; time: number } | null>(null);
 
@@ -218,6 +219,9 @@ export function PortalShell({
         "--vv-offset-top",
         `${vv.offsetTop}px`
       );
+      const isKb = vv.height < window.innerHeight - 120;
+      document.documentElement.dataset.keyboardOpen = isKb ? "1" : "0";
+      setKeyboardOpen(isKb);
       if (window.scrollY !== 0) {
         window.scrollTo(0, 0);
       }
@@ -849,7 +853,9 @@ export function PortalShell({
               <div
                 className={`rounded-lg border border-zinc-200 border-t-[3px] border-t-[#5c8a73] bg-white ${
                   activeTab === "chat"
-                    ? "mb-2 shrink-0 p-3 sm:mb-3 sm:p-4"
+                    ? `mb-2 shrink-0 p-3 sm:mb-3 sm:p-4 ${
+                        keyboardOpen ? "hidden sm:block" : ""
+                      }`
                     : "mb-3 p-4"
                 }`}
               >

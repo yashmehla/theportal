@@ -1040,7 +1040,7 @@ export function LiveChatPanel({
           )}
           <form
             onSubmit={handleSend}
-            className="flex items-center gap-2 px-2.5 pt-2.5 pb-7 sm:p-3"
+            className="flex items-center gap-2 px-2.5 pt-2.5 pb-7 [html[data-keyboard-open='1']_&]:pb-2.5 sm:p-3"
           >
             <input
               ref={inputRef}
