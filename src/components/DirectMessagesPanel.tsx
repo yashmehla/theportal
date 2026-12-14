@@ -369,6 +369,12 @@ export function DirectMessagesPanel({
     const y = Math.min(clientY, window.innerHeight - menuHeight - 12);
     setOpenPickerId(null);
     setActiveMobileMsgId(null);
+    if (typeof window !== "undefined") {
+      window.getSelection()?.removeAllRanges();
+    }
+    if (typeof navigator !== "undefined" && "vibrate" in navigator) {
+      navigator.vibrate?.(15);
+    }
     setContextMenu({
       message: m,
       x: Math.max(12, x),
@@ -715,7 +721,7 @@ export function DirectMessagesPanel({
                             prevId === m._id ? null : m._id
                           );
                         }}
-                        className={`group relative px-2 transition ${
+                        className={`group relative px-2 transition max-sm:select-none max-sm:[-webkit-touch-callout:none] ${
                           isGrouped
                             ? "border-t border-zinc-100 py-1.5"
                             : "border-t border-zinc-200/90 pb-2 pt-2.5 first:border-t-0 first:pt-1"
