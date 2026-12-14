@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { signOut } from "next-auth/react";
 import {
@@ -79,6 +79,7 @@ export function PortalShell({
   const [posts, setPosts] = useState<PostDTO[]>([]);
   const [loadingPosts, setLoadingPosts] = useState(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const urlInitializedRef = useRef(false);
 
   const [authOpen, setAuthOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
@@ -98,10 +99,30 @@ export function PortalShell({
   const [commError, setCommError] = useState("");
 
   useEffect(() => {
-    const spaceParam = new URLSearchParams(window.location.search).get("space");
+    const params = new URLSearchParams(window.location.search);
+    const spaceParam = params.get("space");
+    const tabParam = params.get("tab");
+    const sortParam = params.get("sort");
+    const flairParam = params.get("flair");
+    const queryParam = params.get("q");
+
     if (spaceParam) {
       setActiveSlug(spaceParam);
+      if (tabParam === "chat" && spaceParam !== "all") {
+        setActiveTab("chat");
+      }
     }
+    if (sortParam === "hot" || sortParam === "new" || sortParam === "top") {
+      setSort(sortParam);
+    }
+    if (flairParam) {
+      setFlairFilter(flairParam);
+    }
+    if (queryParam) {
+      setSearchQuery(queryParam);
+    }
+    urlInitializedRef.current = true;
+
     fetch("/api/communities")
       .then((r) => r.json())
       .then((d) => {
@@ -109,6 +130,29 @@ export function PortalShell({
       })
       .catch(() => {});
   }, []);
+
+  useEffect(() => {
+    if (!urlInitializedRef.current) return;
+    const params = new URLSearchParams();
+    if (activeSlug && activeSlug !== "all") {
+      params.set("space", activeSlug);
+      if (activeTab === "chat") {
+        params.set("tab", "chat");
+      }
+    }
+    if (sort !== "hot") params.set("sort", sort);
+    if (flairFilter) params.set("flair", flairFilter);
+    if (searchQuery.trim()) params.set("q", searchQuery.trim());
+
+    const qs = params.toString();
+    const nextUrl = qs
+      ? `${window.location.pathname}?${qs}`
+      : window.location.pathname;
+    const currentUrl = `${window.location.pathname}${window.location.search}`;
+    if (nextUrl !== currentUrl) {
+      window.history.replaceState(null, "", nextUrl);
+    }
+  }, [activeSlug, activeTab, sort, flairFilter, searchQuery]);
 
   useEffect(() => {
     setLoadingPosts(true);
