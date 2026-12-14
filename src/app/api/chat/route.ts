@@ -20,6 +20,9 @@ export async function GET(req: Request) {
       return NextResponse.json({ messages: [] });
     }
 
+    const session = await auth();
+    const viewerId = session?.user?.id ?? "";
+
     const messages = await ChatMessage.find({ communityId: community._id })
       .sort({ createdAt: -1 })
       .limit(60)
@@ -35,6 +38,15 @@ export async function GET(req: Request) {
         content: m.content,
         isDeleted: Boolean(m.isDeleted),
         deletedBy: m.deletedBy || undefined,
+        reactions: (m.reactions ?? [])
+          .filter((r) => r.userIds && r.userIds.length > 0)
+          .map((r) => ({
+            key: r.key,
+            count: r.userIds.length,
+            reacted: viewerId
+              ? r.userIds.some((uid) => uid.toString() === viewerId)
+              : false,
+          })),
         createdAt: m.createdAt,
         author: m.authorId,
       })),

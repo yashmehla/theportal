@@ -56,11 +56,18 @@ export interface CommentDTO {
   author: AuthorDTO;
 }
 
+export interface ChatReactionDTO {
+  key: string;
+  count: number;
+  reacted: boolean;
+}
+
 export interface ChatMessageDTO {
   _id: string;
   content: string;
   isDeleted?: boolean;
   deletedBy?: string;
+  reactions?: ChatReactionDTO[];
   createdAt: string;
   author: AuthorDTO;
 }

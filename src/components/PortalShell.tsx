@@ -1038,6 +1038,19 @@ export function PortalShell({
                 </div>
               </div>
             )}
+
+            <div className="flex items-center justify-center gap-3 pt-1 text-[11px] text-zinc-400">
+              <Link href="/terms" className="hover:text-zinc-600 hover:underline">
+                Terms &amp; Conditions
+              </Link>
+              <span>·</span>
+              <Link
+                href="/privacy"
+                className="hover:text-zinc-600 hover:underline"
+              >
+                Privacy Policy
+              </Link>
+            </div>
           </div>
         </aside>
       </div>

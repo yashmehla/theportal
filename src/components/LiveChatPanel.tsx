@@ -2,8 +2,23 @@
 
 import { useEffect, useRef, useState } from "react";
 import PusherClient from "pusher-js";
-import { Send, Radio, Trash2 } from "lucide-react";
-import type { ChatMessageDTO, SessionUser } from "@/types/portal";
+import {
+  Send,
+  Radio,
+  Trash2,
+  Flag,
+  SmilePlus,
+  ThumbsUp,
+  Heart,
+  Flame,
+  Laugh,
+  Check,
+} from "lucide-react";
+import type {
+  ChatMessageDTO,
+  ChatReactionDTO,
+  SessionUser,
+} from "@/types/portal";
 import { VerifiedBadge } from "./VerifiedBadge";
 
 interface LiveChatPanelProps {
@@ -13,6 +28,21 @@ interface LiveChatPanelProps {
   onJoin: () => void;
   user: SessionUser | null;
   onRequireAuth: () => void;
+}
+
+const REACTION_OPTIONS = [
+  { key: "like", label: "Like", Icon: ThumbsUp },
+  { key: "heart", label: "Love", Icon: Heart },
+  { key: "fire", label: "Fire", Icon: Flame },
+  { key: "laugh", label: "Haha", Icon: Laugh },
+  { key: "check", label: "Agree", Icon: Check },
+] as const;
+
+function ReactionIcon({ k }: { k: string }) {
+  const found = REACTION_OPTIONS.find((r) => r.key === k);
+  if (!found) return null;
+  const Icon = found.Icon;
+  return <Icon className="h-3 w-3" />;
 }
 
 export function LiveChatPanel({
@@ -27,6 +57,10 @@ export function LiveChatPanel({
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
   const [chatError, setChatError] = useState("");
+  const [chatNotice, setChatNotice] = useState("");
+  const [openPickerId, setOpenPickerId] = useState<string | null>(null);
+  const [reportingId, setReportingId] = useState<string | null>(null);
+  const [reportReason, setReportReason] = useState("");
   const [realtimeMode, setRealtimeMode] = useState<"pusher" | "polling">(
     "polling"
   );
@@ -81,6 +115,28 @@ export function LiveChatPanel({
           );
         }
       );
+      channel.bind(
+        "react-message",
+        (payload: {
+          messageId: string;
+          reactions: { key: string; count: number; userIds: string[] }[];
+        }) => {
+          setMessages((prev) =>
+            prev.map((m) =>
+              m._id === payload.messageId
+                ? {
+                    ...m,
+                    reactions: payload.reactions.map((r) => ({
+                      key: r.key,
+                      count: r.count,
+                      reacted: user?.id ? r.userIds.includes(user.id) : false,
+                    })),
+                  }
+                : m
+            )
+          );
+        }
+      );
 
       return () => {
         active = false;
@@ -96,7 +152,7 @@ export function LiveChatPanel({
       active = false;
       clearInterval(timer);
     };
-  }, [communitySlug]);
+  }, [communitySlug, user?.id]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -110,6 +166,7 @@ export function LiveChatPanel({
     const draft = text.trim();
     setText("");
     setChatError("");
+    setChatNotice("");
     setSending(true);
     try {
       const res = await fetch("/api/chat", {
@@ -152,6 +209,52 @@ export function LiveChatPanel({
     }
   }
 
+  async function handleReact(messageId: string, key: string) {
+    if (!user) return onRequireAuth();
+    if (user.emailVerified === false) return;
+    setOpenPickerId(null);
+
+    const res = await fetch(`/api/chat/${messageId}/react`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ key }),
+    });
+    if (res.ok) {
+      const data = await res.json();
+      setMessages((prev) =>
+        prev.map((m) =>
+          m._id === messageId
+            ? { ...m, reactions: data.reactions as ChatReactionDTO[] }
+            : m
+        )
+      );
+    }
+  }
+
+  async function handleReportSubmit(e: React.FormEvent, messageId: string) {
+    e.preventDefault();
+    if (!user) return onRequireAuth();
+    setChatError("");
+    setChatNotice("");
+    const res = await fetch(`/api/chat/${messageId}/report`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        reason: reportReason.trim() || "Inappropriate message",
+      }),
+    });
+    const data = await res.json();
+    setReportingId(null);
+    setReportReason("");
+    if (!res.ok) {
+      setChatError(data.error || "Could not report message.");
+      return;
+    }
+    setChatNotice("Message reported to moderators and admins.");
+  }
+
+  const canInteract = Boolean(user && user.emailVerified !== false);
+
   return (
     <div className="flex h-[calc(100vh-17rem)] flex-col overflow-hidden rounded-lg border border-zinc-200 bg-white">
       <div className="flex items-center justify-between border-b border-zinc-200 bg-zinc-50 px-4 py-2.5 text-xs text-zinc-600">
@@ -167,80 +270,230 @@ export function LiveChatPanel({
         </span>
       </div>
 
-      <div className="flex-1 space-y-3 overflow-y-auto bg-white p-4">
+      <div className="flex-1 overflow-y-auto bg-white p-4">
         {messages.length === 0 ? (
           <div className="flex h-full items-center justify-center text-sm text-zinc-400">
             No messages in {communityName} yet. Start the conversation.
           </div>
         ) : (
-          messages.map((m) => {
-            if (m.isDeleted) {
+          <div className="space-y-0.5">
+            {messages.map((m, idx) => {
+              if (m.isDeleted) {
+                return (
+                  <div
+                    key={m._id}
+                    className="my-1.5 flex items-center gap-2 rounded bg-zinc-50 px-3 py-1.5 text-xs italic text-zinc-400"
+                  >
+                    <span>Message deleted by {m.deletedBy || "a user"}</span>
+                    <span className="ml-auto font-mono text-[10px] not-italic text-zinc-400">
+                      {new Date(m.createdAt).toLocaleTimeString([], {
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}
+                    </span>
+                  </div>
+                );
+              }
+
+              const prev = idx > 0 ? messages[idx - 1] : null;
+              const isSameAuthor =
+                prev &&
+                !prev.isDeleted &&
+                prev.author?._id &&
+                prev.author._id === m.author?._id;
+              const withinFiveMins =
+                prev &&
+                new Date(m.createdAt).getTime() -
+                  new Date(prev.createdAt).getTime() <
+                  5 * 60 * 1000;
+              const isGrouped = Boolean(isSameAuthor && withinFiveMins);
+
+              const canDelete =
+                user?.role === "admin" ||
+                user?.role === "mod" ||
+                (user?.id && m.author?._id === user.id);
+
               return (
                 <div
                   key={m._id}
-                  className="flex items-center gap-2 rounded bg-zinc-50 px-3 py-1.5 text-xs italic text-zinc-400"
+                  className={`group relative rounded-md px-2 py-0.5 transition hover:bg-zinc-50 ${
+                    isGrouped ? "mt-0" : "mt-3 first:mt-0"
+                  }`}
                 >
-                  <span>
-                    Message deleted by {m.deletedBy || "a user"}
-                  </span>
-                  <span className="ml-auto font-mono text-[10px] not-italic text-zinc-400">
-                    {new Date(m.createdAt).toLocaleTimeString([], {
-                      hour: "2-digit",
-                      minute: "2-digit",
-                    })}
-                  </span>
+                  {/* Discord-style hover action bar */}
+                  {canInteract && (
+                    <div className="absolute -top-3 right-2 z-10 flex items-center gap-0.5 rounded-md border border-zinc-200 bg-white p-0.5 opacity-0 shadow-sm transition group-hover:opacity-100">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setOpenPickerId(
+                            openPickerId === m._id ? null : m._id
+                          )
+                        }
+                        className="rounded p-1 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900"
+                        title="Add reaction"
+                        aria-label="Add reaction"
+                      >
+                        <SmilePlus className="h-3.5 w-3.5" />
+                      </button>
+
+                      {m.author?._id !== user?.id && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setReportingId(
+                              reportingId === m._id ? null : m._id
+                            );
+                            setReportReason("");
+                          }}
+                          className="rounded p-1 text-zinc-500 hover:bg-amber-50 hover:text-amber-700"
+                          title="Report message"
+                          aria-label="Report message"
+                        >
+                          <Flag className="h-3.5 w-3.5" />
+                        </button>
+                      )}
+
+                      {canDelete && (
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteMessage(m._id)}
+                          className="rounded p-1 text-zinc-500 hover:bg-red-50 hover:text-red-600"
+                          title="Delete message"
+                          aria-label="Delete message"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Quick Reaction Picker */}
+                  {openPickerId === m._id && (
+                    <div className="absolute right-2 top-5 z-20 flex items-center gap-1 rounded-md border border-zinc-200 bg-white p-1 shadow-md">
+                      {REACTION_OPTIONS.map(({ key, label, Icon }) => (
+                        <button
+                          key={key}
+                          type="button"
+                          onClick={() => handleReact(m._id, key)}
+                          className="rounded p-1.5 text-zinc-600 hover:bg-zinc-100 hover:text-[#5c8a73]"
+                          title={label}
+                        >
+                          <Icon className="h-3.5 w-3.5" />
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  {isGrouped ? (
+                    <div className="flex items-start gap-2.5">
+                      <span className="w-7 shrink-0 pt-0.5 text-right font-mono text-[9px] text-zinc-400 opacity-0 group-hover:opacity-100">
+                        {new Date(m.createdAt).toLocaleTimeString([], {
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="break-words text-sm leading-snug text-zinc-800">
+                          {m.content}
+                        </p>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="flex items-start gap-2.5">
+                      <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-zinc-100 font-mono text-xs font-semibold text-zinc-700">
+                        {(m.author?.name?.[0] || "J").toUpperCase()}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex min-h-7 flex-wrap items-center gap-1.5">
+                          <span className="inline-flex items-center gap-1 text-xs font-semibold leading-none text-zinc-900">
+                            {m.author?.name || "JMIT Student"}
+                            <VerifiedBadge
+                              verified={m.author?.emailVerified}
+                            />
+                          </span>
+                          {m.author?.department && (
+                            <span className="text-[11px] leading-none text-zinc-400">
+                              ({m.author.department} &apos;
+                              {m.author.batchYear?.slice(-2) || "27"})
+                            </span>
+                          )}
+                          <span className="font-mono text-[10px] leading-none text-zinc-400">
+                            {new Date(m.createdAt).toLocaleTimeString([], {
+                              hour: "2-digit",
+                              minute: "2-digit",
+                            })}
+                          </span>
+                        </div>
+                        <p className="break-words text-sm leading-snug text-zinc-800">
+                          {m.content}
+                        </p>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Active Reactions Row */}
+                  {m.reactions && m.reactions.length > 0 && (
+                    <div className="mt-1 flex flex-wrap items-center gap-1 pl-[38px]">
+                      {m.reactions.map((r) => (
+                        <button
+                          key={r.key}
+                          type="button"
+                          onClick={() => handleReact(m._id, r.key)}
+                          className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 font-mono text-[11px] transition ${
+                            r.reacted
+                              ? "border-[#5c8a73] bg-[#5c8a73]/15 font-semibold text-[#3d5e4d]"
+                              : "border-zinc-200 bg-zinc-50 text-zinc-600 hover:border-zinc-300"
+                          }`}
+                        >
+                          <ReactionIcon k={r.key} />
+                          <span>{r.count}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  {/* Inline Report Form */}
+                  {reportingId === m._id && (
+                    <form
+                      onSubmit={(e) => handleReportSubmit(e, m._id)}
+                      className="mt-2 flex items-center gap-2 pl-[38px]"
+                    >
+                      <input
+                        type="text"
+                        value={reportReason}
+                        onChange={(e) => setReportReason(e.target.value)}
+                        placeholder="Reason for reporting..."
+                        className="flex-1 rounded-md border border-zinc-300 bg-white px-2.5 py-1 text-xs focus:border-[#5c8a73] focus:outline-none"
+                      />
+                      <button
+                        type="submit"
+                        className="rounded-md bg-amber-600 px-3 py-1 text-xs font-semibold text-white hover:bg-amber-700"
+                      >
+                        Submit Report
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setReportingId(null)}
+                        className="rounded-md px-2 py-1 text-xs text-zinc-500 hover:bg-zinc-100"
+                      >
+                        Cancel
+                      </button>
+                    </form>
+                  )}
                 </div>
               );
-            }
-
-            const canDelete =
-              user?.role === "admin" ||
-              user?.role === "mod" ||
-              (user?.id && m.author?._id === user.id);
-            return (
-            <div key={m._id} className="group flex items-start gap-2.5">
-              <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-zinc-100 font-mono text-xs font-semibold text-zinc-700">
-                {(m.author?.name?.[0] || "J").toUpperCase()}
-              </div>
-              <div className="min-w-0 flex-1">
-                <div className="flex min-h-7 flex-wrap items-center gap-1.5">
-                  <span className="inline-flex items-center gap-1 text-xs font-semibold leading-none text-zinc-900">
-                    {m.author?.name || "JMIT Student"}
-                    <VerifiedBadge verified={m.author?.emailVerified} />
-                  </span>
-                  {m.author?.department && (
-                    <span className="text-[11px] leading-none text-zinc-400">
-                      ({m.author.department} &apos;
-                      {m.author.batchYear?.slice(-2) || "27"})
-                    </span>
-                  )}
-                  <span className="font-mono text-[10px] leading-none text-zinc-400">
-                    {new Date(m.createdAt).toLocaleTimeString([], {
-                      hour: "2-digit",
-                      minute: "2-digit",
-                    })}
-                  </span>
-                  {canDelete && (
-                    <button
-                      onClick={() => handleDeleteMessage(m._id)}
-                      className="ml-auto rounded p-1 text-zinc-400 opacity-0 transition hover:bg-red-50 hover:text-red-600 group-hover:opacity-100"
-                      title="Delete message"
-                      aria-label="Delete message"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  )}
-                </div>
-                <p className="mt-0.5 break-words text-sm text-zinc-700">
-                  {m.content}
-                </p>
-              </div>
-            </div>
-            );
-          })
+            })}
+          </div>
         )}
         <div ref={bottomRef} />
       </div>
+
+      {chatNotice && (
+        <div className="border-t border-emerald-200 bg-emerald-50 px-4 py-2 text-xs text-emerald-800">
+          {chatNotice}
+        </div>
+      )}
 
       {chatError && (
         <div className="border-t border-red-200 bg-red-50 px-4 py-2 text-xs text-red-700">

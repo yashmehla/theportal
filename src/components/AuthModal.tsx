@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { signIn } from "next-auth/react";
 import {
   X,
@@ -354,6 +355,23 @@ export function AuthModal({
                       ? "Create Account"
                       : "Send Reset Link"}
               </button>
+
+              {mode === "register" && (
+                <p className="text-center text-[11px] leading-relaxed text-zinc-400">
+                  By creating an account, you agree to the{" "}
+                  <Link href="/terms" className="underline hover:text-zinc-600">
+                    Terms &amp; Conditions
+                  </Link>{" "}
+                  and{" "}
+                  <Link
+                    href="/privacy"
+                    className="underline hover:text-zinc-600"
+                  >
+                    Privacy Policy
+                  </Link>
+                  .
+                </p>
+              )}
             </form>
 
             <p className="mt-4 text-center text-xs text-zinc-500">
