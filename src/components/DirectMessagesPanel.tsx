@@ -335,6 +335,16 @@ export function DirectMessagesPanel({
   }, [messages.length]);
 
   useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const onResize = () => {
+      bottomRef.current?.scrollIntoView({ block: "end" });
+    };
+    vv.addEventListener("resize", onResize);
+    return () => vv.removeEventListener("resize", onResize);
+  }, []);
+
+  useEffect(() => {
     if (!contextMenu) return;
     function handleClose() {
       setContextMenu(null);

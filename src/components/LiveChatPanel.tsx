@@ -347,6 +347,16 @@ export function LiveChatPanel({
   }, [messages.length]);
 
   useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const onResize = () => {
+      bottomRef.current?.scrollIntoView({ block: "end" });
+    };
+    vv.addEventListener("resize", onResize);
+    return () => vv.removeEventListener("resize", onResize);
+  }, []);
+
+  useEffect(() => {
     if (!contextMenu) return;
     function handleClose() {
       setContextMenu(null);
@@ -469,7 +479,7 @@ export function LiveChatPanel({
   const canInteract = Boolean(user && user.emailVerified !== false);
 
   return (
-    <div className="flex h-[calc(100vh-17rem)] flex-col overflow-hidden rounded-lg border border-zinc-200 bg-white">
+    <div className="flex h-[calc(var(--vv-height,100dvh)-14.5rem)] flex-col overflow-hidden rounded-lg border border-zinc-200 bg-white sm:h-[calc(var(--vv-height,100dvh)-17rem)]">
       <div className="flex items-center justify-between border-b border-zinc-200 bg-zinc-50 px-4 py-2.5 text-xs text-zinc-600">
         <span>
           Room: <strong className="text-zinc-900">{communityName}</strong>{" "}

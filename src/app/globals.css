@@ -12,6 +12,7 @@ body {
   color: #111111;
   font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
   touch-action: manipulation;
+  overscroll-behavior-y: none;
 }
 
 ::-webkit-scrollbar {

@@ -208,6 +208,31 @@ export function PortalShell({
   }, [activeSlug, activeTab, dmPartnerId, sort, flairFilter, searchQuery]);
 
   useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const syncViewport = () => {
+      document.documentElement.style.setProperty(
+        "--vv-height",
+        `${vv.height}px`
+      );
+      document.documentElement.style.setProperty(
+        "--vv-offset-top",
+        `${vv.offsetTop}px`
+      );
+      if (window.scrollY !== 0) {
+        window.scrollTo(0, 0);
+      }
+    };
+    syncViewport();
+    vv.addEventListener("resize", syncViewport);
+    vv.addEventListener("scroll", syncViewport);
+    return () => {
+      vv.removeEventListener("resize", syncViewport);
+      vv.removeEventListener("scroll", syncViewport);
+    };
+  }, []);
+
+  useEffect(() => {
     if (activeTab === "chat" && activeSlug && activeSlug !== "__dm__") {
       markChannelRead(activeSlug);
     }
@@ -569,7 +594,13 @@ export function PortalShell({
   const totalUnseen = dmUnread + totalChannelUnread;
 
   return (
-    <div className="flex h-[100dvh] flex-col overflow-hidden bg-[#f5f5f5] text-[#111111]">
+    <div
+      style={{
+        height: "var(--vv-height, 100dvh)",
+        top: "var(--vv-offset-top, 0px)",
+      }}
+      className="fixed inset-x-0 flex flex-col overflow-hidden bg-[#f5f5f5] text-[#111111]"
+    >
       {/* Top Navbar */}
       <header className="relative z-20 flex h-[52px] shrink-0 items-center justify-between gap-4 border-b border-zinc-200 bg-white px-4">
         <div className="flex items-center gap-3">
