@@ -1,7 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import PusherClient from "pusher-js";
+import {
+  acquirePusherClient,
+  releasePusherClient,
+} from "@/lib/pusher-client";
 import {
   Send,
   Search,
@@ -146,13 +149,19 @@ export function DirectMessagesPanel({
   onUnreadChange,
 }: DirectMessagesPanelProps) {
   const [conversations, setConversations] = useState<DmConversationDTO[]>([]);
+  const [loadingList, setLoadingList] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [searchResults, setSearchResults] = useState<AuthorDTO[]>([]);
   const [activePartnerId, setActivePartnerId] = useState<string | null>(
     initialPartnerId ?? null
   );
   const [partner, setPartner] = useState<AuthorDTO | null>(null);
   const [messages, setMessages] = useState<DirectMessageDTO[]>([]);
+  const [loadingThread, setLoadingThread] = useState(false);
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingOlder, setLoadingOlder] = useState(false);
+  const [partnerTyping, setPartnerTyping] = useState(false);
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
   const [dmError, setDmError] = useState("");
@@ -176,6 +185,49 @@ export function DirectMessagesPanel({
   const bottomRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const dmSwipeRef = useRef<{ x: number; y: number; time: number } | null>(null);
+  const lastTypingPingRef = useRef<number>(0);
+  const typingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  function notifyTyping() {
+    if (realtimeMode !== "pusher" || !user || !activePartnerId) return;
+    const now = Date.now();
+    if (now - lastTypingPingRef.current < 2500) return;
+    lastTypingPingRef.current = now;
+    fetch(`/api/dm/${activePartnerId}/typing`, { method: "POST" }).catch(
+      () => {}
+    );
+  }
+
+  async function loadOlderMessages() {
+    if (
+      loadingOlder ||
+      !hasMore ||
+      !activePartnerId ||
+      messages.length === 0
+    ) {
+      return;
+    }
+    setLoadingOlder(true);
+    try {
+      const oldestId = messages[0]._id;
+      const res = await fetch(
+        `/api/dm/${activePartnerId}?before=${encodeURIComponent(oldestId)}`
+      );
+      if (!res.ok) return;
+      const data = await res.json();
+      const older: DirectMessageDTO[] = data.messages ?? [];
+      setHasMore(Boolean(data.hasMore));
+      if (older.length > 0) {
+        setMessages((prev) => {
+          const seen = new Set(prev.map((m) => m._id));
+          return [...older.filter((m) => !seen.has(m._id)), ...prev];
+        });
+      }
+    } finally {
+      setLoadingOlder(false);
+    }
+  }
 
   useEffect(() => {
     if (initialPartnerId !== undefined && initialPartnerId !== activePartnerId) {
@@ -199,13 +251,18 @@ export function DirectMessagesPanel({
   }, []);
 
   useEffect(() => {
+    const t = setTimeout(() => setDebouncedSearch(searchQuery.trim()), 300);
+    return () => clearTimeout(t);
+  }, [searchQuery]);
+
+  useEffect(() => {
     if (!user) return;
     let active = true;
 
     async function loadList() {
       try {
-        const url = searchQuery.trim()
-          ? `/api/dm?q=${encodeURIComponent(searchQuery.trim())}`
+        const url = debouncedSearch
+          ? `/api/dm?q=${encodeURIComponent(debouncedSearch)}`
           : "/api/dm";
         const res = await fetch(url);
         if (!res.ok) return;
@@ -218,16 +275,26 @@ export function DirectMessagesPanel({
         onUnreadChange?.(totalUnread);
       } catch {
         // Ignore transient network errors
+      } finally {
+        if (active) setLoadingList(false);
       }
     }
 
     loadList();
-    const timer = setInterval(loadList, 6000);
+    const listPollMs = process.env.NEXT_PUBLIC_PUSHER_KEY ? 20000 : 6000;
+    const timer = setInterval(() => {
+      if (document.visibilityState === "visible") loadList();
+    }, listPollMs);
+    const onVisible = () => {
+      if (document.visibilityState === "visible") loadList();
+    };
+    document.addEventListener("visibilitychange", onVisible);
     return () => {
       active = false;
       clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [user, searchQuery, onUnreadChange]);
+  }, [user, debouncedSearch, onUnreadChange]);
 
   useEffect(() => {
     if (!user || !activePartnerId) {
@@ -237,6 +304,9 @@ export function DirectMessagesPanel({
     }
 
     let active = true;
+    setMessages([]);
+    setPartner(null);
+    setLoadingThread(true);
 
     async function loadThread() {
       try {
@@ -246,6 +316,7 @@ export function DirectMessagesPanel({
         if (!active) return;
         setPartner(data.partner ?? null);
         setMessages(data.messages ?? []);
+        setHasMore(Boolean(data.hasMore));
         setConversations((prev) =>
           prev.map((c) =>
             c.partner._id === activePartnerId ? { ...c, unreadCount: 0 } : c
@@ -253,23 +324,36 @@ export function DirectMessagesPanel({
         );
       } catch {
         // Ignore transient network errors
+      } finally {
+        if (active) setLoadingThread(false);
       }
     }
 
     loadThread();
 
-    const key = process.env.NEXT_PUBLIC_PUSHER_KEY;
-    const cluster = process.env.NEXT_PUBLIC_PUSHER_CLUSTER;
+    const pusher = acquirePusherClient();
 
-    if (key && cluster) {
+    if (pusher) {
       setRealtimeMode("pusher");
       const convKey = [user.id, activePartnerId].sort().join("_");
-      const pusher = new PusherClient(key, { cluster });
       const channel = pusher.subscribe(`dm-${convKey}`);
 
       channel.bind("new-dm", (incoming: DirectMessageDTO) => {
         setMessages((prev) =>
           prev.some((m) => m._id === incoming._id) ? prev : [...prev, incoming]
+        );
+        if (incoming.author?._id !== user.id) {
+          setPartnerTyping(false);
+        }
+      });
+
+      channel.bind("typing", (payload: { userId: string }) => {
+        if (!payload?.userId || payload.userId === user.id) return;
+        setPartnerTyping(true);
+        if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
+        typingTimeoutRef.current = setTimeout(
+          () => setPartnerTyping(false),
+          3500
         );
       });
 
@@ -318,12 +402,14 @@ export function DirectMessagesPanel({
         active = false;
         channel.unbind_all();
         pusher.unsubscribe(`dm-${convKey}`);
-        pusher.disconnect();
+        releasePusherClient();
       };
     }
 
     setRealtimeMode("polling");
-    const timer = setInterval(loadThread, 4000);
+    const timer = setInterval(() => {
+      if (document.visibilityState === "visible") loadThread();
+    }, 4000);
     return () => {
       active = false;
       clearInterval(timer);
@@ -543,8 +629,14 @@ export function DirectMessagesPanel({
                     }}
                     className="flex w-full items-center gap-2.5 rounded-md px-2 py-2 text-left transition hover:bg-zinc-200/70"
                   >
-                    <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[#5c8a73]/15 font-mono text-xs font-semibold text-[#3d5e4d]">
+                    <div className="relative flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[#5c8a73]/15 font-mono text-xs font-semibold text-[#3d5e4d]">
                       {(u.name?.[0] || "J").toUpperCase()}
+                      <span
+                        className={`absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full ring-2 ring-zinc-50 ${
+                          u.isOnline ? "bg-emerald-500" : "bg-zinc-300"
+                        }`}
+                        title={u.isOnline ? "Online" : "Offline"}
+                      />
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1 truncate text-xs font-semibold text-zinc-900">
@@ -566,7 +658,22 @@ export function DirectMessagesPanel({
           <div className="px-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
             Conversations
           </div>
-          {conversations.length === 0 ? (
+          {loadingList && conversations.length === 0 ? (
+            <div className="space-y-1.5 px-2 py-2">
+              {[0, 1, 2, 3].map((i) => (
+                <div
+                  key={i}
+                  className="flex items-center gap-3 rounded-md px-2 py-2 animate-pulse"
+                >
+                  <div className="h-9 w-9 shrink-0 rounded-md bg-zinc-200" />
+                  <div className="flex-1 space-y-1.5">
+                    <div className="h-3 w-28 rounded bg-zinc-200" />
+                    <div className="h-2.5 w-40 rounded bg-zinc-200/70" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : conversations.length === 0 ? (
             <div className="px-2 py-4 text-xs text-zinc-400">
               No direct messages yet. Search for a student above to start
               chatting.
@@ -585,8 +692,14 @@ export function DirectMessagesPanel({
                       : "hover:bg-zinc-200/60"
                   }`}
                 >
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-zinc-200 font-mono text-xs font-semibold text-zinc-700">
+                  <div className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-zinc-200 font-mono text-xs font-semibold text-zinc-700">
                     {(c.partner.name?.[0] || "J").toUpperCase()}
+                    <span
+                      className={`absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full ring-2 ring-zinc-50 ${
+                        c.partner.isOnline ? "bg-emerald-500" : "bg-zinc-300"
+                      }`}
+                      title={c.partner.isOnline ? "Online" : "Offline"}
+                    />
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-1">
@@ -601,6 +714,11 @@ export function DirectMessagesPanel({
                       )}
                     </div>
                     <p className="truncate text-[11px] text-zinc-500">
+                      <span className="font-medium text-zinc-700">
+                        {c.lastMessageFromMe
+                          ? "You: "
+                          : `${c.partner.name?.split(" ")[0] || "Them"}: `}
+                      </span>
                       {c.lastMessage}
                     </p>
                   </div>
@@ -614,6 +732,29 @@ export function DirectMessagesPanel({
       {/* Right Chat Thread Pane */}
       <div
         key={activePartnerId || "empty"}
+        onTouchStart={(e) => {
+          const t = e.touches[0];
+          if (!t) return;
+          dmSwipeRef.current = { x: t.clientX, y: t.clientY, time: Date.now() };
+        }}
+        onTouchEnd={(e) => {
+          const start = dmSwipeRef.current;
+          dmSwipeRef.current = null;
+          if (!start || !activePartnerId) return;
+          const t = e.changedTouches[0];
+          if (!t) return;
+          const dx = t.clientX - start.x;
+          const dy = t.clientY - start.y;
+          const dt = Date.now() - start.time;
+          if (
+            dt <= 500 &&
+            start.x > 64 &&
+            dx > 70 &&
+            Math.abs(dx) > Math.abs(dy) * 1.5
+          ) {
+            selectPartner(null);
+          }
+        }}
         className={`flex min-w-0 flex-1 flex-col bg-white animate-[tab-fade_0.18s_ease-out] ${
           activePartnerId ? "flex" : "hidden md:flex"
         }`}
@@ -637,8 +778,14 @@ export function DirectMessagesPanel({
                 >
                   <ArrowLeft className="h-4 w-4" />
                 </button>
-                <div className="flex h-7 w-7 items-center justify-center rounded-md bg-zinc-200 font-mono text-xs font-semibold text-zinc-700">
+                <div className="relative flex h-7 w-7 items-center justify-center rounded-md bg-zinc-200 font-mono text-xs font-semibold text-zinc-700">
                   {(partner?.name?.[0] || "J").toUpperCase()}
+                  <span
+                    className={`absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full ring-2 ring-zinc-50 ${
+                      partner?.isOnline ? "bg-emerald-500" : "bg-zinc-300"
+                    }`}
+                    title={partner?.isOnline ? "Online" : "Offline"}
+                  />
                 </div>
                 <div>
                   <div className="flex items-center gap-1 font-semibold text-zinc-900">
@@ -660,12 +807,36 @@ export function DirectMessagesPanel({
             </div>
 
             <div className="flex-1 overflow-y-auto bg-white p-4">
-              {messages.length === 0 ? (
+              {loadingThread && messages.length === 0 ? (
+                <div className="space-y-4 py-2">
+                  {[0, 1, 2, 3].map((i) => (
+                    <div key={i} className="flex items-start gap-2.5 animate-pulse">
+                      <div className="h-7 w-7 shrink-0 rounded-md bg-zinc-200" />
+                      <div className="flex-1 space-y-2">
+                        <div className="h-3 w-32 rounded bg-zinc-200" />
+                        <div className="h-3.5 w-3/4 rounded bg-zinc-100" />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : messages.length === 0 ? (
                 <div className="flex h-full items-center justify-center text-sm text-zinc-400">
                   Start your direct message with {partner?.name || "this user"}.
                 </div>
               ) : (
                 <div>
+                  {hasMore && (
+                    <div className="mb-2 flex justify-center">
+                      <button
+                        type="button"
+                        disabled={loadingOlder}
+                        onClick={loadOlderMessages}
+                        className="rounded-md border border-zinc-200 bg-zinc-50 px-3 py-1 text-xs font-medium text-zinc-600 transition hover:bg-zinc-100 disabled:opacity-50"
+                      >
+                        {loadingOlder ? "Loading..." : "Load older messages"}
+                      </button>
+                    </div>
+                  )}
                   {messages.map((m, idx) => {
                     if (m.isDeleted) {
                       return (
@@ -871,8 +1042,16 @@ export function DirectMessagesPanel({
                           </div>
                         ) : (
                           <div className="flex items-start gap-2.5">
-                            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-zinc-100 font-mono text-xs font-semibold text-zinc-700">
+                            <div className="relative flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-zinc-100 font-mono text-xs font-semibold text-zinc-700">
                               {(m.author?.name?.[0] || "J").toUpperCase()}
+                              <span
+                                className={`absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full ring-2 ring-white ${
+                                  m.author?.isOnline
+                                    ? "bg-emerald-500"
+                                    : "bg-zinc-300"
+                                }`}
+                                title={m.author?.isOnline ? "Online" : "Offline"}
+                              />
                             </div>
                             <div className="min-w-0 flex-1">
                               <div className="flex min-h-7 flex-wrap items-center gap-1.5">
@@ -929,6 +1108,12 @@ export function DirectMessagesPanel({
               )}
               <div ref={bottomRef} />
             </div>
+
+            {partnerTyping && (
+              <div className="border-t border-zinc-100 bg-white px-3.5 py-1 text-[11px] italic text-zinc-500">
+                {partner?.name || "User"} is typing...
+              </div>
+            )}
 
             {dmNotice && (
               <div className="border-t border-emerald-200 bg-emerald-50 px-4 py-2 text-xs text-emerald-800">
@@ -1041,13 +1226,16 @@ export function DirectMessagesPanel({
 
                 <form
                   onSubmit={handleSend}
-                  className="flex items-center gap-2 p-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))] sm:p-3"
+                  className="flex items-center gap-2 px-2.5 pt-2.5 pb-7 [html[data-keyboard-open='1']_&]:pb-2.5 sm:p-3.5"
                 >
                   <input
                     ref={inputRef}
                     type="text"
                     value={text}
-                    onChange={(e) => setText(e.target.value)}
+                    onChange={(e) => {
+                      setText(e.target.value);
+                      if (e.target.value.trim()) notifyTyping();
+                    }}
                     placeholder={`Message @${partner?.name || "user"}...`}
                     className="flex-1 rounded-md border border-zinc-300 bg-white px-3.5 py-1.5 text-sm text-zinc-900 placeholder-zinc-400 focus:border-[#5c8a73] focus:outline-none"
                   />

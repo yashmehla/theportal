@@ -72,39 +72,35 @@ export function PortalShell({
   allowedDomain,
 }: PortalShellProps) {
   const [communities, setCommunities] = useState<CommunityDTO[]>([]);
+  const [loadingCommunities, setLoadingCommunities] = useState(true);
   const [activeSlug, setActiveSlug] = useState<string>("all");
   const [activeTab, setActiveTab] = useState<"feed" | "chat">("feed");
   const [sort, setSort] = useState<"hot" | "new" | "top">("hot");
   const [flairFilter, setFlairFilter] = useState<string>("");
   const [searchQuery, setSearchQuery] = useState<string>("");
+  const [debouncedSearch, setDebouncedSearch] = useState<string>("");
   const [posts, setPosts] = useState<PostDTO[]>([]);
   const [loadingPosts, setLoadingPosts] = useState(true);
+  const [postsPage, setPostsPage] = useState(1);
+  const [postsHasMore, setPostsHasMore] = useState(false);
+  const [loadingMorePosts, setLoadingMorePosts] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [dmPartnerId, setDmPartnerId] = useState<string | null>(null);
   const [dmUnread, setDmUnread] = useState(0);
   const [chatUnread, setChatUnread] = useState<Record<string, number>>({});
+  const [keyboardOpen, setKeyboardOpen] = useState(false);
   const urlInitializedRef = useRef(false);
+  const swipeRef = useRef<{ x: number; y: number; time: number } | null>(null);
 
-  function getReadMap(): Record<string, string> {
-    if (!user || typeof window === "undefined") return {};
-    try {
-      const raw = localStorage.getItem(`portal_chat_read_${user.id}`);
-      return raw ? (JSON.parse(raw) as Record<string, string>) : {};
-    } catch {
-      return {};
-    }
-  }
-
-  function markChannelRead(slug: string) {
-    if (!user || !slug || slug === "all" || slug === "home" || slug === "__dm__") {
+  function markChannelRead(slug: string, syncServer = true) {
+    if (
+      !user ||
+      !slug ||
+      slug === "all" ||
+      slug === "home" ||
+      slug === "__dm__"
+    ) {
       return;
-    }
-    try {
-      const map = getReadMap();
-      map[slug] = new Date().toISOString();
-      localStorage.setItem(`portal_chat_read_${user.id}`, JSON.stringify(map));
-    } catch {
-      // Ignore storage errors
     }
     setChatUnread((prev) => {
       if (!prev[slug]) return prev;
@@ -112,9 +108,21 @@ export function PortalShell({
       delete next[slug];
       return next;
     });
+    if (syncServer) {
+      fetch("/api/chat/unread", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ markReadSlug: slug }),
+      }).catch(() => {});
+    }
   }
 
   const [authOpen, setAuthOpen] = useState(false);
+  const [authMode, setAuthMode] = useState<"login" | "register">("login");
+  const openAuth = (mode: "login" | "register" = "login") => {
+    setAuthMode(mode);
+    setAuthOpen(true);
+  };
   const [profileOpen, setProfileOpen] = useState(false);
   const [newPostOpen, setNewPostOpen] = useState(false);
   const [createCommunityOpen, setCreateCommunityOpen] = useState(false);
@@ -164,7 +172,8 @@ export function PortalShell({
       .then((d) => {
         setCommunities(d.communities ?? []);
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setLoadingCommunities(false));
 
     if (user) {
       fetch("/api/dm")
@@ -208,6 +217,22 @@ export function PortalShell({
   }, [activeSlug, activeTab, dmPartnerId, sort, flairFilter, searchQuery]);
 
   useEffect(() => {
+    if (!user) return;
+    const ping = () => {
+      if (document.visibilityState === "visible") {
+        fetch("/api/presence", { method: "POST" }).catch(() => {});
+      }
+    };
+    ping();
+    const timer = setInterval(ping, 45000);
+    document.addEventListener("visibilitychange", ping);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", ping);
+    };
+  }, [user]);
+
+  useEffect(() => {
     const vv = window.visualViewport;
     if (!vv) return;
     const syncViewport = () => {
@@ -219,6 +244,9 @@ export function PortalShell({
         "--vv-offset-top",
         `${vv.offsetTop}px`
       );
+      const isKb = vv.height < window.innerHeight - 120;
+      document.documentElement.dataset.keyboardOpen = isKb ? "1" : "0";
+      setKeyboardOpen(isKb);
       if (window.scrollY !== 0) {
         window.scrollTo(0, 0);
       }
@@ -249,18 +277,19 @@ export function PortalShell({
 
       if (joinedSlugs.length > 0) {
         try {
+          const isViewingChat = activeTab === "chat" && activeSlug !== "__dm__";
           const res = await fetch("/api/chat/unread", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
-              lastRead: getReadMap(),
               slugs: joinedSlugs,
+              markReadSlug: isViewingChat ? activeSlug : undefined,
             }),
           });
           if (res.ok && active) {
             const data = await res.json();
             const counts = (data.counts ?? {}) as Record<string, number>;
-            if (activeTab === "chat" && activeSlug) {
+            if (isViewingChat) {
               delete counts[activeSlug];
             }
             setChatUnread(counts);
@@ -287,30 +316,77 @@ export function PortalShell({
     }
 
     fetchUnreadCounts();
-    const timer = setInterval(fetchUnreadCounts, 10000);
+    const timer = setInterval(() => {
+      if (document.visibilityState === "visible") fetchUnreadCounts();
+    }, 30000);
+
+    const onVisible = () => {
+      if (document.visibilityState === "visible") fetchUnreadCounts();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+
     return () => {
       active = false;
       clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
     };
   }, [user, communities, activeSlug, activeTab]);
 
   useEffect(() => {
+    const t = setTimeout(() => setDebouncedSearch(searchQuery.trim()), 300);
+    return () => clearTimeout(t);
+  }, [searchQuery]);
+
+  useEffect(() => {
     if (activeSlug === "__dm__") return;
     setLoadingPosts(true);
+    setPostsPage(1);
     const params = new URLSearchParams({
       community: activeSlug,
       sort,
+      page: "1",
     });
     if (flairFilter) params.set("flair", flairFilter);
-    if (searchQuery.trim()) params.set("q", searchQuery.trim());
+    if (debouncedSearch) params.set("q", debouncedSearch);
 
     fetch(`/api/posts?${params.toString()}`)
       .then((r) => r.json())
       .then((d) => {
         setPosts(d.posts ?? []);
+        setPostsHasMore(Boolean(d.hasMore));
       })
       .finally(() => setLoadingPosts(false));
-  }, [activeSlug, sort, flairFilter, searchQuery]);
+  }, [activeSlug, sort, flairFilter, debouncedSearch]);
+
+  async function loadMorePosts() {
+    if (loadingMorePosts || !postsHasMore || activeSlug === "__dm__") return;
+    setLoadingMorePosts(true);
+    const nextPage = postsPage + 1;
+    try {
+      const params = new URLSearchParams({
+        community: activeSlug,
+        sort,
+        page: String(nextPage),
+      });
+      if (flairFilter) params.set("flair", flairFilter);
+      if (debouncedSearch) params.set("q", debouncedSearch);
+
+      const res = await fetch(`/api/posts?${params.toString()}`);
+      if (!res.ok) return;
+      const d = await res.json();
+      const incoming: PostDTO[] = d.posts ?? [];
+      setPostsHasMore(Boolean(d.hasMore));
+      setPostsPage(nextPage);
+      if (incoming.length > 0) {
+        setPosts((prev) => {
+          const seen = new Set(prev.map((p) => p._id));
+          return [...prev, ...incoming.filter((p) => !seen.has(p._id))];
+        });
+      }
+    } finally {
+      setLoadingMorePosts(false);
+    }
+  }
 
   const activeCommunity = useMemo(
     () => communities.find((c) => c.slug === activeSlug) ?? null,
@@ -511,7 +587,14 @@ export function PortalShell({
           </button>
         </div>
 
-        {communities.length === 0 ? (
+        {loadingCommunities && communities.length === 0 ? (
+          <div className="space-y-2 px-2.5 py-2">
+            <div className="h-3 w-24 rounded bg-zinc-200 animate-pulse" />
+            <div className="h-7 w-full rounded bg-zinc-100 animate-pulse" />
+            <div className="h-7 w-full rounded bg-zinc-100 animate-pulse" />
+            <div className="h-7 w-4/5 rounded bg-zinc-100 animate-pulse" />
+          </div>
+        ) : communities.length === 0 ? (
           <div className="rounded-md border border-dashed border-zinc-200 p-3 text-center">
             <p className="text-xs text-zinc-500">No spaces created yet.</p>
             <button
@@ -584,6 +667,108 @@ export function PortalShell({
         })
         )}
       </div>
+
+      {/* Bottom Account & Settings Bar (Discord-style) */}
+      <div className="shrink-0 border-t border-zinc-200 bg-zinc-50/90 p-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))]">
+        {user ? (
+          <div className="flex items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setProfileOpen(true);
+                setMobileMenuOpen(false);
+              }}
+              className="flex min-w-0 flex-1 items-center gap-2 rounded-md p-1 text-left transition hover:bg-zinc-200/60"
+              title="Account Settings"
+            >
+              <div className="relative flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[#5c8a73]/15 font-mono text-xs font-semibold text-[#3d5e4d]">
+                {(user.name?.[0] || "J").toUpperCase()}
+                <span
+                  className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-emerald-500 ring-2 ring-zinc-50"
+                  title="Online"
+                />
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-1 truncate text-xs font-semibold text-zinc-900">
+                  <span className="truncate">{user.name}</span>
+                  <VerifiedBadge verified={user.emailVerified} />
+                </div>
+                <div className="font-mono text-[10px] text-zinc-500">
+                  {user.department || "GEN"} &apos;
+                  {user.batchYear?.slice(-2) || "27"}
+                </div>
+              </div>
+            </button>
+
+            <div className="flex shrink-0 items-center gap-0.5">
+              {isModOrAdmin && (
+                <Link
+                  href="/admin"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="rounded p-1.5 text-zinc-500 hover:bg-zinc-200/70 hover:text-[#5c8a73]"
+                  title={user.role === "admin" ? "Admin Panel" : "Mod Panel"}
+                  aria-label="Admin Panel"
+                >
+                  <Shield className="h-4 w-4" />
+                </Link>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  setProfileOpen(true);
+                  setMobileMenuOpen(false);
+                }}
+                className="rounded p-1.5 text-zinc-500 hover:bg-zinc-200/70 hover:text-zinc-900"
+                title="Account Settings"
+                aria-label="Account Settings"
+              >
+                <Settings className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => signOut()}
+                className="rounded p-1.5 text-zinc-500 hover:bg-red-50 hover:text-red-600"
+                title="Log out"
+                aria-label="Log out"
+              >
+                <LogOut className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                openAuth("login");
+                setMobileMenuOpen(false);
+              }}
+              className="flex-1 rounded-md border border-zinc-300 bg-white py-1.5 text-xs font-semibold text-zinc-800 transition hover:bg-zinc-100"
+            >
+              Log In
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                openAuth("register");
+                setMobileMenuOpen(false);
+              }}
+              className="flex-1 rounded-md bg-[#5c8a73] py-1.5 text-xs font-semibold text-white transition hover:bg-[#4d7661]"
+            >
+              Sign Up
+            </button>
+          </div>
+        )}
+        <div className="mt-2 flex items-center justify-center gap-2.5 text-[10px] text-zinc-400">
+          <Link href="/terms" className="hover:text-zinc-600 hover:underline">
+            Terms
+          </Link>
+          <span>·</span>
+          <Link href="/privacy" className="hover:text-zinc-600 hover:underline">
+            Privacy
+          </Link>
+        </div>
+      </div>
     </div>
   );
 
@@ -598,6 +783,39 @@ export function PortalShell({
       style={{
         height: "var(--vv-height, 100dvh)",
         top: "var(--vv-offset-top, 0px)",
+      }}
+      onTouchStart={(e) => {
+        const t = e.touches[0];
+        if (!t) return;
+        swipeRef.current = { x: t.clientX, y: t.clientY, time: Date.now() };
+      }}
+      onTouchEnd={(e) => {
+        const start = swipeRef.current;
+        swipeRef.current = null;
+        if (!start) return;
+        const t = e.changedTouches[0];
+        if (!t) return;
+        const dx = t.clientX - start.x;
+        const dy = t.clientY - start.y;
+        const dt = Date.now() - start.time;
+        if (dt > 500 || Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) {
+          return;
+        }
+        if (mobileMenuOpen) {
+          if (dx < -55) setMobileMenuOpen(false);
+          return;
+        }
+        if (dx > 60 && start.x <= 64) {
+          setMobileMenuOpen(true);
+          return;
+        }
+        if (activeCommunity && activeSlug !== "__dm__") {
+          if (dx < -70 && activeTab === "feed") {
+            setActiveTab("chat");
+          } else if (dx > 70 && start.x > 64 && activeTab === "chat") {
+            setActiveTab("feed");
+          }
+        }
       }}
       className="fixed inset-x-0 flex flex-col overflow-hidden bg-[#f5f5f5] text-[#111111]"
     >
@@ -645,7 +863,7 @@ export function PortalShell({
         </div>
 
         {/* Right Actions */}
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           {user && (
             <button
               type="button"
@@ -666,10 +884,12 @@ export function PortalShell({
               )}
             </button>
           )}
+
           {isModOrAdmin && (
             <Link
               href="/admin"
-              className="inline-flex items-center gap-1 rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-zinc-800 hover:bg-zinc-50"
+              className="inline-flex items-center gap-1 rounded-md border border-zinc-300 bg-white px-2 py-1.5 text-xs font-semibold text-zinc-800 hover:bg-zinc-50 sm:px-2.5"
+              title={user?.role === "admin" ? "Admin Panel" : "Mod Panel"}
             >
               <Shield className="h-3.5 w-3.5 text-[#5c8a73]" />
               <span className="hidden sm:inline">
@@ -678,58 +898,38 @@ export function PortalShell({
             </Link>
           )}
 
-          <button
-            disabled={isUnverified}
-            onClick={() => (user ? setNewPostOpen(true) : setAuthOpen(true))}
-            title={
-              isUnverified
-                ? "Verify your email address to publish posts"
-                : "Create new post"
-            }
-            className="inline-flex items-center gap-1.5 rounded-md bg-[#5c8a73] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#4d7661] disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            <span>New Post</span>
-          </button>
+          {user && (
+            <button
+              disabled={isUnverified}
+              onClick={() => setNewPostOpen(true)}
+              title={
+                isUnverified
+                  ? "Verify your email address to publish posts"
+                  : "Create new post"
+              }
+              aria-label="Create new post"
+              className="inline-flex items-center gap-1.5 rounded-md bg-[#5c8a73] px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-[#4d7661] disabled:cursor-not-allowed disabled:opacity-50 sm:px-3"
+            >
+              <Plus className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+              <span className="hidden sm:inline">New Post</span>
+            </button>
+          )}
 
-          {user ? (
-            <div className="flex items-center gap-1 rounded-md border border-zinc-200 bg-white py-1 pl-2.5 pr-1">
+          {!user && (
+            <div className="flex items-center gap-1.5">
               <button
-                onClick={() => setProfileOpen(true)}
-                className="flex items-center gap-2 text-left"
-                title="Account Settings"
+                onClick={() => openAuth("login")}
+                className="rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-zinc-800 transition hover:bg-zinc-50 sm:px-3"
               >
-                <span className="hidden text-xs font-medium text-zinc-800 sm:inline">
-                  {user.name}
-                </span>
-                <span className="font-mono text-[11px] font-medium text-zinc-500">
-                  {user.department || "GEN"} &apos;
-                  {user.batchYear?.slice(-2) || "27"}
-                </span>
+                Log In
               </button>
               <button
-                onClick={() => setProfileOpen(true)}
-                className="rounded p-1 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-800"
-                title="Account Settings"
-                aria-label="Account Settings"
+                onClick={() => openAuth("register")}
+                className="rounded-md bg-[#5c8a73] px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-[#4d7661] sm:px-3"
               >
-                <Settings className="h-3.5 w-3.5" />
-              </button>
-              <button
-                onClick={() => signOut()}
-                className="rounded p-1 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-800"
-                title="Log out"
-              >
-                <LogOut className="h-3.5 w-3.5" />
+                Sign Up
               </button>
             </div>
-          ) : (
-            <button
-              onClick={() => setAuthOpen(true)}
-              className="rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-xs font-semibold text-zinc-800 transition hover:bg-zinc-50"
-            >
-              Log In
-            </button>
           )}
         </div>
       </header>
@@ -763,24 +963,35 @@ export function PortalShell({
           {sidebarContent}
         </aside>
 
-        {mobileMenuOpen && (
-          <div className="fixed inset-0 z-40 flex lg:hidden">
-            <div className="w-64 shrink-0 border-r border-zinc-200 animate-[slide-in-left_0.22s_cubic-bezier(0.16,1,0.3,1)]">
-              {sidebarContent}
-            </div>
-            <div
-              className="flex-1 bg-black/30 animate-[fade-in_0.18s_ease-out]"
-              onClick={() => setMobileMenuOpen(false)}
-            />
+        <div
+          className={`fixed inset-0 z-40 lg:hidden ${
+            mobileMenuOpen ? "pointer-events-auto" : "pointer-events-none"
+          }`}
+          aria-hidden={!mobileMenuOpen}
+        >
+          <div
+            className={`fixed inset-0 bg-black/30 transition-opacity duration-200 ease-out ${
+              mobileMenuOpen ? "opacity-100" : "opacity-0"
+            }`}
+            onClick={() => setMobileMenuOpen(false)}
+          />
+          <div
+            className={`fixed inset-y-0 left-0 w-64 border-r border-zinc-200 bg-white transition-transform duration-200 ease-out will-change-transform ${
+              mobileMenuOpen ? "translate-x-0" : "-translate-x-full"
+            }`}
+          >
+            {sidebarContent}
           </div>
-        )}
+        </div>
 
         {/* Center Feed / Full-bleed DM Workspace */}
         <main
           className={
             activeSlug === "__dm__"
               ? "flex min-w-0 flex-1 flex-col overflow-hidden bg-white"
-              : "min-w-0 flex-1 overflow-y-auto px-4 py-5 sm:px-6"
+              : activeTab === "chat" && activeCommunity
+                ? "flex min-w-0 flex-1 flex-col overflow-hidden px-2.5 py-2.5 sm:px-6 sm:py-4"
+                : "min-w-0 flex-1 overflow-y-auto px-4 py-5 sm:px-6"
           }
         >
           <div
@@ -788,12 +999,22 @@ export function PortalShell({
             className={
               activeSlug === "__dm__"
                 ? "flex h-full w-full flex-1 flex-col overflow-hidden animate-[tab-fade_0.18s_ease-out]"
-                : "mx-auto max-w-3xl animate-[tab-fade_0.18s_ease-out]"
+                : activeTab === "chat" && activeCommunity
+                  ? "mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col animate-[tab-fade_0.18s_ease-out]"
+                  : "mx-auto max-w-3xl animate-[tab-fade_0.18s_ease-out]"
             }
           >
             {/* Active Community Header */}
             {activeCommunity && (
-              <div className="mb-3 rounded-lg border border-zinc-200 border-t-[3px] border-t-[#5c8a73] bg-white p-4">
+              <div
+                className={`rounded-lg border border-zinc-200 border-t-[3px] border-t-[#5c8a73] bg-white ${
+                  activeTab === "chat"
+                    ? `mb-2 shrink-0 p-3 sm:mb-3 sm:p-4 ${
+                        keyboardOpen ? "hidden sm:block" : ""
+                      }`
+                    : "mb-3 p-4"
+                }`}
+              >
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div>
                     <div className="flex items-center gap-2">
@@ -804,7 +1025,11 @@ export function PortalShell({
                         ::{activeCommunity.slug}
                       </span>
                     </div>
-                    <p className="mt-1 text-sm text-zinc-600">
+                    <p
+                      className={`mt-1 text-sm text-zinc-600 ${
+                        activeTab === "chat" ? "hidden sm:block" : ""
+                      }`}
+                    >
                       {activeCommunity.description}
                     </p>
                   </div>
@@ -878,6 +1103,9 @@ export function PortalShell({
                 onJoin={() => handleToggleJoin(activeCommunity.slug)}
                 user={user}
                 onRequireAuth={() => setAuthOpen(true)}
+                onViewed={(syncServer = false) =>
+                  markChannelRead(activeCommunity.slug, syncServer)
+                }
                 onStartDM={(partnerId) => {
                   setDmPartnerId(partnerId);
                   setActiveSlug("__dm__");
@@ -1200,144 +1428,25 @@ export function PortalShell({
                         </div>
                       </article>
                     ))}
+
+                    {postsHasMore && (
+                      <div className="flex justify-center pt-2">
+                        <button
+                          type="button"
+                          disabled={loadingMorePosts}
+                          onClick={loadMorePosts}
+                          className="rounded-md border border-zinc-300 bg-white px-4 py-2 text-xs font-semibold text-zinc-700 transition hover:bg-zinc-50 disabled:opacity-50"
+                        >
+                          {loadingMorePosts ? "Loading..." : "Load more posts"}
+                        </button>
+                      </div>
+                    )}
                   </div>
                 )}
               </>
             )}
           </div>
         </main>
-
-        {/* Right Sidebar (hidden in DM view so DMs use full width) */}
-        {activeSlug !== "__dm__" && (
-          <aside className="hidden w-72 shrink-0 overflow-y-auto border-l border-zinc-200 bg-[#f5f5f5] p-4 xl:block">
-          <div className="space-y-3">
-            <div className="rounded-lg border border-zinc-200 border-t-[3px] border-t-[#5c8a73] bg-white p-4">
-              <h2 className="text-xs font-bold uppercase tracking-wider text-zinc-900">
-                The Portal
-              </h2>
-              <p className="mt-1.5 text-[13px] leading-relaxed text-zinc-600">
-                Open campus forum for JMIT departments, batches, project
-                showcases, and student clubs.
-              </p>
-              <div className="mt-3 grid grid-cols-2 gap-3 border-t border-zinc-100 pt-3">
-                <div>
-                  <p className="font-mono text-base font-bold tabular-nums text-zinc-900">
-                    {communities.filter((c) => c.type === "department").length}
-                  </p>
-                  <p className="text-xs text-zinc-500">Departments</p>
-                </div>
-                <div>
-                  <p className="font-mono text-base font-bold tabular-nums text-zinc-900">
-                    {communities.filter((c) => c.type === "year").length}
-                  </p>
-                  <p className="text-xs text-zinc-500">Batches</p>
-                </div>
-              </div>
-              <button
-                disabled={isUnverified}
-                onClick={() => (user ? setNewPostOpen(true) : setAuthOpen(true))}
-                className="mt-4 w-full rounded-md bg-[#5c8a73] py-2 text-xs font-semibold text-white transition hover:bg-[#4d7661] disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {isUnverified ? "Verify Email to Post" : "New Post"}
-              </button>
-            </div>
-
-            <div className="rounded-lg border border-zinc-200 bg-white p-4">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">
-                  Account
-                </span>
-                {user && (
-                  <button
-                    onClick={() => setProfileOpen(true)}
-                    className="rounded p-1 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-800"
-                    title="Edit profile"
-                  >
-                    <SlidersHorizontal className="h-3.5 w-3.5" />
-                  </button>
-                )}
-              </div>
-
-              {user ? (
-                <div className="mt-2">
-                  <p className="text-sm font-semibold text-zinc-900">
-                    {user.name}
-                  </p>
-                  <p className="text-xs text-zinc-500">{user.email}</p>
-                  <p className="mt-2 font-mono text-xs text-zinc-600">
-                    {user.department || "General"} · Batch{" "}
-                    {user.batchYear || "2027"}
-                  </p>
-                  <button
-                    onClick={() => setProfileOpen(true)}
-                    className="mt-3 w-full rounded-md border border-zinc-300 bg-white py-1.5 text-xs font-semibold text-zinc-800 transition hover:bg-zinc-50"
-                  >
-                    Account Settings
-                  </button>
-                </div>
-              ) : (
-                <div className="mt-2">
-                  <p className="text-xs leading-relaxed text-zinc-600">
-                    Sign in with Google or email to post, vote, comment, and
-                    join live chats.
-                  </p>
-                  <button
-                    onClick={() => setAuthOpen(true)}
-                    className="mt-3 w-full rounded-md border border-zinc-300 bg-white py-1.5 text-xs font-semibold text-zinc-800 transition hover:bg-zinc-50"
-                  >
-                    Sign In
-                  </button>
-                </div>
-              )}
-            </div>
-
-            {posts.length > 0 && (
-              <div className="rounded-lg border border-zinc-200 bg-white p-4">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">
-                  Latest Discussions
-                </span>
-                <div className="mt-2.5 divide-y divide-zinc-100">
-                  {[...posts]
-                    .sort(
-                      (a, b) =>
-                        new Date(b.createdAt).getTime() -
-                        new Date(a.createdAt).getTime()
-                    )
-                    .slice(0, 3)
-                    .map((lp) => (
-                      <Link
-                        key={lp._id}
-                        href={`/post/${lp._id}`}
-                        className="group block py-2 first:pt-0 last:pb-0"
-                      >
-                        <p className="line-clamp-2 text-xs font-semibold leading-snug text-zinc-800 group-hover:text-[#5c8a73]">
-                          {lp.title}
-                        </p>
-                        <p className="mt-0.5 font-mono text-[10px] text-zinc-400">
-                          {lp.community?.name || "Campus"} ·{" "}
-                          {formatRelativeTime(lp.createdAt)}
-                        </p>
-                      </Link>
-                    ))}
-                </div>
-              </div>
-            )}
-
-            <div className="flex items-center justify-center gap-3 pt-1 text-[11px] text-zinc-400">
-              <Link href="/terms" className="hover:text-zinc-600 hover:underline">
-                Terms &amp; Conditions
-              </Link>
-              <span>·</span>
-              <Link
-                href="/privacy"
-                className="hover:text-zinc-600 hover:underline"
-              >
-                Privacy Policy
-              </Link>
-            </div>
-          </div>
-          </aside>
-        )}
       </div>
 
       {/* Modals */}
@@ -1346,6 +1455,7 @@ export function PortalShell({
         onClose={() => setAuthOpen(false)}
         googleEnabled={googleEnabled}
         allowedDomain={allowedDomain}
+        initialMode={authMode}
       />
 
       {user && (

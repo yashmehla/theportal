@@ -8,6 +8,7 @@ export interface AuthorDTO {
   role?: "student" | "faculty" | "admin";
   image?: string;
   emailVerified?: boolean;
+  isOnline?: boolean;
 }
 
 export interface CommunityDTO {
@@ -71,6 +72,7 @@ export interface CustomEmojiDTO {
 export interface DmConversationDTO {
   partner: AuthorDTO;
   lastMessage: string;
+  lastMessageFromMe?: boolean;
   lastMessageAt: string;
   unreadCount: number;
 }

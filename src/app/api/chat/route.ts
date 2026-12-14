@@ -9,27 +9,42 @@ import { getPusherServer } from "@/lib/pusher";
 import { ChatMessage } from "@/models/ChatMessage";
 import { Community } from "@/models/Community";
 import { Membership } from "@/models/Membership";
+import { isUserOnline } from "@/app/api/presence/route";
 
 export async function GET(req: Request) {
   try {
     const { searchParams } = new URL(req.url);
     const slug = searchParams.get("community")?.trim() || "general";
+    const before = searchParams.get("before")?.trim() || "";
 
     await connectDB();
     const community = await Community.findOne({ slug }).select("_id").lean();
     if (!community) {
-      return NextResponse.json({ messages: [] });
+      return NextResponse.json({ messages: [], hasMore: false });
     }
 
     const session = await auth();
     const viewerId = session?.user?.id ?? "";
 
-    const messages = await ChatMessage.find({ communityId: community._id })
-      .sort({ createdAt: -1 })
-      .limit(60)
+    if (viewerId && !before) {
+      await Membership.updateOne(
+        { userId: viewerId, communityId: community._id },
+        { $set: { lastReadAt: new Date() } }
+      ).catch(() => {});
+    }
+
+    const query: Record<string, unknown> = { communityId: community._id };
+    if (before && mongoose.isValidObjectId(before)) {
+      query._id = { $lt: new mongoose.Types.ObjectId(before) };
+    }
+
+    const PAGE_SIZE = 60;
+    const rawMessages = await ChatMessage.find(query)
+      .sort({ _id: -1 })
+      .limit(PAGE_SIZE + 1)
       .populate(
         "authorId",
-        "name department batchYear role image emailVerified"
+        "name department batchYear role image emailVerified lastActiveAt"
       )
       .populate({
         path: "replyTo",
@@ -38,7 +53,11 @@ export async function GET(req: Request) {
       })
       .lean();
 
+    const hasMore = rawMessages.length > PAGE_SIZE;
+    const messages = rawMessages.slice(0, PAGE_SIZE);
+
     return NextResponse.json({
+      hasMore,
       messages: messages.reverse().map((m) => {
         const replyDoc = m.replyTo as unknown as {
           _id?: mongoose.Types.ObjectId;
@@ -69,7 +88,29 @@ export async function GET(req: Request) {
                 : false,
             })),
           createdAt: m.createdAt,
-          author: m.authorId,
+          author: (() => {
+            const a = m.authorId as unknown as {
+              _id?: mongoose.Types.ObjectId;
+              name?: string;
+              department?: string;
+              batchYear?: string;
+              role?: string;
+              image?: string;
+              emailVerified?: boolean;
+              lastActiveAt?: Date;
+            } | null;
+            if (!a) return a;
+            return {
+              _id: a._id?.toString() ?? "",
+              name: a.name ?? "JMIT Student",
+              department: a.department,
+              batchYear: a.batchYear,
+              role: a.role,
+              image: a.image,
+              emailVerified: Boolean(a.emailVerified),
+              isOnline: isUserOnline(a.lastActiveAt),
+            };
+          })(),
         };
       }),
     });
@@ -150,10 +191,15 @@ export async function POST(req: Request) {
       replyTo,
     });
 
+    await Membership.updateOne(
+      { userId: session.user.id, communityId: community._id },
+      { $set: { lastReadAt: new Date() } }
+    ).catch(() => {});
+
     const populated = await ChatMessage.findById(msg._id)
       .populate(
         "authorId",
-        "name department batchYear role image emailVerified"
+        "name department batchYear role image emailVerified lastActiveAt"
       )
       .populate({
         path: "replyTo",
@@ -182,7 +228,29 @@ export async function POST(req: Request) {
         : null,
       reactions: [],
       createdAt: msg.createdAt,
-      author: populated?.authorId,
+      author: (() => {
+        const a = populated?.authorId as unknown as {
+          _id?: mongoose.Types.ObjectId;
+          name?: string;
+          department?: string;
+          batchYear?: string;
+          role?: string;
+          image?: string;
+          emailVerified?: boolean;
+          lastActiveAt?: Date;
+        } | null;
+        if (!a) return a;
+        return {
+          _id: a._id?.toString() ?? "",
+          name: a.name ?? "JMIT Student",
+          department: a.department,
+          batchYear: a.batchYear,
+          role: a.role,
+          image: a.image,
+          emailVerified: Boolean(a.emailVerified),
+          isOnline: true,
+        };
+      })(),
     };
 
     const pusher = getPusherServer();

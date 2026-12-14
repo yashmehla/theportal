@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { signIn } from "next-auth/react";
 import {
@@ -17,6 +17,7 @@ interface AuthModalProps {
   onClose: () => void;
   googleEnabled: boolean;
   allowedDomain: string | null;
+  initialMode?: "login" | "register";
 }
 
 const DEPARTMENTS = ["CSE", "IT", "ECE", "ME", "CE", "BBA/MBA", "Faculty"];
@@ -26,8 +27,17 @@ export function AuthModal({
   onClose,
   googleEnabled,
   allowedDomain,
+  initialMode = "login",
 }: AuthModalProps) {
-  const [mode, setMode] = useState<"login" | "register" | "forgot">("login");
+  const [mode, setMode] = useState<"login" | "register" | "forgot">(initialMode);
+
+  useEffect(() => {
+    if (open) {
+      setMode(initialMode);
+      setError("");
+      setInfoMsg("");
+    }
+  }, [open, initialMode]);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");

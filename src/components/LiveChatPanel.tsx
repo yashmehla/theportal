@@ -1,7 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import PusherClient from "pusher-js";
+import {
+  acquirePusherClient,
+  releasePusherClient,
+} from "@/lib/pusher-client";
 import {
   Send,
   Radio,
@@ -32,6 +35,7 @@ interface LiveChatPanelProps {
   user: SessionUser | null;
   onRequireAuth: () => void;
   onStartDM?: (userId: string) => void;
+  onViewed?: (syncServer?: boolean) => void;
 }
 
 const APPLE_EMOJI_CDN =
@@ -180,8 +184,15 @@ export function LiveChatPanel({
   user,
   onRequireAuth,
   onStartDM,
+  onViewed,
 }: LiveChatPanelProps) {
   const [messages, setMessages] = useState<ChatMessageDTO[]>([]);
+  const [loadingMessages, setLoadingMessages] = useState(true);
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingOlder, setLoadingOlder] = useState(false);
+  const [typingUsers, setTypingUsers] = useState<
+    { userId: string; name: string; expiresAt: number }[]
+  >([]);
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
   const [chatError, setChatError] = useState("");
@@ -211,6 +222,42 @@ export function LiveChatPanel({
   const inputRef = useRef<HTMLInputElement | null>(null);
   const emojiFileRef = useRef<HTMLInputElement | null>(null);
   const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastTypingPingRef = useRef<number>(0);
+
+  function notifyTyping() {
+    if (realtimeMode !== "pusher" || !user) return;
+    const now = Date.now();
+    if (now - lastTypingPingRef.current < 2500) return;
+    lastTypingPingRef.current = now;
+    fetch("/api/chat/typing", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ communitySlug }),
+    }).catch(() => {});
+  }
+
+  async function loadOlderMessages() {
+    if (loadingOlder || !hasMore || messages.length === 0) return;
+    setLoadingOlder(true);
+    try {
+      const oldestId = messages[0]._id;
+      const res = await fetch(
+        `/api/chat?community=${encodeURIComponent(communitySlug)}&before=${encodeURIComponent(oldestId)}`
+      );
+      if (!res.ok) return;
+      const data = await res.json();
+      const older: ChatMessageDTO[] = data.messages ?? [];
+      setHasMore(Boolean(data.hasMore));
+      if (older.length > 0) {
+        setMessages((prev) => {
+          const seen = new Set(prev.map((m) => m._id));
+          return [...older.filter((m) => !seen.has(m._id)), ...prev];
+        });
+      }
+    } finally {
+      setLoadingOlder(false);
+    }
+  }
 
   function openMessageMenuAt(m: ChatMessageDTO, clientX: number, clientY: number) {
     const menuWidth = 224;
@@ -256,6 +303,7 @@ export function LiveChatPanel({
 
   useEffect(() => {
     let active = true;
+    setLoadingMessages(true);
 
     async function fetchMessages() {
       try {
@@ -266,26 +314,45 @@ export function LiveChatPanel({
         const data = await res.json();
         if (active) {
           setMessages(data.messages ?? []);
+          setHasMore(Boolean(data.hasMore));
+          onViewed?.(false);
         }
       } catch {
         // Ignore transient network errors
+      } finally {
+        if (active) setLoadingMessages(false);
       }
     }
 
     fetchMessages();
 
-    const key = process.env.NEXT_PUBLIC_PUSHER_KEY;
-    const cluster = process.env.NEXT_PUBLIC_PUSHER_CLUSTER;
+    const pusher = acquirePusherClient();
 
-    if (key && cluster) {
+    if (pusher) {
       setRealtimeMode("pusher");
-      const pusher = new PusherClient(key, { cluster });
       const channel = pusher.subscribe(`chat-${communitySlug}`);
       channel.bind("new-message", (incoming: ChatMessageDTO) => {
         setMessages((prev) =>
           prev.some((m) => m._id === incoming._id) ? prev : [...prev, incoming]
         );
+        setTypingUsers((prev) =>
+          prev.filter((t) => t.userId !== incoming.author?._id)
+        );
+        onViewed?.(true);
       });
+      channel.bind(
+        "typing",
+        (payload: { userId: string; name: string }) => {
+          if (!payload?.userId || payload.userId === user?.id) return;
+          const expiresAt = Date.now() + 3500;
+          setTypingUsers((prev) => [
+            ...prev.filter(
+              (t) => t.userId !== payload.userId && t.expiresAt > Date.now()
+            ),
+            { userId: payload.userId, name: payload.name || "Someone", expiresAt },
+          ]);
+        }
+      );
       channel.bind(
         "delete-message",
         (payload: { messageId: string; deletedBy?: string }) => {
@@ -330,17 +397,28 @@ export function LiveChatPanel({
         active = false;
         channel.unbind_all();
         pusher.unsubscribe(`chat-${communitySlug}`);
-        pusher.disconnect();
+        releasePusherClient();
       };
     }
 
     setRealtimeMode("polling");
-    const timer = setInterval(fetchMessages, 4000);
+    const timer = setInterval(() => {
+      if (document.visibilityState === "visible") fetchMessages();
+    }, 4000);
     return () => {
       active = false;
       clearInterval(timer);
     };
   }, [communitySlug, user?.id]);
+
+  useEffect(() => {
+    if (typingUsers.length === 0) return;
+    const timer = setInterval(() => {
+      const now = Date.now();
+      setTypingUsers((prev) => prev.filter((t) => t.expiresAt > now));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [typingUsers.length]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -479,7 +557,7 @@ export function LiveChatPanel({
   const canInteract = Boolean(user && user.emailVerified !== false);
 
   return (
-    <div className="flex h-[calc(var(--vv-height,100dvh)-14.5rem)] flex-col overflow-hidden rounded-lg border border-zinc-200 bg-white sm:h-[calc(var(--vv-height,100dvh)-17rem)]">
+    <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-zinc-200 bg-white">
       <div className="flex items-center justify-between border-b border-zinc-200 bg-zinc-50 px-4 py-2.5 text-xs text-zinc-600">
         <span>
           Room: <strong className="text-zinc-900">{communityName}</strong>{" "}
@@ -494,12 +572,28 @@ export function LiveChatPanel({
       </div>
 
       <div className="flex-1 overflow-y-auto bg-white p-4">
-        {messages.length === 0 ? (
+        {loadingMessages && messages.length === 0 ? (
+          <div className="flex h-full items-center justify-center text-sm text-zinc-400 animate-pulse">
+            Loading messages...
+          </div>
+        ) : messages.length === 0 ? (
           <div className="flex h-full items-center justify-center text-sm text-zinc-400">
             No messages in {communityName} yet. Start the conversation.
           </div>
         ) : (
           <div>
+            {hasMore && (
+              <div className="mb-2 flex justify-center">
+                <button
+                  type="button"
+                  disabled={loadingOlder}
+                  onClick={loadOlderMessages}
+                  className="rounded-md border border-zinc-200 bg-zinc-50 px-3 py-1 text-xs font-medium text-zinc-600 transition hover:bg-zinc-100 disabled:opacity-50"
+                >
+                  {loadingOlder ? "Loading..." : "Load older messages"}
+                </button>
+              </div>
+            )}
             {messages.map((m, idx) => {
               if (m.isDeleted) {
                 return (
@@ -700,8 +794,16 @@ export function LiveChatPanel({
                     </div>
                   ) : (
                     <div className="flex items-start gap-2.5">
-                      <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-zinc-100 font-mono text-xs font-semibold text-zinc-700">
+                      <div className="relative flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-zinc-100 font-mono text-xs font-semibold text-zinc-700">
                         {(m.author?.name?.[0] || "J").toUpperCase()}
+                        <span
+                          className={`absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full ring-2 ring-white ${
+                            m.author?.isOnline
+                              ? "bg-emerald-500"
+                              : "bg-zinc-300"
+                          }`}
+                          title={m.author?.isOnline ? "Online" : "Offline"}
+                        />
                       </div>
                       <div className="min-w-0 flex-1">
                         <div className="flex min-h-7 flex-wrap items-center gap-1.5">
@@ -791,6 +893,14 @@ export function LiveChatPanel({
         )}
         <div ref={bottomRef} />
       </div>
+
+      {typingUsers.length > 0 && (
+        <div className="border-t border-zinc-100 bg-white px-3.5 py-1 text-[11px] italic text-zinc-500">
+          {typingUsers.length === 1
+            ? `${typingUsers[0].name} is typing...`
+            : `${typingUsers.map((t) => t.name).slice(0, 2).join(", ")} are typing...`}
+        </div>
+      )}
 
       {chatNotice && (
         <div className="border-t border-emerald-200 bg-emerald-50 px-4 py-2 text-xs text-emerald-800">
@@ -1026,12 +1136,18 @@ export function LiveChatPanel({
               </button>
             </div>
           )}
-          <form onSubmit={handleSend} className="flex items-center gap-2 p-3">
+          <form
+            onSubmit={handleSend}
+            className="flex items-center gap-2 px-2.5 pt-2.5 pb-7 [html[data-keyboard-open='1']_&]:pb-2.5 sm:p-3"
+          >
             <input
               ref={inputRef}
               type="text"
               value={text}
-              onChange={(e) => setText(e.target.value)}
+              onChange={(e) => {
+                setText(e.target.value);
+                if (e.target.value.trim()) notifyTyping();
+              }}
               placeholder={
                 user
                   ? `Message ${communityName}...`
