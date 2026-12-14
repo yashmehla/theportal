@@ -479,7 +479,7 @@ export function LiveChatPanel({
   const canInteract = Boolean(user && user.emailVerified !== false);
 
   return (
-    <div className="flex h-[calc(var(--vv-height,100dvh)-14.5rem)] flex-col overflow-hidden rounded-lg border border-zinc-200 bg-white sm:h-[calc(var(--vv-height,100dvh)-17rem)]">
+    <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-zinc-200 bg-white">
       <div className="flex items-center justify-between border-b border-zinc-200 bg-zinc-50 px-4 py-2.5 text-xs text-zinc-600">
         <span>
           Room: <strong className="text-zinc-900">{communityName}</strong>{" "}
@@ -1026,7 +1026,10 @@ export function LiveChatPanel({
               </button>
             </div>
           )}
-          <form onSubmit={handleSend} className="flex items-center gap-2 p-3">
+          <form
+            onSubmit={handleSend}
+            className="flex items-center gap-2 p-2.5 pb-4 sm:p-3"
+          >
             <input
               ref={inputRef}
               type="text"

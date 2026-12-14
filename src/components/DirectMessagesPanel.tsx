@@ -1041,7 +1041,7 @@ export function DirectMessagesPanel({
 
                 <form
                   onSubmit={handleSend}
-                  className="flex items-center gap-2 p-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))] sm:p-3"
+                  className="flex items-center gap-2 p-2.5 pb-4 sm:p-3.5"
                 >
                   <input
                     ref={inputRef}
