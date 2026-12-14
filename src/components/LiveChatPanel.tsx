@@ -60,9 +60,18 @@ export function LiveChatPanel({
       });
       channel.bind(
         "delete-message",
-        (payload: { messageId: string }) => {
+        (payload: { messageId: string; deletedBy?: string }) => {
           setMessages((prev) =>
-            prev.filter((m) => m._id !== payload.messageId)
+            prev.map((m) =>
+              m._id === payload.messageId
+                ? {
+                    ...m,
+                    content: "",
+                    isDeleted: true,
+                    deletedBy: payload.deletedBy || "User",
+                  }
+                : m
+            )
           );
         }
       );
@@ -117,7 +126,19 @@ export function LiveChatPanel({
   async function handleDeleteMessage(messageId: string) {
     const res = await fetch(`/api/chat/${messageId}`, { method: "DELETE" });
     if (res.ok) {
-      setMessages((prev) => prev.filter((m) => m._id !== messageId));
+      const data = await res.json();
+      setMessages((prev) =>
+        prev.map((m) =>
+          m._id === messageId
+            ? {
+                ...m,
+                content: "",
+                isDeleted: true,
+                deletedBy: data.deletedBy || user?.name || "User",
+              }
+            : m
+        )
+      );
     }
   }
 
@@ -143,6 +164,25 @@ export function LiveChatPanel({
           </div>
         ) : (
           messages.map((m) => {
+            if (m.isDeleted) {
+              return (
+                <div
+                  key={m._id}
+                  className="flex items-center gap-2 rounded bg-zinc-50 px-3 py-1.5 text-xs italic text-zinc-400"
+                >
+                  <span>
+                    Message deleted by {m.deletedBy || "a user"}
+                  </span>
+                  <span className="ml-auto font-mono text-[10px] not-italic text-zinc-400">
+                    {new Date(m.createdAt).toLocaleTimeString([], {
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })}
+                  </span>
+                </div>
+              );
+            }
+
             const canDelete =
               user?.role === "admin" ||
               (user?.id && m.author?._id === user.id);

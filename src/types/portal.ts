@@ -58,6 +58,8 @@ export interface CommentDTO {
 export interface ChatMessageDTO {
   _id: string;
   content: string;
+  isDeleted?: boolean;
+  deletedBy?: string;
   createdAt: string;
   author: AuthorDTO;
 }

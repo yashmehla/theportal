@@ -35,6 +35,8 @@ export async function GET(req: Request) {
       messages: messages.reverse().map((m) => ({
         _id: m._id.toString(),
         content: m.content,
+        isDeleted: Boolean(m.isDeleted),
+        deletedBy: m.deletedBy || undefined,
         createdAt: m.createdAt,
         author: m.authorId,
       })),

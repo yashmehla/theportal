@@ -4,6 +4,8 @@ export interface IChatMessage extends Document {
   communityId: mongoose.Types.ObjectId;
   authorId: mongoose.Types.ObjectId;
   content: string;
+  isDeleted?: boolean;
+  deletedBy?: string;
   createdAt: Date;
 }
 
@@ -16,7 +18,9 @@ const ChatMessageSchema = new Schema<IChatMessage>(
       index: true,
     },
     authorId: { type: Schema.Types.ObjectId, ref: "User", required: true },
-    content: { type: String, required: true, trim: true, maxlength: 2000 },
+    content: { type: String, trim: true, maxlength: 2000, default: "" },
+    isDeleted: { type: Boolean, default: false },
+    deletedBy: { type: String, default: "" },
   },
   { timestamps: true }
 );

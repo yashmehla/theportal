@@ -4,7 +4,7 @@ export interface IAuditLog extends Document {
   actorId: mongoose.Types.ObjectId;
   actorEmail: string;
   action: string;
-  targetType: "user" | "post" | "comment" | "space";
+  targetType: "user" | "post" | "comment" | "space" | "chat";
   targetLabel: string;
   details?: string;
   createdAt: Date;
@@ -17,7 +17,7 @@ const AuditLogSchema = new Schema<IAuditLog>(
     action: { type: String, required: true },
     targetType: {
       type: String,
-      enum: ["user", "post", "comment", "space"],
+      enum: ["user", "post", "comment", "space", "chat"],
       required: true,
     },
     targetLabel: { type: String, required: true },

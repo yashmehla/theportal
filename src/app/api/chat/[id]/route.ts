@@ -44,15 +44,24 @@ export async function DELETE(
       .select("slug")
       .lean();
 
-    await ChatMessage.deleteOne({ _id: msg._id });
+    const originalSnippet = msg.content.slice(0, 60);
+    const deletedByLabel =
+      isAdmin && !isOwner
+        ? `${session.user.name || session.user.email} (Admin)`
+        : session.user.name || session.user.email || "User";
+
+    msg.content = "";
+    msg.isDeleted = true;
+    msg.deletedBy = deletedByLabel;
+    await msg.save();
 
     await logAdminAction({
       actorId: session.user.id,
       actorEmail: session.user.email || "",
       action: "DELETE_CHAT_MESSAGE",
-      targetType: "comment",
+      targetType: "chat",
       targetLabel: community?.slug ? `::${community.slug}` : "chat",
-      details: `${isAdmin && !isOwner ? "by admin" : "by author"}: ${msg.content.slice(0, 60)}`,
+      details: `${isAdmin && !isOwner ? "by admin" : "by author"}: ${originalSnippet}`,
     });
 
     const pusher = getPusherServer();
@@ -60,11 +69,16 @@ export async function DELETE(
       await pusher
         .trigger(`chat-${community.slug}`, "delete-message", {
           messageId: id,
+          deletedBy: deletedByLabel,
         })
         .catch(() => {});
     }
 
-    return NextResponse.json({ deleted: true, messageId: id });
+    return NextResponse.json({
+      deleted: true,
+      messageId: id,
+      deletedBy: deletedByLabel,
+    });
   } catch (err) {
     console.error("DELETE /api/chat/[id] error:", err);
     return NextResponse.json(
