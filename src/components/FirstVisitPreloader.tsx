@@ -49,7 +49,7 @@ export function FirstVisitPreloader() {
         <img
           src="/portal-logo.png"
           alt="The Portal"
-          className="h-32 w-32 animate-pulse object-contain sm:h-40 sm:w-40"
+          className="h-32 w-32 animate-[logo-reveal_1.1s_ease-out_forwards] object-contain sm:h-40 sm:w-40"
         />
         <span className="mt-4 text-xl font-bold tracking-tight text-zinc-900">
           The Portal

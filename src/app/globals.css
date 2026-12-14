@@ -39,6 +39,17 @@ body {
   }
 }
 
+@keyframes logo-reveal {
+  0% {
+    opacity: 0.15;
+    transform: scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
 /* Show preloader immediately before hydration on first visit */
 #portal-preloader {
   display: none;
