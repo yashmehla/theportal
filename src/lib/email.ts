@@ -57,23 +57,23 @@ function buildEmailTemplate(params: {
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>${escapeHtml(params.title)}</title>
   </head>
-  <body style="margin: 0; padding: 0; background-color: #f5f5f5; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #111111;">
+  <body style="margin: 0; padding: 0; background-color: #f4f4f5; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #111111;">
     <div style="display: none; max-height: 0; overflow: hidden; opacity: 0;">
       ${escapeHtml(params.preheader)}
     </div>
-    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color: #f5f5f5; padding: 32px 16px;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color: #f4f4f5; padding: 40px 16px;">
       <tr>
         <td align="center">
-          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width: 540px; background-color: #ffffff; border: 1px solid #e4e4e7; border-top: 4px solid #5c8a73; border-radius: 8px; overflow: hidden;">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width: 520px;">
             <tr>
-              <td style="padding: 24px 28px 16px; border-bottom: 1px solid #f4f4f5;">
+              <td align="center" style="padding-bottom: 20px;">
                 <table role="presentation" cellspacing="0" cellpadding="0">
                   <tr>
                     <td style="vertical-align: middle; padding-right: 10px;">
-                      <img src="${logoUrl}" width="36" height="36" alt="The Portal" style="display: block; border: 0; border-radius: 6px;" />
+                      <img src="${logoUrl}" width="40" height="40" alt="The Portal" style="display: block; border: 1px solid #e4e4e7; border-radius: 8px; background-color: #ffffff;" />
                     </td>
                     <td style="vertical-align: middle;">
-                      <span style="font-size: 16px; font-weight: 700; color: #111111; letter-spacing: -0.01em;">
+                      <span style="font-size: 17px; font-weight: 700; color: #111111; letter-spacing: -0.02em;">
                         The Portal
                       </span>
                     </td>
@@ -82,39 +82,52 @@ function buildEmailTemplate(params: {
               </td>
             </tr>
             <tr>
-              <td style="padding: 28px;">
-                <span style="display: inline-block; padding: 3px 8px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: #6b4347; background-color: #f7eff0; border: 1px solid #d1b0b3; border-radius: 4px;">
-                  ${escapeHtml(params.badge)}
-                </span>
-                <h1 style="margin: 14px 0 10px; font-size: 20px; line-height: 1.3; font-weight: 700; color: #111111;">
-                  ${escapeHtml(params.title)}
-                </h1>
-                <p style="margin: 0 0 12px; font-size: 14px; line-height: 1.6; color: #3f3f46;">
-                  ${escapeHtml(params.greeting)}
-                </p>
-                <p style="margin: 0 0 24px; font-size: 14px; line-height: 1.6; color: #3f3f46;">
-                  ${escapeHtml(params.body)}
-                </p>
-                <table role="presentation" cellspacing="0" cellpadding="0">
+              <td>
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color: #ffffff; border: 1px solid #e4e4e7; border-top: 4px solid #5c8a73; border-radius: 10px; overflow: hidden;">
                   <tr>
-                    <td style="border-radius: 6px; background-color: #5c8a73;">
-                      <a href="${params.ctaUrl}" target="_blank" style="display: inline-block; padding: 11px 22px; font-size: 14px; font-weight: 600; color: #ffffff; text-decoration: none; border-radius: 6px;">
-                        ${escapeHtml(params.ctaLabel)}
-                      </a>
+                    <td style="padding: 32px 32px 28px;">
+                      <span style="display: inline-block; padding: 3px 9px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: #6b4347; background-color: #faf3f4; border: 1px solid #d1b0b3; border-radius: 4px;">
+                        ${escapeHtml(params.badge)}
+                      </span>
+                      <h1 style="margin: 16px 0 12px; font-size: 22px; line-height: 1.25; font-weight: 700; color: #111111; letter-spacing: -0.02em;">
+                        ${escapeHtml(params.title)}
+                      </h1>
+                      <p style="margin: 0 0 12px; font-size: 15px; line-height: 1.65; color: #27272a;">
+                        ${escapeHtml(params.greeting)}
+                      </p>
+                      <p style="margin: 0 0 26px; font-size: 15px; line-height: 1.65; color: #52525b;">
+                        ${escapeHtml(params.body)}
+                      </p>
+                      <table role="presentation" cellspacing="0" cellpadding="0">
+                        <tr>
+                          <td style="border-radius: 7px; background-color: #5c8a73;">
+                            <a href="${params.ctaUrl}" target="_blank" style="display: inline-block; padding: 12px 24px; font-size: 14px; font-weight: 600; color: #ffffff; text-decoration: none; border-radius: 7px;">
+                              ${escapeHtml(params.ctaLabel)}
+                            </a>
+                          </td>
+                        </tr>
+                      </table>
+                      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin-top: 28px;">
+                        <tr>
+                          <td style="padding: 14px 16px; background-color: #fafafa; border: 1px solid #f0f0f2; border-radius: 8px;">
+                            <p style="margin: 0 0 6px; font-size: 12px; line-height: 1.5; color: #52525b;">
+                              ${escapeHtml(params.expiryNote)}
+                            </p>
+                            <p style="margin: 0; font-size: 11px; line-height: 1.5; color: #71717a; word-break: break-all;">
+                              Direct link: <a href="${params.ctaUrl}" style="color: #5c8a73; text-decoration: underline;">${params.ctaUrl}</a>
+                            </p>
+                          </td>
+                        </tr>
+                      </table>
                     </td>
                   </tr>
                 </table>
-                <p style="margin: 22px 0 6px; font-size: 12px; line-height: 1.5; color: #71717a;">
-                  ${escapeHtml(params.expiryNote)}
-                </p>
-                <p style="margin: 0; font-size: 11px; line-height: 1.5; color: #a1a1aa; word-break: break-all;">
-                  If the button does not work, copy and paste this link: ${params.ctaUrl}
-                </p>
               </td>
             </tr>
             <tr>
-              <td style="padding: 16px 28px; background-color: #fafafa; border-top: 1px solid #f4f4f5; font-size: 11px; color: #71717a;">
-                Sent by <strong>The Portal</strong> (${baseUrl.replace(/^https?:\/\//, "")})
+              <td align="center" style="padding: 20px 16px 0; font-size: 11px; line-height: 1.5; color: #71717a;">
+                <strong>The Portal</strong> &middot; ${baseUrl.replace(/^https?:\/\//, "")}<br />
+                Automated campus account notification
               </td>
             </tr>
           </table>
