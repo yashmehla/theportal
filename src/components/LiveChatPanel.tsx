@@ -13,6 +13,7 @@ import {
   X,
   Plus,
   Upload,
+  MoreHorizontal,
 } from "lucide-react";
 import type {
   ChatMessageDTO,
@@ -197,12 +198,37 @@ export function LiveChatPanel({
   const [newEmojiName, setNewEmojiName] = useState("");
   const [newEmojiUrl, setNewEmojiUrl] = useState("");
   const [savingEmoji, setSavingEmoji] = useState(false);
+  const [activeMobileMsgId, setActiveMobileMsgId] = useState<string | null>(
+    null
+  );
   const [realtimeMode, setRealtimeMode] = useState<"pusher" | "polling">(
     "polling"
   );
   const bottomRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const emojiFileRef = useRef<HTMLInputElement | null>(null);
+  const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  function openMessageMenuAt(m: ChatMessageDTO, clientX: number, clientY: number) {
+    const menuWidth = 224;
+    const menuHeight = 250;
+    const x = Math.min(clientX, window.innerWidth - menuWidth - 12);
+    const y = Math.min(clientY, window.innerHeight - menuHeight - 12);
+    setOpenPickerId(null);
+    setActiveMobileMsgId(null);
+    setContextMenu({
+      message: m,
+      x: Math.max(12, x),
+      y: Math.max(12, y),
+    });
+  }
+
+  function clearLongPress() {
+    if (longPressTimerRef.current) {
+      clearTimeout(longPressTimerRef.current);
+      longPressTimerRef.current = null;
+    }
+  }
 
   useEffect(() => {
     let active = true;
@@ -496,36 +522,52 @@ export function LiveChatPanel({
                   onContextMenu={(e) => {
                     if (!canInteract) return;
                     e.preventDefault();
-                    const menuWidth = 210;
-                    const menuHeight = 230;
-                    const x = Math.min(
-                      e.clientX,
-                      window.innerWidth - menuWidth - 12
-                    );
-                    const y = Math.min(
-                      e.clientY,
-                      window.innerHeight - menuHeight - 12
-                    );
-                    setOpenPickerId(null);
-                    setContextMenu({
-                      message: m,
-                      x: Math.max(12, x),
-                      y: Math.max(12, y),
-                    });
+                    openMessageMenuAt(m, e.clientX, e.clientY);
                   }}
-                  className={`group relative rounded-md px-2 py-0.5 transition ${
-                    isGrouped ? "mt-0" : "mt-3 first:mt-0"
+                  onTouchStart={(e) => {
+                    if (!canInteract) return;
+                    clearLongPress();
+                    const touch = e.touches[0];
+                    if (!touch) return;
+                    const cx = touch.clientX;
+                    const cy = touch.clientY;
+                    longPressTimerRef.current = setTimeout(() => {
+                      openMessageMenuAt(m, cx, cy);
+                    }, 420);
+                  }}
+                  onTouchMove={clearLongPress}
+                  onTouchEnd={clearLongPress}
+                  onTouchCancel={clearLongPress}
+                  onClick={() => {
+                    if (!canInteract) return;
+                    setActiveMobileMsgId((prev) =>
+                      prev === m._id ? null : m._id
+                    );
+                  }}
+                  className={`group relative rounded-md border-b border-zinc-100/80 px-2 py-1 transition last:border-b-0 ${
+                    isGrouped
+                      ? "mt-0"
+                      : "mt-2.5 border-t border-zinc-200/80 pt-2.5 first:mt-0 first:border-t-0 first:pt-1"
                   } ${
                     isContextSelected
-                      ? "border-l-2 border-[#5c8a73] bg-[#5c8a73]/10"
+                      ? "border-l-2 border-l-[#5c8a73] bg-[#5c8a73]/10"
                       : isReplyTarget
-                        ? "border-l-2 border-[#5c8a73]/60 bg-[#5c8a73]/5"
-                        : "hover:bg-zinc-50"
+                        ? "border-l-2 border-l-[#5c8a73]/60 bg-[#5c8a73]/5"
+                        : activeMobileMsgId === m._id
+                          ? "bg-zinc-50"
+                          : "hover:bg-zinc-50"
                   }`}
                 >
-                  {/* Minimal hover action bar (React + Reply only) */}
+                  {/* Quick action bar (React + Reply + More) */}
                   {canInteract && (
-                    <div className="absolute -top-3 right-2 z-10 flex items-center gap-0.5 rounded-md border border-zinc-200 bg-white p-0.5 opacity-0 shadow-sm transition group-hover:opacity-100">
+                    <div
+                      onClick={(e) => e.stopPropagation()}
+                      className={`absolute -top-3 right-2 z-10 flex items-center gap-0.5 rounded-md border border-zinc-200 bg-white p-0.5 shadow-sm transition ${
+                        activeMobileMsgId === m._id || openPickerId === m._id
+                          ? "opacity-100"
+                          : "opacity-0 group-hover:opacity-100"
+                      }`}
+                    >
                       <button
                         type="button"
                         onClick={() =>
@@ -545,6 +587,7 @@ export function LiveChatPanel({
                         onClick={() => {
                           setReplyingTo(m);
                           setOpenPickerId(null);
+                          setActiveMobileMsgId(null);
                           setTimeout(() => inputRef.current?.focus(), 0);
                         }}
                         className="rounded p-1 text-zinc-500 hover:bg-zinc-100 hover:text-[#5c8a73]"
@@ -552,6 +595,19 @@ export function LiveChatPanel({
                         aria-label="Reply"
                       >
                         <CornerUpLeft className="h-3.5 w-3.5" />
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          const rect = e.currentTarget.getBoundingClientRect();
+                          openMessageMenuAt(m, rect.left, rect.bottom + 4);
+                        }}
+                        className="rounded p-1 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900"
+                        title="More actions"
+                        aria-label="More actions"
+                      >
+                        <MoreHorizontal className="h-3.5 w-3.5" />
                       </button>
                     </div>
                   )}
@@ -988,13 +1044,18 @@ export function LiveChatPanel({
         </div>
       )}
 
-      {/* Right-click Discord-style Context Menu */}
+      {/* Right-click / Long-press Discord-style Context Menu */}
       {contextMenu && (
-        <div
-          style={{ top: contextMenu.y, left: contextMenu.x }}
-          onClick={(e) => e.stopPropagation()}
-          className="fixed z-50 w-56 rounded-lg border border-zinc-200 bg-white p-1.5 shadow-lg"
-        >
+        <>
+          <div
+            className="fixed inset-0 z-40 bg-black/20 sm:hidden"
+            onClick={() => setContextMenu(null)}
+          />
+          <div
+            style={{ top: contextMenu.y, left: contextMenu.x }}
+            onClick={(e) => e.stopPropagation()}
+            className="fixed z-50 w-56 rounded-lg border border-zinc-200 bg-white p-1.5 shadow-lg max-sm:inset-x-3 max-sm:bottom-3 max-sm:left-auto max-sm:top-auto max-sm:w-auto max-sm:rounded-xl max-sm:p-2"
+          >
           <div className="mb-1 flex flex-wrap items-center gap-1 border-b border-zinc-100 pb-1.5">
             {REACTION_OPTIONS.slice(0, 5).map(({ key, label, code, fallback }) => (
               <button
@@ -1091,7 +1152,8 @@ export function LiveChatPanel({
               Delete Message
             </button>
           )}
-        </div>
+          </div>
+        </>
       )}
     </div>
   );
