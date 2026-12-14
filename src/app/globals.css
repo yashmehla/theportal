@@ -58,3 +58,12 @@ body {
 html[data-first-visit="1"] #portal-preloader {
   display: flex;
 }
+
+/* Prevent iOS/mobile browsers from auto-zooming on input focus */
+@media (max-width: 767px) {
+  input,
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+}
