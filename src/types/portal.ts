@@ -71,6 +71,7 @@ export interface CustomEmojiDTO {
 export interface DmConversationDTO {
   partner: AuthorDTO;
   lastMessage: string;
+  lastMessageFromMe?: boolean;
   lastMessageAt: string;
   unreadCount: number;
 }

@@ -32,6 +32,7 @@ export async function GET(req: Request) {
       {
         partnerId: string;
         lastMessage: string;
+        lastMessageFromMe: boolean;
         lastMessageAt: Date;
         unreadCount: number;
       }
@@ -49,6 +50,7 @@ export async function GET(req: Request) {
         convMap.set(partnerId, {
           partnerId,
           lastMessage: preview,
+          lastMessageFromMe: sId === me,
           lastMessageAt: m.createdAt,
           unreadCount: rId === me && !m.isRead && !m.isDeleted ? 1 : 0,
         });
@@ -92,6 +94,7 @@ export async function GET(req: Request) {
         return {
           partner,
           lastMessage: c.lastMessage,
+          lastMessageFromMe: c.lastMessageFromMe,
           lastMessageAt: c.lastMessageAt.toISOString(),
           unreadCount: c.unreadCount,
         };

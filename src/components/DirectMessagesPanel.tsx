@@ -601,6 +601,11 @@ export function DirectMessagesPanel({
                       )}
                     </div>
                     <p className="truncate text-[11px] text-zinc-500">
+                      <span className="font-medium text-zinc-700">
+                        {c.lastMessageFromMe
+                          ? "You: "
+                          : `${c.partner.name?.split(" ")[0] || "Them"}: `}
+                      </span>
                       {c.lastMessage}
                     </p>
                   </div>
