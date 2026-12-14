@@ -19,6 +19,7 @@ export async function POST(
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Sign in required." }, { status: 401 });
   }
+  const userId = session.user.id;
 
   try {
     const { id } = await context.params;
@@ -47,14 +48,14 @@ export async function POST(
       );
     }
 
-    const uid = new mongoose.Types.ObjectId(session.user.id);
+    const uid = new mongoose.Types.ObjectId(userId);
     const existing = msg.reactions.find((r) => r.key === key);
 
     if (!existing) {
       msg.reactions.push({ key, userIds: [uid] });
     } else {
       const idx = existing.userIds.findIndex(
-        (u) => u.toString() === session.user.id
+        (u) => u.toString() === userId
       );
       if (idx >= 0) {
         existing.userIds.splice(idx, 1);
@@ -89,7 +90,7 @@ export async function POST(
       reactions: reactionsSummary.map((r) => ({
         key: r.key,
         count: r.count,
-        reacted: r.userIds.includes(session.user.id),
+        reacted: r.userIds.includes(userId),
       })),
     });
   } catch (err) {
