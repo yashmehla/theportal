@@ -114,6 +114,11 @@ export function PortalShell({
   }
 
   const [authOpen, setAuthOpen] = useState(false);
+  const [authMode, setAuthMode] = useState<"login" | "register">("login");
+  const openAuth = (mode: "login" | "register" = "login") => {
+    setAuthMode(mode);
+    setAuthOpen(true);
+  };
   const [profileOpen, setProfileOpen] = useState(false);
   const [newPostOpen, setNewPostOpen] = useState(false);
   const [createCommunityOpen, setCreateCommunityOpen] = useState(false);
@@ -680,16 +685,28 @@ export function PortalShell({
             </div>
           </div>
         ) : (
-          <button
-            type="button"
-            onClick={() => {
-              setAuthOpen(true);
-              setMobileMenuOpen(false);
-            }}
-            className="w-full rounded-md border border-zinc-300 bg-white py-1.5 text-xs font-semibold text-zinc-800 transition hover:bg-zinc-100"
-          >
-            Log In
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                openAuth("login");
+                setMobileMenuOpen(false);
+              }}
+              className="flex-1 rounded-md border border-zinc-300 bg-white py-1.5 text-xs font-semibold text-zinc-800 transition hover:bg-zinc-100"
+            >
+              Log In
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                openAuth("register");
+                setMobileMenuOpen(false);
+              }}
+              className="flex-1 rounded-md bg-[#5c8a73] py-1.5 text-xs font-semibold text-white transition hover:bg-[#4d7661]"
+            >
+              Sign Up
+            </button>
+          </div>
         )}
         <div className="mt-2 flex items-center justify-center gap-2.5 text-[10px] text-zinc-400">
           <Link href="/terms" className="hover:text-zinc-600 hover:underline">
@@ -817,28 +834,51 @@ export function PortalShell({
             </button>
           )}
 
-          <button
-            disabled={isUnverified}
-            onClick={() => (user ? setNewPostOpen(true) : setAuthOpen(true))}
-            title={
-              isUnverified
-                ? "Verify your email address to publish posts"
-                : "Create new post"
-            }
-            aria-label="Create new post"
-            className="inline-flex items-center gap-1.5 rounded-md bg-[#5c8a73] px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-[#4d7661] disabled:cursor-not-allowed disabled:opacity-50 sm:px-3"
-          >
-            <Plus className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
-            <span className="hidden sm:inline">New Post</span>
-          </button>
+          {isModOrAdmin && (
+            <Link
+              href="/admin"
+              className="inline-flex items-center gap-1 rounded-md border border-zinc-300 bg-white px-2 py-1.5 text-xs font-semibold text-zinc-800 hover:bg-zinc-50 sm:px-2.5"
+              title={user?.role === "admin" ? "Admin Panel" : "Mod Panel"}
+            >
+              <Shield className="h-3.5 w-3.5 text-[#5c8a73]" />
+              <span className="hidden sm:inline">
+                {user?.role === "admin" ? "Admin" : "Mod"}
+              </span>
+            </Link>
+          )}
+
+          {user && (
+            <button
+              disabled={isUnverified}
+              onClick={() => setNewPostOpen(true)}
+              title={
+                isUnverified
+                  ? "Verify your email address to publish posts"
+                  : "Create new post"
+              }
+              aria-label="Create new post"
+              className="inline-flex items-center gap-1.5 rounded-md bg-[#5c8a73] px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-[#4d7661] disabled:cursor-not-allowed disabled:opacity-50 sm:px-3"
+            >
+              <Plus className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+              <span className="hidden sm:inline">New Post</span>
+            </button>
+          )}
 
           {!user && (
-            <button
-              onClick={() => setAuthOpen(true)}
-              className="rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-xs font-semibold text-zinc-800 transition hover:bg-zinc-50"
-            >
-              Log In
-            </button>
+            <div className="flex items-center gap-1.5">
+              <button
+                onClick={() => openAuth("login")}
+                className="rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-zinc-800 transition hover:bg-zinc-50 sm:px-3"
+              >
+                Log In
+              </button>
+              <button
+                onClick={() => openAuth("register")}
+                className="rounded-md bg-[#5c8a73] px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-[#4d7661] sm:px-3"
+              >
+                Sign Up
+              </button>
+            </div>
           )}
         </div>
       </header>
@@ -1349,6 +1389,7 @@ export function PortalShell({
         onClose={() => setAuthOpen(false)}
         googleEnabled={googleEnabled}
         allowedDomain={allowedDomain}
+        initialMode={authMode}
       />
 
       {user && (
