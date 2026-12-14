@@ -31,8 +31,9 @@ export const metadata: Metadata = {
   description:
     "Campus community and forum for JMIT students, departments, batches, and clubs.",
   icons: {
-    icon: "/portal-logo.png",
-    apple: "/portal-logo.png",
+    icon: [{ url: "/portal-logo.png", type: "image/png" }],
+    shortcut: "/portal-logo.png",
+    apple: [{ url: "/portal-logo.png", sizes: "180x180", type: "image/png" }],
   },
   appleWebApp: {
     capable: true,
