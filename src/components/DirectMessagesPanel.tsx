@@ -470,7 +470,7 @@ export function DirectMessagesPanel({
 
   if (!user) {
     return (
-      <div className="flex h-[calc(100vh-14rem)] flex-col items-center justify-center rounded-lg border border-zinc-200 bg-white p-6 text-center">
+      <div className="flex h-full w-full flex-col items-center justify-center bg-white p-6 text-center">
         <MessageSquare className="mb-3 h-8 w-8 text-zinc-400" />
         <h2 className="text-base font-semibold text-zinc-900">
           Direct Messages
@@ -492,10 +492,10 @@ export function DirectMessagesPanel({
   const canInteract = user.emailVerified !== false;
 
   return (
-    <div className="flex h-[calc(100vh-12rem)] overflow-hidden rounded-lg border border-zinc-200 bg-white">
+    <div className="flex h-full w-full overflow-hidden bg-white">
       {/* Left Conversation & User Search List */}
       <div
-        className={`flex w-full flex-col border-r border-zinc-200 bg-zinc-50 md:w-72 md:shrink-0 ${
+        className={`flex w-full flex-col border-r border-zinc-200 bg-zinc-50 md:w-72 lg:w-80 md:shrink-0 ${
           activePartnerId ? "hidden md:flex" : "flex"
         }`}
       >
@@ -569,13 +569,13 @@ export function DirectMessagesPanel({
                   key={c.partner._id}
                   type="button"
                   onClick={() => selectPartner(c.partner._id)}
-                  className={`mb-0.5 flex w-full items-center gap-2.5 rounded-md px-2 py-2 text-left transition ${
+                  className={`mb-0.5 flex w-full items-center gap-3 rounded-md px-2.5 py-2.5 text-left transition ${
                     isSelected
                       ? "bg-[#5c8a73]/15 text-zinc-900"
                       : "hover:bg-zinc-200/60"
                   }`}
                 >
-                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-zinc-200 font-mono text-xs font-semibold text-zinc-700">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-zinc-200 font-mono text-xs font-semibold text-zinc-700">
                     {(c.partner.name?.[0] || "J").toUpperCase()}
                   </div>
                   <div className="min-w-0 flex-1">
@@ -603,7 +603,7 @@ export function DirectMessagesPanel({
 
       {/* Right Chat Thread Pane */}
       <div
-        className={`flex flex-1 flex-col bg-white ${
+        className={`flex min-w-0 flex-1 flex-col bg-white ${
           activePartnerId ? "flex" : "hidden md:flex"
         }`}
       >
@@ -1030,7 +1030,7 @@ export function DirectMessagesPanel({
 
                 <form
                   onSubmit={handleSend}
-                  className="flex items-center gap-2 p-3"
+                  className="flex items-center gap-2 p-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))] sm:p-3"
                 >
                   <input
                     ref={inputRef}

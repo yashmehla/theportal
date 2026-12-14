@@ -614,9 +614,21 @@ export function PortalShell({
           </div>
         )}
 
-        {/* Center Feed */}
-        <main className="min-w-0 flex-1 overflow-y-auto px-4 py-5 sm:px-6">
-          <div className="mx-auto max-w-3xl">
+        {/* Center Feed / Full-bleed DM Workspace */}
+        <main
+          className={
+            activeSlug === "__dm__"
+              ? "flex min-w-0 flex-1 flex-col overflow-hidden bg-white"
+              : "min-w-0 flex-1 overflow-y-auto px-4 py-5 sm:px-6"
+          }
+        >
+          <div
+            className={
+              activeSlug === "__dm__"
+                ? "flex h-full w-full flex-1 flex-col overflow-hidden"
+                : "mx-auto max-w-3xl"
+            }
+          >
             {/* Active Community Header */}
             {activeCommunity && (
               <div className="mb-3 rounded-lg border border-zinc-200 border-t-[3px] border-t-[#5c8a73] bg-white p-4">
@@ -1026,8 +1038,9 @@ export function PortalShell({
           </div>
         </main>
 
-        {/* Right Sidebar */}
-        <aside className="hidden w-72 shrink-0 overflow-y-auto border-l border-zinc-200 bg-[#f5f5f5] p-4 xl:block">
+        {/* Right Sidebar (hidden in DM view so DMs use full width) */}
+        {activeSlug !== "__dm__" && (
+          <aside className="hidden w-72 shrink-0 overflow-y-auto border-l border-zinc-200 bg-[#f5f5f5] p-4 xl:block">
           <div className="space-y-3">
             <div className="rounded-lg border border-zinc-200 border-t-[3px] border-t-[#5c8a73] bg-white p-4">
               <h2 className="text-xs font-bold uppercase tracking-wider text-zinc-900">
@@ -1154,7 +1167,8 @@ export function PortalShell({
               </Link>
             </div>
           </div>
-        </aside>
+          </aside>
+        )}
       </div>
 
       {/* Modals */}
