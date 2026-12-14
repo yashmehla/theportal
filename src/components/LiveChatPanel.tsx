@@ -812,7 +812,7 @@ export function LiveChatPanel({
                   Emojis
                 </span>
                 <div className="flex items-center gap-1">
-                  {(user?.role === "admin" || user?.role === "mod") && (
+                  {user?.role === "admin" && (
                     <button
                       type="button"
                       onClick={() => setAddEmojiOpen((v) => !v)}
@@ -832,8 +832,7 @@ export function LiveChatPanel({
                 </div>
               </div>
 
-              {addEmojiOpen &&
-                (user?.role === "admin" || user?.role === "mod") && (
+              {addEmojiOpen && user?.role === "admin" && (
                   <div className="mb-2.5 space-y-2 rounded-md border border-zinc-200 bg-zinc-50 p-2">
                     <input
                       type="text"
@@ -956,7 +955,7 @@ export function LiveChatPanel({
                             className="h-5 w-5 object-contain"
                           />
                         </button>
-                        {(user?.role === "admin" || user?.role === "mod") && (
+                        {user?.role === "admin" && (
                           <button
                             type="button"
                             onClick={async () => {
