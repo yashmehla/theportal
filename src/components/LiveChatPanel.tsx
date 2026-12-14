@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import PusherClient from "pusher-js";
 import { Send, Radio, Trash2 } from "lucide-react";
 import type { ChatMessageDTO, SessionUser } from "@/types/portal";
+import { VerifiedBadge } from "./VerifiedBadge";
 
 interface LiveChatPanelProps {
   communitySlug: string;
@@ -202,17 +203,18 @@ export function LiveChatPanel({
                 {(m.author?.name?.[0] || "J").toUpperCase()}
               </div>
               <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-baseline gap-1.5">
-                  <span className="text-xs font-semibold text-zinc-900">
+                <div className="flex min-h-7 flex-wrap items-center gap-1.5">
+                  <span className="inline-flex items-center gap-1 text-xs font-semibold leading-none text-zinc-900">
                     {m.author?.name || "JMIT Student"}
+                    <VerifiedBadge verified={m.author?.emailVerified} />
                   </span>
                   {m.author?.department && (
-                    <span className="text-[11px] text-zinc-400">
+                    <span className="text-[11px] leading-none text-zinc-400">
                       ({m.author.department} &apos;
                       {m.author.batchYear?.slice(-2) || "27"})
                     </span>
                   )}
-                  <span className="font-mono text-[10px] text-zinc-400">
+                  <span className="font-mono text-[10px] leading-none text-zinc-400">
                     {new Date(m.createdAt).toLocaleTimeString([], {
                       hour: "2-digit",
                       minute: "2-digit",

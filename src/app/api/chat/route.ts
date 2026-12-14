@@ -23,7 +23,10 @@ export async function GET(req: Request) {
     const messages = await ChatMessage.find({ communityId: community._id })
       .sort({ createdAt: -1 })
       .limit(60)
-      .populate("authorId", "name department batchYear role image")
+      .populate(
+        "authorId",
+        "name department batchYear role image emailVerified"
+      )
       .lean();
 
     return NextResponse.json({
@@ -110,7 +113,10 @@ export async function POST(req: Request) {
     });
 
     const populated = await ChatMessage.findById(msg._id)
-      .populate("authorId", "name department batchYear role image")
+      .populate(
+        "authorId",
+        "name department batchYear role image emailVerified"
+      )
       .lean();
 
     const payload = {

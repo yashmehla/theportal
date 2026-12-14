@@ -25,6 +25,7 @@ import type { CommentDTO, PostDTO, SessionUser } from "@/types/portal";
 import { getTagStyle } from "@/lib/tag-colors";
 import { AuthModal } from "./AuthModal";
 import { ProfileModal } from "./ProfileModal";
+import { VerifiedBadge } from "./VerifiedBadge";
 
 interface SidebarPostSummary {
   _id: string;
@@ -95,8 +96,9 @@ function CommentNode({
     >
       <div className="rounded-lg border border-zinc-200 bg-white p-4">
         <div className="flex flex-wrap items-center gap-1.5 text-xs text-zinc-500">
-          <span className="font-semibold text-zinc-900">
+          <span className="inline-flex items-center gap-1 font-semibold text-zinc-900">
             {comment.author?.name || "JMIT Student"}
+            <VerifiedBadge verified={comment.author?.emailVerified} />
           </span>
           {comment.author?.department && (
             <span className="text-zinc-400">
@@ -591,10 +593,11 @@ export function ThreadPageClient({
                       {post.community?.name || "General"}
                     </Link>
                     <span>·</span>
-                    <span>
+                    <span className="inline-flex items-center gap-1">
                       {post.author?.name || "JMIT Student"}
+                      <VerifiedBadge verified={post.author?.emailVerified} />
                       {post.author?.department && (
-                        <span className="ml-1 text-zinc-400">
+                        <span className="text-zinc-400">
                           ({post.author.department} &apos;
                           {post.author.batchYear?.slice(-2) || "27"})
                         </span>

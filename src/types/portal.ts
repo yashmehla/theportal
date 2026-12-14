@@ -7,6 +7,7 @@ export interface AuthorDTO {
   batchYear?: string;
   role?: "student" | "faculty" | "admin";
   image?: string;
+  emailVerified?: boolean;
 }
 
 export interface CommunityDTO {

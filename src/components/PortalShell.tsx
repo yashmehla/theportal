@@ -40,6 +40,7 @@ import { AuthModal } from "./AuthModal";
 import { ProfileModal } from "./ProfileModal";
 import { NewPostModal } from "./NewPostModal";
 import { LiveChatPanel } from "./LiveChatPanel";
+import { VerifiedBadge } from "./VerifiedBadge";
 
 interface PortalShellProps {
   user: SessionUser | null;
@@ -776,10 +777,13 @@ export function PortalShell({
                               {post.community?.name || "General"}
                             </button>
                             <span>·</span>
-                            <span>
+                            <span className="inline-flex items-center gap-1">
                               {post.author?.name || "JMIT Student"}
+                              <VerifiedBadge
+                                verified={post.author?.emailVerified}
+                              />
                               {post.author?.department && (
-                                <span className="ml-1 text-zinc-400">
+                                <span className="text-zinc-400">
                                   ({post.author.department} &apos;
                                   {post.author.batchYear?.slice(-2) || "27"})
                                 </span>

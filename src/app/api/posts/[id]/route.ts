@@ -19,7 +19,10 @@ export async function GET(
     await connectDB();
 
     const post = await Post.findById(id)
-      .populate("authorId", "name department batchYear role image")
+      .populate(
+        "authorId",
+        "name department batchYear role image emailVerified"
+      )
       .populate("communityId", "slug name icon type")
       .lean();
 
@@ -30,7 +33,10 @@ export async function GET(
     const [comments, relatedRaw, latestRaw] = await Promise.all([
       Comment.find({ postId: post._id })
         .sort({ score: -1, createdAt: 1 })
-        .populate("authorId", "name department batchYear role image")
+        .populate(
+        "authorId",
+        "name department batchYear role image emailVerified"
+      )
         .lean(),
       Post.find({
         _id: { $ne: post._id },
