@@ -13,9 +13,23 @@ export async function PATCH(req: Request) {
     const body = await req.json();
     const updates: Record<string, string> = {};
 
-    if (typeof body.name === "string" && body.name.trim()) {
-      updates.name = body.name.trim().slice(0, 60);
+    await connectDB();
+    const existing = await User.findById(session.user.id).select("name").lean();
+    if (!existing) {
+      return NextResponse.json({ error: "User not found." }, { status: 404 });
     }
+
+    if (
+      typeof body.name === "string" &&
+      body.name.trim() &&
+      body.name.trim() !== existing.name
+    ) {
+      return NextResponse.json(
+        { error: "Display name changes require admin review." },
+        { status: 403 }
+      );
+    }
+
     if (typeof body.department === "string" && body.department.trim()) {
       updates.department = body.department.trim().slice(0, 40);
     }
@@ -26,7 +40,6 @@ export async function PATCH(req: Request) {
       updates.bio = body.bio.trim().slice(0, 300);
     }
 
-    await connectDB();
     const user = await User.findByIdAndUpdate(
       session.user.id,
       { $set: updates },

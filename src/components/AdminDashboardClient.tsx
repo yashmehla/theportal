@@ -85,6 +85,26 @@ interface ChatReportRow {
   createdAt: string;
 }
 
+interface NameChangeRequestRow {
+  _id: string;
+  user: {
+    _id: string;
+    name: string;
+    email: string;
+    department: string;
+    batchYear: string;
+    emailVerified: boolean;
+  };
+  currentName: string;
+  requestedName: string;
+  reason: string;
+  status: "pending" | "approved" | "rejected";
+  reviewedByEmail: string;
+  reviewNote: string;
+  createdAt: string;
+  reviewedAt?: string | null;
+}
+
 interface AdminStats {
   usersCount: number;
   communitiesCount: number;
@@ -115,10 +135,12 @@ export function AdminDashboardClient({
   const [communities, setCommunities] = useState<AdminCommunityRow[]>([]);
   const [posts, setPosts] = useState<AdminPostRow[]>([]);
   const [reports, setReports] = useState<ChatReportRow[]>([]);
+  const [nameRequests, setNameRequests] = useState<NameChangeRequestRow[]>([]);
+  const [reviewNotes, setReviewNotes] = useState<Record<string, string>>({});
   const [auditLogs, setAuditLogs] = useState<AuditLogRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<
-    "spaces" | "posts" | "reports" | "filter" | "users" | "audit"
+    "spaces" | "posts" | "reports" | "nameRequests" | "filter" | "users" | "audit"
   >(isAdmin ? "spaces" : isGlobalMod ? "posts" : "reports");
   const [userSearch, setUserSearch] = useState("");
   const [postSearch, setPostSearch] = useState("");
@@ -149,10 +171,11 @@ export function AdminDashboardClient({
   async function loadOverview() {
     setLoading(true);
     try {
-      const [overviewRes, modRes, reportsRes] = await Promise.all([
+      const [overviewRes, modRes, reportsRes, nameReqRes] = await Promise.all([
         isGlobalMod ? fetch("/api/admin/overview") : Promise.resolve(null),
         isGlobalMod ? fetch("/api/admin/moderation") : Promise.resolve(null),
         fetch("/api/admin/reports"),
+        isAdmin ? fetch("/api/admin/name-requests") : Promise.resolve(null),
       ]);
       if (overviewRes && overviewRes.ok) {
         const data = await overviewRes.json();
@@ -179,9 +202,39 @@ export function AdminDashboardClient({
         const repData = await reportsRes.json();
         setReports(repData.reports ?? []);
       }
+      if (nameReqRes && nameReqRes.ok) {
+        const nrData = await nameReqRes.json();
+        setNameRequests(nrData.requests ?? []);
+      }
     } finally {
       setLoading(false);
     }
+  }
+
+  async function handleReviewNameRequest(
+    id: string,
+    action: "approve" | "reject"
+  ) {
+    setStatusMsg("");
+    const res = await fetch(`/api/admin/name-requests/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        action,
+        reviewNote: reviewNotes[id]?.trim() || "",
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      setStatusMsg(data.error || "Could not review name change request.");
+      return;
+    }
+    setStatusMsg(
+      action === "approve"
+        ? "Name change approved and user updated."
+        : "Name change request rejected."
+    );
+    await loadOverview();
   }
 
   useEffect(() => {
@@ -525,6 +578,24 @@ export function AdminDashboardClient({
               Spaces ({communities.length})
             </button>
           )}
+          {isAdmin && (
+            <button
+              onClick={() => setActiveTab("nameRequests")}
+              className={`inline-flex items-center gap-1.5 pb-2.5 transition ${
+                activeTab === "nameRequests"
+                  ? "border-b-2 border-[#5c8a73] text-zinc-950"
+                  : "text-zinc-500 hover:text-zinc-800"
+              }`}
+            >
+              <Pencil className="h-3.5 w-3.5" />
+              Name Reviews
+              {nameRequests.filter((r) => r.status === "pending").length > 0 && (
+                <span className="rounded-full bg-amber-600 px-1.5 py-0.5 font-mono text-[10px] text-white">
+                  {nameRequests.filter((r) => r.status === "pending").length}
+                </span>
+              )}
+            </button>
+          )}
           {isGlobalMod && (
             <button
               onClick={() => setActiveTab("posts")}
@@ -553,6 +624,24 @@ export function AdminDashboardClient({
               </span>
             )}
           </button>
+          {isAdmin && (
+            <button
+              onClick={() => setActiveTab("nameRequests")}
+              className={`inline-flex items-center gap-1.5 pb-2.5 transition ${
+                activeTab === "nameRequests"
+                  ? "border-b-2 border-[#5c8a73] text-zinc-950"
+                  : "text-zinc-500 hover:text-zinc-800"
+              }`}
+            >
+              <Pencil className="h-3.5 w-3.5" />
+              Name Reviews
+              {nameRequests.filter((r) => r.status === "pending").length > 0 && (
+                <span className="rounded-full bg-amber-600 px-1.5 py-0.5 font-mono text-[10px] text-white">
+                  {nameRequests.filter((r) => r.status === "pending").length}
+                </span>
+              )}
+            </button>
+          )}
           {isGlobalMod && (
             <>
               <button
@@ -1064,6 +1153,105 @@ export function AdminDashboardClient({
                 {savingFilter ? "Saving..." : "Save Filter Settings"}
               </button>
             </form>
+          </div>
+        ) : activeTab === "nameRequests" && isAdmin ? (
+          <div className="rounded-lg border border-zinc-200 bg-white">
+            <div className="border-b border-zinc-200 px-5 py-3.5">
+              <h2 className="text-sm font-bold text-zinc-900">
+                Display Name Change Requests
+              </h2>
+              <p className="text-[11px] text-zinc-500">
+                Users with verified campus emails cannot rename themselves
+                without admin approval.
+              </p>
+            </div>
+            {nameRequests.length === 0 ? (
+              <div className="p-8 text-center text-xs text-zinc-400">
+                No name change requests yet.
+              </div>
+            ) : (
+              <div className="divide-y divide-zinc-100">
+                {nameRequests.map((nr) => (
+                  <div
+                    key={nr._id}
+                    className="flex flex-wrap items-start justify-between gap-4 px-5 py-4"
+                  >
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex flex-wrap items-center gap-2 text-xs">
+                        <span className="font-semibold text-zinc-900">
+                          {nr.currentName}
+                        </span>
+                        <span className="text-zinc-400">-&gt;</span>
+                        <span className="rounded bg-[#5c8a73]/15 px-2 py-0.5 font-semibold text-[#3d5e4d]">
+                          {nr.requestedName}
+                        </span>
+                        <span
+                          className={`rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase ${
+                            nr.status === "pending"
+                              ? "bg-amber-100 text-amber-800"
+                              : nr.status === "approved"
+                                ? "bg-emerald-100 text-emerald-800"
+                                : "bg-red-100 text-red-700"
+                          }`}
+                        >
+                          {nr.status}
+                        </span>
+                      </div>
+                      <p className="font-mono text-[11px] text-zinc-500">
+                        {nr.user.email} · {nr.user.department || "GEN"} &apos;
+                        {nr.user.batchYear?.slice(-2) || "27"}
+                      </p>
+                      {nr.reason && (
+                        <p className="text-xs text-zinc-600">
+                          Reason: {nr.reason}
+                        </p>
+                      )}
+                      {nr.status !== "pending" && nr.reviewedByEmail && (
+                        <p className="text-[11px] text-zinc-400">
+                          Reviewed by {nr.reviewedByEmail}
+                          {nr.reviewNote ? ` (${nr.reviewNote})` : ""}
+                        </p>
+                      )}
+                    </div>
+
+                    {nr.status === "pending" && (
+                      <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+                        <input
+                          type="text"
+                          value={reviewNotes[nr._id] || ""}
+                          onChange={(e) =>
+                            setReviewNotes((prev) => ({
+                              ...prev,
+                              [nr._id]: e.target.value,
+                            }))
+                          }
+                          placeholder="Optional note..."
+                          className="w-full rounded border border-zinc-300 bg-white px-2.5 py-1 text-xs focus:border-[#5c8a73] focus:outline-none sm:w-44"
+                        />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleReviewNameRequest(nr._id, "approve")
+                          }
+                          className="rounded-md bg-[#5c8a73] px-3 py-1 text-xs font-semibold text-white hover:bg-[#4d7661]"
+                        >
+                          Approve
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleReviewNameRequest(nr._id, "reject")
+                          }
+                          className="rounded-md border border-red-200 bg-red-50 px-3 py-1 text-xs font-semibold text-red-700 hover:bg-red-100"
+                        >
+                          Reject
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         ) : activeTab === "users" ? (
           <div className="rounded-lg border border-zinc-200 bg-white">

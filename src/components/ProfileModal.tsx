@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import { X, Lock, User as UserIcon } from "lucide-react";
 import type { SessionUser } from "@/types/portal";
@@ -27,10 +27,36 @@ export function ProfileModal({ open, onClose, user }: ProfileModalProps) {
   const [tab, setTab] = useState<"profile" | "security">("profile");
 
   // Profile fields
-  const [name, setName] = useState(user.name ?? "");
   const [department, setDepartment] = useState(user.department ?? "General");
   const [saving, setSaving] = useState(false);
   const [profileMsg, setProfileMsg] = useState("");
+  const [profileErr, setProfileErr] = useState("");
+
+  // Name change request fields
+  const [nameRequest, setNameRequest] = useState<{
+    _id: string;
+    currentName: string;
+    requestedName: string;
+    reason: string;
+    status: "pending" | "approved" | "rejected";
+    reviewNote: string;
+  } | null>(null);
+  const [requestOpen, setRequestOpen] = useState(false);
+  const [requestedName, setRequestedName] = useState("");
+  const [requestReason, setRequestReason] = useState("");
+  const [submittingReq, setSubmittingReq] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    fetch("/api/profile/name-request")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d && "request" in d) {
+          setNameRequest(d.request);
+        }
+      })
+      .catch(() => {});
+  }, [open]);
 
   // Password fields
   const [currentPassword, setCurrentPassword] = useState("");
@@ -46,18 +72,61 @@ export function ProfileModal({ open, onClose, user }: ProfileModalProps) {
     e.preventDefault();
     setSaving(true);
     setProfileMsg("");
+    setProfileErr("");
     try {
       const res = await fetch("/api/profile", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, department }),
+        body: JSON.stringify({ department }),
       });
       if (res.ok) {
-        await update({ name, department });
+        await update({ department });
         window.location.reload();
+      } else {
+        const d = await res.json().catch(() => ({}));
+        setProfileErr(d.error || "Failed to update profile.");
       }
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function handleSubmitNameRequest() {
+    if (!requestedName.trim() || submittingReq) return;
+    setProfileErr("");
+    setProfileMsg("");
+    setSubmittingReq(true);
+    try {
+      const res = await fetch("/api/profile/name-request", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          requestedName: requestedName.trim(),
+          reason: requestReason.trim(),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setProfileErr(data.error || "Could not submit name change request.");
+        return;
+      }
+      setNameRequest(data.request);
+      setRequestOpen(false);
+      setRequestedName("");
+      setRequestReason("");
+      setProfileMsg("Name change request submitted for admin review.");
+    } finally {
+      setSubmittingReq(false);
+    }
+  }
+
+  async function handleCancelNameRequest() {
+    setProfileErr("");
+    setProfileMsg("");
+    const res = await fetch("/api/profile/name-request", { method: "DELETE" });
+    if (res.ok) {
+      setNameRequest(null);
+      setProfileMsg("Name change request cancelled.");
     }
   }
 
@@ -157,16 +226,88 @@ export function ProfileModal({ open, onClose, user }: ProfileModalProps) {
         {tab === "profile" ? (
           <form onSubmit={handleSaveProfile} className="mt-4 space-y-3">
             <div>
-              <label className="mb-1 block text-xs font-medium text-zinc-700">
-                Display Name
-              </label>
+              <div className="mb-1 flex items-center justify-between">
+                <label className="block text-xs font-medium text-zinc-700">
+                  Display Name
+                </label>
+                {nameRequest?.status !== "pending" && (
+                  <button
+                    type="button"
+                    onClick={() => setRequestOpen((v) => !v)}
+                    className="text-[11px] font-semibold text-[#5c8a73] hover:underline"
+                  >
+                    {requestOpen ? "Close" : "Request Name Change"}
+                  </button>
+                )}
+              </div>
               <input
                 type="text"
-                required
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                className="w-full rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-sm text-zinc-900 focus:border-[#5c8a73] focus:outline-none"
+                disabled
+                value={user.name ?? ""}
+                className="w-full cursor-not-allowed rounded-md border border-zinc-200 bg-zinc-100 px-3 py-1.5 text-sm text-zinc-600"
               />
+              <p className="mt-1 text-[11px] text-zinc-500">
+                Display names require admin review to prevent impersonation.
+              </p>
+
+              {nameRequest?.status === "pending" && (
+                <div className="mt-2 rounded-md border border-amber-200 bg-amber-50 p-2.5 text-xs text-amber-900">
+                  <div className="flex items-center justify-between gap-2">
+                    <span>
+                      Pending review:{" "}
+                      <strong>{nameRequest.requestedName}</strong>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={handleCancelNameRequest}
+                      className="font-semibold text-amber-800 underline hover:text-amber-950"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                  {nameRequest.reason && (
+                    <p className="mt-1 text-[11px] text-amber-800">
+                      Reason: {nameRequest.reason}
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {nameRequest?.status === "rejected" && !requestOpen && (
+                <div className="mt-2 rounded-md border border-red-200 bg-red-50 p-2 text-[11px] text-red-700">
+                  Last request ({nameRequest.requestedName}) was rejected
+                  {nameRequest.reviewNote ? `: ${nameRequest.reviewNote}` : "."}
+                </div>
+              )}
+
+              {requestOpen && nameRequest?.status !== "pending" && (
+                <div className="mt-2 space-y-2 rounded-md border border-zinc-200 bg-zinc-50 p-2.5">
+                  <input
+                    type="text"
+                    value={requestedName}
+                    onChange={(e) => setRequestedName(e.target.value)}
+                    placeholder="New display name"
+                    maxLength={60}
+                    className="w-full rounded border border-zinc-300 bg-white px-2.5 py-1.5 text-xs focus:border-[#5c8a73] focus:outline-none"
+                  />
+                  <input
+                    type="text"
+                    value={requestReason}
+                    onChange={(e) => setRequestReason(e.target.value)}
+                    placeholder="Reason for change (optional)"
+                    maxLength={250}
+                    className="w-full rounded border border-zinc-300 bg-white px-2.5 py-1.5 text-xs focus:border-[#5c8a73] focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    disabled={submittingReq || requestedName.trim().length < 2}
+                    onClick={handleSubmitNameRequest}
+                    className="w-full rounded bg-[#5c8a73] py-1.5 text-xs font-semibold text-white hover:bg-[#4d7661] disabled:opacity-60"
+                  >
+                    {submittingReq ? "Submitting..." : "Submit for Admin Review"}
+                  </button>
+                </div>
+              )}
             </div>
 
             <div>
@@ -188,6 +329,12 @@ export function ProfileModal({ open, onClose, user }: ProfileModalProps) {
                 Detected Batch: {user.batchYear || "2027"} (from campus email)
               </p>
             </div>
+
+            {profileErr && (
+              <p className="rounded bg-red-50 px-3 py-2 text-xs text-red-700">
+                {profileErr}
+              </p>
+            )}
 
             {profileMsg && (
               <p className="rounded bg-emerald-50 px-3 py-2 text-xs text-emerald-700">
