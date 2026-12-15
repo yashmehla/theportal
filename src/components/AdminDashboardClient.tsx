@@ -578,24 +578,6 @@ export function AdminDashboardClient({
               Spaces ({communities.length})
             </button>
           )}
-          {isAdmin && (
-            <button
-              onClick={() => setActiveTab("nameRequests")}
-              className={`inline-flex items-center gap-1.5 pb-2.5 transition ${
-                activeTab === "nameRequests"
-                  ? "border-b-2 border-[#5c8a73] text-zinc-950"
-                  : "text-zinc-500 hover:text-zinc-800"
-              }`}
-            >
-              <Pencil className="h-3.5 w-3.5" />
-              Name Reviews
-              {nameRequests.filter((r) => r.status === "pending").length > 0 && (
-                <span className="rounded-full bg-amber-600 px-1.5 py-0.5 font-mono text-[10px] text-white">
-                  {nameRequests.filter((r) => r.status === "pending").length}
-                </span>
-              )}
-            </button>
-          )}
           {isGlobalMod && (
             <button
               onClick={() => setActiveTab("posts")}
