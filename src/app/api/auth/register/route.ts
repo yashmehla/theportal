@@ -3,7 +3,11 @@ import bcrypt from "bcryptjs";
 import { connectDB } from "@/lib/db";
 import { isAdminEmail } from "@/lib/admin";
 import { inferBatchYearFromEmail } from "@/lib/batch-year";
-import { getAllowedEmailDomain, isEmailAllowed } from "@/lib/domain";
+import {
+  doesFirstNameMatchEmail,
+  getAllowedEmailDomain,
+  isEmailAllowed,
+} from "@/lib/domain";
 import {
   generateEmailToken,
   isResendConfigured,
@@ -35,6 +39,16 @@ export async function POST(req: Request) {
       return NextResponse.json(
         { error: `Only @${domain} email addresses are allowed to register.` },
         { status: 403 }
+      );
+    }
+
+    if (!doesFirstNameMatchEmail(name, email)) {
+      return NextResponse.json(
+        {
+          error:
+            "Your first name must match the name on your campus email (e.g. \"Yash\" for yash1225271@jmit.ac.in).",
+        },
+        { status: 400 }
       );
     }
 
