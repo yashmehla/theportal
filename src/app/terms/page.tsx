@@ -105,7 +105,7 @@ export default function TermsPage() {
 
             <section>
               <h2 className="font-semibold text-zinc-950 dark:text-zinc-100">
-                5. Acceptable Use &amp; Moderation
+                5. Acceptable Use, Promotions &amp; Moderation
               </h2>
               <p className="mt-1">
                 You agree not to post spam, harassment, hate speech, threats,
@@ -115,6 +115,20 @@ export default function TermsPage() {
                 and account bans. Administrators and moderators may remove
                 content or restrict accounts at their discretion, and
                 moderation actions may be recorded in an internal audit log.
+              </p>
+              <p className="mt-2">
+                The Portal may not be used for promotions, advertisements, or
+                solicitations without prior permission from CodeLabs at{" "}
+                <a
+                  href="mailto:codelabs@jmit.ac.in"
+                  className="font-semibold text-[#5c8a73] hover:underline dark:text-[#7fb399]"
+                >
+                  codelabs@jmit.ac.in
+                </a>
+                . Attempts to self-promote or use the platform for personal
+                gain—such as soliciting LinkedIn connections, social media
+                followers, engagement farming, or referral traffic—are strictly
+                prohibited.
               </p>
             </section>
 

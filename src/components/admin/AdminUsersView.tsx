@@ -44,6 +44,7 @@ export function AdminUsersView({
   actorId,
   isAdmin,
   isSuperAdmin,
+  isPrimarySuperAdmin,
   onToast,
   onConfirm,
   onRefreshOverview,
@@ -51,6 +52,7 @@ export function AdminUsersView({
   actorId: string;
   isAdmin: boolean;
   isSuperAdmin: boolean;
+  isPrimarySuperAdmin: boolean;
   onToast: (message: string, tone?: "success" | "error" | "info") => void;
   onConfirm: (cfg: ConfirmDialogState) => void;
   onRefreshOverview: () => void;
@@ -80,7 +82,7 @@ export function AdminUsersView({
   const [actionNote, setActionNote] = useState("");
   const [savingDossier, setSavingDossier] = useState(false);
 
-  const actorRank = isSuperAdmin ? 4 : isAdmin ? 3 : 2;
+  const actorRank = isPrimarySuperAdmin ? 5 : isSuperAdmin ? 4 : isAdmin ? 3 : 2;
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -190,8 +192,12 @@ export function AdminUsersView({
   }
 
   function canManageRow(u: AdminUserRow): boolean {
-    if (u._id === actorId) return false;
-    const tRank = u.isSuperAdmin ? 4 : (ROLE_RANKS[u.role] ?? 0);
+    if (u._id === actorId || u.isPrimarySuperAdmin) return false;
+    const tRank = u.isPrimarySuperAdmin
+      ? 5
+      : u.isSuperAdmin
+        ? 4
+        : (ROLE_RANKS[u.role] ?? 0);
     return actorRank > tRank;
   }
 
@@ -257,6 +263,7 @@ export function AdminUsersView({
               <option value="faculty">Faculty</option>
               <option value="mod">Moderator</option>
               <option value="admin">Admin</option>
+              <option value="superadmin">Super Admin</option>
             </select>
 
             <select
@@ -393,7 +400,11 @@ export function AdminUsersView({
                           {(u.isSuperAdmin || u.role === "admin") && (
                             <Shield className="h-2.5 w-2.5" />
                           )}
-                          {u.isSuperAdmin ? "super admin" : u.role}
+                          {u.isPrimarySuperAdmin
+                            ? "primary super admin"
+                            : u.isSuperAdmin
+                              ? "super admin"
+                              : u.role}
                         </span>
                       </td>
                       <td className="px-3 py-3">
@@ -642,7 +653,11 @@ export function AdminUsersView({
                                 Role
                               </label>
                               <select
-                                value={dossier.user.role}
+                                value={
+                                  dossier.user.isSuperAdmin
+                                    ? "superadmin"
+                                    : dossier.user.role
+                                }
                                 disabled={savingDossier}
                                 onChange={(e) =>
                                   patchUser(
@@ -658,6 +673,11 @@ export function AdminUsersView({
                                 <option value="mod">Moderator</option>
                                 {actorRank > 3 && (
                                   <option value="admin">Admin</option>
+                                )}
+                                {actorRank > 4 && (
+                                  <option value="superadmin">
+                                    Super Admin
+                                  </option>
                                 )}
                               </select>
                             </div>

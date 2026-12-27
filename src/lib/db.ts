@@ -13,6 +13,7 @@ import "@/models/CustomEmoji";
 import "@/models/DirectMessage";
 import "@/models/NameChangeRequest";
 import "@/models/SiteConfig";
+import "@/models/Notification";
 
 interface MongooseCache {
   conn: typeof mongoose | null;

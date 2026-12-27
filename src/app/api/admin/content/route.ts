@@ -287,6 +287,7 @@ export async function DELETE(req: Request) {
   if (!isModOrAdminSession(session) || !session?.user?.id) {
     return NextResponse.json({ error: "Access denied." }, { status: 403 });
   }
+  const actorId = session.user.id;
 
   try {
     const body = await req.json();
@@ -310,7 +311,7 @@ export async function DELETE(req: Request) {
 
     if (type === "comments") {
       const comments = await Comment.find({ _id: { $in: objectIds } })
-        .select("_id postId")
+        .select("_id postId authorId")
         .lean();
       const postDec = new Map<string, number>();
       for (const c of comments) {
@@ -329,13 +330,18 @@ export async function DELETE(req: Request) {
         ),
       ]);
 
-      await logAdminAction({
-        actorId: session.user.id,
-        actorEmail: session.user.email || "",
-        action: "BULK_DELETE_COMMENTS",
-        targetType: "comment",
-        targetLabel: `${comments.length} comments`,
-      });
+      const hasOthers = comments.some(
+        (c) => c.authorId?.toString() !== actorId
+      );
+      if (hasOthers) {
+        await logAdminAction({
+          actorId: session.user.id,
+          actorEmail: session.user.email || "",
+          action: "BULK_DELETE_COMMENTS",
+          targetType: "comment",
+          targetLabel: `${comments.length} comments`,
+        });
+      }
 
       return NextResponse.json({ deleted: comments.length });
     }
@@ -344,18 +350,41 @@ export async function DELETE(req: Request) {
       const msgs = await ChatMessage.find({ _id: { $in: objectIds } })
         .populate("communityId", "slug")
         .lean();
-      const deletedByLabel = `${session.user.name || session.user.email} (Mod)`;
+      const ownLabel = session.user.name || session.user.email || "User";
+      const modLabel = `${session.user.name || session.user.email} (Mod)`;
+      const ownMsgIds = msgs
+        .filter((m) => m.authorId?.toString() === actorId)
+        .map((m) => m._id);
+      const otherMsgIds = msgs
+        .filter((m) => m.authorId?.toString() !== actorId)
+        .map((m) => m._id);
 
-      await ChatMessage.updateMany(
-        { _id: { $in: objectIds } },
-        {
-          $set: {
-            content: "",
-            isDeleted: true,
-            deletedBy: deletedByLabel,
-          },
-        }
-      );
+      await Promise.all([
+        ownMsgIds.length > 0
+          ? ChatMessage.updateMany(
+              { _id: { $in: ownMsgIds } },
+              {
+                $set: {
+                  content: "",
+                  isDeleted: true,
+                  deletedBy: ownLabel,
+                },
+              }
+            )
+          : Promise.resolve(),
+        otherMsgIds.length > 0
+          ? ChatMessage.updateMany(
+              { _id: { $in: otherMsgIds } },
+              {
+                $set: {
+                  content: "",
+                  isDeleted: true,
+                  deletedBy: modLabel,
+                },
+              }
+            )
+          : Promise.resolve(),
+      ]);
 
       const pusher = getPusherServer();
       if (pusher) {
@@ -363,31 +392,36 @@ export async function DELETE(req: Request) {
           msgs.map((m) => {
             const comm = m.communityId as unknown as { slug?: string } | null;
             if (!comm?.slug) return Promise.resolve();
+            const label =
+              m.authorId?.toString() === actorId ? ownLabel : modLabel;
             return pusher
               .trigger(`chat-${comm.slug}`, "delete-message", {
                 messageId: m._id.toString(),
-                deletedBy: deletedByLabel,
+                deletedBy: label,
               })
               .catch(() => {});
           })
         );
       }
 
-      await logAdminAction({
-        actorId: session.user.id,
-        actorEmail: session.user.email || "",
-        action: "BULK_DELETE_CHAT",
-        targetType: "chat",
-        targetLabel: `${msgs.length} messages`,
-      });
+      if (otherMsgIds.length > 0) {
+        await logAdminAction({
+          actorId: session.user.id,
+          actorEmail: session.user.email || "",
+          action: "BULK_DELETE_CHAT",
+          targetType: "chat",
+          targetLabel: `${otherMsgIds.length} messages`,
+        });
+      }
 
       return NextResponse.json({ deleted: msgs.length });
     }
 
     // Default: posts
-    const commentIds = await Comment.find({ postId: { $in: objectIds } })
-      .select("_id")
-      .lean();
+    const [postsToDelete, commentIds] = await Promise.all([
+      Post.find({ _id: { $in: objectIds } }).select("_id authorId").lean(),
+      Comment.find({ postId: { $in: objectIds } }).select("_id").lean(),
+    ]);
     await Promise.all([
       Comment.deleteMany({ postId: { $in: objectIds } }),
       Vote.deleteMany({ targetId: { $in: objectIds }, targetType: "post" }),
@@ -398,13 +432,18 @@ export async function DELETE(req: Request) {
       Post.deleteMany({ _id: { $in: objectIds } }),
     ]);
 
-    await logAdminAction({
-      actorId: session.user.id,
-      actorEmail: session.user.email || "",
-      action: "BULK_DELETE_POSTS",
-      targetType: "post",
-      targetLabel: `${ids.length} posts`,
-    });
+    const hasOtherPosts = postsToDelete.some(
+      (p) => p.authorId?.toString() !== actorId
+    );
+    if (hasOtherPosts) {
+      await logAdminAction({
+        actorId: session.user.id,
+        actorEmail: session.user.email || "",
+        action: "BULK_DELETE_POSTS",
+        targetType: "post",
+        targetLabel: `${ids.length} posts`,
+      });
+    }
 
     return NextResponse.json({ deleted: ids.length });
   } catch (err) {

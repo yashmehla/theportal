@@ -1,12 +1,13 @@
 import { NextResponse } from "next/server";
 import mongoose from "mongoose";
-import { auth } from "@/lib/auth";
+import { auth, invalidateUserAuthCache } from "@/lib/auth";
 import {
   canManageUser,
   getRoleRank,
   isAdminSession,
   isModOrAdminSession,
-  isSuperAdminEmail,
+  isPrimarySuperAdminEmail,
+  isSuperAdminUser,
   logAdminAction,
 } from "@/lib/admin";
 import { connectDB } from "@/lib/db";
@@ -38,7 +39,7 @@ export async function GET(
     await connectDB();
     const user = await User.findById(id)
       .select(
-        "name email department batchYear role emailVerified isBanned timeoutUntil moderationStrikes bio lastActiveAt createdAt"
+        "name email department batchYear role isSuperAdmin emailVerified isBanned timeoutUntil moderationStrikes bio lastActiveAt createdAt"
       )
       .lean();
 
@@ -92,7 +93,8 @@ export async function GET(
         department: user.department || "General",
         batchYear: user.batchYear || "",
         role: user.role,
-        isSuperAdmin: isSuperAdminEmail(user.email),
+        isSuperAdmin: isSuperAdminUser(user),
+        isPrimarySuperAdmin: isPrimarySuperAdminEmail(user.email),
         emailVerified: Boolean(user.emailVerified),
         isBanned: Boolean(user.isBanned),
         timeoutUntil: user.timeoutUntil
@@ -193,21 +195,30 @@ export async function PATCH(
     const body = await req.json();
 
     await connectDB();
-    const target = await User.findById(id);
+    const [target, actorDb] = await Promise.all([
+      User.findById(id),
+      User.findById(session.user.id)
+        .select("role isSuperAdmin email")
+        .lean(),
+    ]);
     if (!target) {
       return NextResponse.json({ error: "User not found." }, { status: 404 });
     }
 
-    const actorRole = (session.user as unknown as { role?: string }).role;
-    const actorEmail = session.user.email ?? "";
+    const actorRole =
+      actorDb?.role ?? (session.user as unknown as { role?: string }).role;
+    const actorEmail = actorDb?.email ?? (session.user.email ?? "");
+    const actorIsSuperAdmin = Boolean(actorDb?.isSuperAdmin);
 
     const permission = canManageUser({
       actorId: session.user.id,
       actorRole,
       actorEmail,
+      actorIsSuperAdmin,
       targetId: target._id.toString(),
       targetRole: target.role,
       targetEmail: target.email,
+      targetIsSuperAdmin: Boolean(target.isSuperAdmin),
     });
 
     if (!permission.allowed) {
@@ -217,17 +228,26 @@ export async function PATCH(
     const actions: string[] = [];
 
     if (typeof body.role === "string") {
-      if (!isAdminSession(session)) {
+      if (!isAdminSession(session) && actorRole !== "admin") {
         return NextResponse.json(
           { error: "Only admins can change user roles." },
           { status: 403 }
         );
       }
-      if (!["student", "faculty", "mod", "admin"].includes(body.role)) {
+      if (
+        !["student", "faculty", "mod", "admin", "superadmin"].includes(
+          body.role
+        )
+      ) {
         return NextResponse.json({ error: "Invalid role." }, { status: 400 });
       }
-      const actorRank = getRoleRank(actorRole, actorEmail);
-      const requestedRank = getRoleRank(body.role, null);
+      const nextRole = (
+        body.role === "superadmin" ? "admin" : body.role
+      ) as "student" | "faculty" | "mod" | "admin";
+      const nextSuperAdmin = body.role === "superadmin";
+
+      const actorRank = getRoleRank(actorRole, actorEmail, actorIsSuperAdmin);
+      const requestedRank = getRoleRank(nextRole, null, nextSuperAdmin);
       if (requestedRank >= actorRank) {
         return NextResponse.json(
           {
@@ -237,9 +257,12 @@ export async function PATCH(
           { status: 403 }
         );
       }
-      if (target.role !== body.role) {
-        actions.push(`role: ${target.role} -> ${body.role}`);
-        target.role = body.role;
+      const prevLabel = isSuperAdminUser(target) ? "superadmin" : target.role;
+      const nextLabel = nextSuperAdmin ? "superadmin" : nextRole;
+      if (prevLabel !== nextLabel) {
+        actions.push(`role: ${prevLabel} -> ${nextLabel}`);
+        target.role = nextRole;
+        target.isSuperAdmin = nextSuperAdmin;
       }
     }
 
@@ -320,6 +343,7 @@ export async function PATCH(
       typeof body.note === "string" ? body.note.trim().slice(0, 140) : "";
 
     await target.save();
+    invalidateUserAuthCache(target._id.toString());
 
     if (actions.length > 0) {
       await logAdminAction({
@@ -340,6 +364,8 @@ export async function PATCH(
         department: target.department,
         batchYear: target.batchYear,
         role: target.role,
+        isSuperAdmin: isSuperAdminUser(target),
+        isPrimarySuperAdmin: isPrimarySuperAdminEmail(target.email),
         emailVerified: Boolean(target.emailVerified),
         isBanned: Boolean(target.isBanned),
         moderationStrikes: Number(target.moderationStrikes || 0),
@@ -376,20 +402,28 @@ export async function DELETE(
     }
 
     await connectDB();
-    const target = await User.findById(id);
+    const [target, actorDb] = await Promise.all([
+      User.findById(id),
+      User.findById(session.user.id)
+        .select("role isSuperAdmin email")
+        .lean(),
+    ]);
     if (!target) {
       return NextResponse.json({ error: "User not found." }, { status: 404 });
     }
 
-    const actorRole = (session.user as unknown as { role?: string }).role;
-    const actorEmail = session.user.email ?? "";
+    const actorRole =
+      actorDb?.role ?? (session.user as unknown as { role?: string }).role;
+    const actorEmail = actorDb?.email ?? (session.user.email ?? "");
     const permission = canManageUser({
       actorId: session.user.id,
       actorRole,
       actorEmail,
+      actorIsSuperAdmin: Boolean(actorDb?.isSuperAdmin),
       targetId: target._id.toString(),
       targetRole: target.role,
       targetEmail: target.email,
+      targetIsSuperAdmin: Boolean(target.isSuperAdmin),
     });
     if (!permission.allowed) {
       return NextResponse.json({ error: permission.reason }, { status: 403 });
@@ -402,6 +436,7 @@ export async function DELETE(
       NameChangeRequest.deleteMany({ userId: uid }),
       User.deleteOne({ _id: uid }),
     ]);
+    invalidateUserAuthCache(uid.toString());
 
     await logAdminAction({
       actorId: session.user.id,

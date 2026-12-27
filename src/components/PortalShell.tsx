@@ -37,11 +37,13 @@ import type {
   SessionUser,
 } from "@/types/portal";
 import { getTagStyle } from "@/lib/tag-colors";
+import { markNotificationsReadByLink } from "@/lib/notifications-client";
 import { AuthModal } from "./AuthModal";
 import { ProfileModal } from "./ProfileModal";
 import { NewPostModal } from "./NewPostModal";
 import { LiveChatPanel } from "./LiveChatPanel";
 import { DirectMessagesPanel } from "./DirectMessagesPanel";
+import { NotificationsBell } from "./NotificationsBell";
 import { VerifiedBadge } from "./VerifiedBadge";
 
 interface PortalShellProps {
@@ -124,6 +126,9 @@ export function PortalShell({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ markReadSlug: slug }),
       }).catch(() => {});
+      void markNotificationsReadByLink(
+        `/?space=${encodeURIComponent(slug)}&tab=chat`
+      );
     }
   }
 
@@ -909,6 +914,33 @@ export function PortalShell({
         {/* Right Actions */}
         <div className="flex shrink-0 items-center gap-2">
           {user && (
+            <NotificationsBell
+              userId={user.id}
+              activeLink={
+                activeTab === "chat" && activeSlug && activeSlug !== "__dm__"
+                  ? `/?space=${encodeURIComponent(activeSlug)}&tab=chat`
+                  : undefined
+              }
+              onNavigateLink={(link) => {
+                if (link.startsWith("/?space=")) {
+                  const qs = link.split("?")[1] || "";
+                  const p = new URLSearchParams(qs);
+                  const sp = p.get("space");
+                  const tab = p.get("tab");
+                  if (sp) {
+                    setActiveSlug(sp);
+                    setFlairFilter("");
+                    setActiveTab(tab === "chat" ? "chat" : "feed");
+                    setMobileMenuOpen(false);
+                    return true;
+                  }
+                }
+                return false;
+              }}
+            />
+          )}
+
+          {user && (
             <button
               type="button"
               onClick={() => selectSpace("__dm__")}
@@ -1461,47 +1493,54 @@ export function PortalShell({
                               </a>
                             )}
 
-                            {isModOrAdmin && (
+                            {(isModOrAdmin ||
+                              (user?.id && post.author?._id === user.id)) && (
                               <div className="ml-auto flex items-center gap-1">
-                                <button
-                                  onClick={() =>
-                                    handleAdminModeratePost(post._id, {
-                                      isPinned: !post.isPinned,
-                                    })
-                                  }
-                                  className={`inline-flex items-center gap-1 rounded px-1.5 py-1 text-[11px] font-medium transition ${
-                                    post.isPinned
-                                      ? "bg-[#5c8a73] text-white"
-                                      : "text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
-                                  }`}
-                                  title={post.isPinned ? "Unpin" : "Pin"}
-                                >
-                                  <Pin className="h-3 w-3" />
-                                  {post.isPinned ? "Unpin" : "Pin"}
-                                </button>
+                                {isModOrAdmin && (
+                                  <>
+                                    <button
+                                      onClick={() =>
+                                        handleAdminModeratePost(post._id, {
+                                          isPinned: !post.isPinned,
+                                        })
+                                      }
+                                      className={`inline-flex items-center gap-1 rounded px-1.5 py-1 text-[11px] font-medium transition ${
+                                        post.isPinned
+                                          ? "bg-[#5c8a73] text-white"
+                                          : "text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
+                                      }`}
+                                      title={post.isPinned ? "Unpin" : "Pin"}
+                                    >
+                                      <Pin className="h-3 w-3" />
+                                      {post.isPinned ? "Unpin" : "Pin"}
+                                    </button>
 
-                                <button
-                                  onClick={() =>
-                                    handleAdminModeratePost(post._id, {
-                                      isLocked: !post.isLocked,
-                                    })
-                                  }
-                                  className={`inline-flex items-center gap-1 rounded px-1.5 py-1 text-[11px] font-medium transition ${
-                                    post.isLocked
-                                      ? "bg-zinc-700 text-white dark:bg-zinc-600"
-                                      : "text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
-                                  }`}
-                                  title={
-                                    post.isLocked ? "Unlock replies" : "Lock replies"
-                                  }
-                                >
-                                  {post.isLocked ? (
-                                    <Unlock className="h-3 w-3" />
-                                  ) : (
-                                    <Lock className="h-3 w-3" />
-                                  )}
-                                  {post.isLocked ? "Unlock" : "Lock"}
-                                </button>
+                                    <button
+                                      onClick={() =>
+                                        handleAdminModeratePost(post._id, {
+                                          isLocked: !post.isLocked,
+                                        })
+                                      }
+                                      className={`inline-flex items-center gap-1 rounded px-1.5 py-1 text-[11px] font-medium transition ${
+                                        post.isLocked
+                                          ? "bg-zinc-700 text-white dark:bg-zinc-600"
+                                          : "text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
+                                      }`}
+                                      title={
+                                        post.isLocked
+                                          ? "Unlock replies"
+                                          : "Lock replies"
+                                      }
+                                    >
+                                      {post.isLocked ? (
+                                        <Unlock className="h-3 w-3" />
+                                      ) : (
+                                        <Lock className="h-3 w-3" />
+                                      )}
+                                      {post.isLocked ? "Unlock" : "Lock"}
+                                    </button>
+                                  </>
+                                )}
 
                                 {confirmDeleteId === post._id ? (
                                   <button

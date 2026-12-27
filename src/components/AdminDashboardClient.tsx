@@ -175,12 +175,14 @@ export function AdminDashboardClient({
   isGlobalMod,
   isAdmin,
   isSuperAdmin,
+  isPrimarySuperAdmin,
 }: {
   actorId: string;
   adminEmail: string;
   isGlobalMod: boolean;
   isAdmin: boolean;
   isSuperAdmin: boolean;
+  isPrimarySuperAdmin: boolean;
 }) {
   const [activeTab, setActiveTab] = useState<AdminTabId>(
     isGlobalMod ? "overview" : "reports"
@@ -493,13 +495,15 @@ export function AdminDashboardClient({
 
   const currentNavLabel =
     visibleNav.find((n) => n.id === activeTab)?.label || "Console";
-  const roleLabel = isSuperAdmin
-    ? "Super Admin"
-    : isAdmin
-      ? "Admin"
-      : isGlobalMod
-        ? "Moderator"
-        : "Channel Mod";
+  const roleLabel = isPrimarySuperAdmin
+    ? "Primary Super Admin"
+    : isSuperAdmin
+      ? "Super Admin"
+      : isAdmin
+        ? "Admin"
+        : isGlobalMod
+          ? "Moderator"
+          : "Channel Mod";
 
   const sidebarContent = (
     <div className="flex h-full flex-col bg-white text-zinc-700 dark:bg-zinc-900 dark:text-zinc-300">
@@ -1210,6 +1214,7 @@ export function AdminDashboardClient({
                 actorId={actorId}
                 isAdmin={isAdmin}
                 isSuperAdmin={isSuperAdmin}
+                isPrimarySuperAdmin={isPrimarySuperAdmin}
                 onToast={pushToast}
                 onConfirm={setConfirmState}
                 onRefreshOverview={loadAll}

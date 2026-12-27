@@ -35,11 +35,15 @@ export async function DELETE(
     }
 
     const isOwner = msg.senderId.toString() === me;
-    if (!isOwner && !isAdminSession(session)) {
+    const isAdmin = isAdminSession(session);
+    if (!isOwner && !isAdmin) {
       return NextResponse.json({ error: "Forbidden." }, { status: 403 });
     }
 
-    const deletedBy = session.user.name || "User";
+    const deletedBy =
+      !isOwner && isAdmin
+        ? `${session.user.name || session.user.email || "Admin"} (Admin)`
+        : session.user.name || "User";
     msg.isDeleted = true;
     msg.deletedBy = deletedBy;
     msg.content = "";

@@ -1,9 +1,11 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import {
+  PRIMARY_SUPER_ADMIN_EMAIL,
   isAdminSession,
   isModOrAdminSession,
-  isSuperAdminEmail,
+  isPrimarySuperAdminEmail,
+  isSuperAdminUser,
   logAdminAction,
 } from "@/lib/admin";
 import { connectDB } from "@/lib/db";
@@ -39,7 +41,13 @@ export async function GET(req: Request) {
     const onlineCutoff = new Date(now.getTime() - ONLINE_WINDOW_MS);
     const filter: Record<string, unknown> = {};
 
-    if (role !== "all" && ["student", "faculty", "mod", "admin"].includes(role)) {
+    const andFilters: Record<string, unknown>[] = [];
+    if (role === "superadmin") {
+      filter.role = "admin";
+      andFilters.push({
+        $or: [{ isSuperAdmin: true }, { email: PRIMARY_SUPER_ADMIN_EMAIL }],
+      });
+    } else if (["student", "faculty", "mod", "admin"].includes(role)) {
       filter.role = role;
     }
     if (dept !== "all") {
@@ -57,12 +65,17 @@ export async function GET(req: Request) {
     if (q) {
       const safe = q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
       const re = new RegExp(safe, "i");
-      filter.$or = [
-        { name: re },
-        { email: re },
-        { department: re },
-        { batchYear: re },
-      ];
+      andFilters.push({
+        $or: [
+          { name: re },
+          { email: re },
+          { department: re },
+          { batchYear: re },
+        ],
+      });
+    }
+    if (andFilters.length > 0) {
+      filter.$and = andFilters;
     }
 
     await connectDB();
@@ -88,7 +101,7 @@ export async function GET(req: Request) {
         .sort({ createdAt: -1 })
         .limit(5000)
         .select(
-          "name email department batchYear role emailVerified isBanned timeoutUntil moderationStrikes lastActiveAt createdAt"
+          "name email department batchYear role isSuperAdmin emailVerified isBanned timeoutUntil moderationStrikes lastActiveAt createdAt"
         )
         .lean();
 
@@ -112,7 +125,7 @@ export async function GET(req: Request) {
           csvCell(u.email),
           csvCell(u.department),
           csvCell(u.batchYear),
-          csvCell(u.role),
+          csvCell(isSuperAdminUser(u) ? "superadmin" : u.role),
           csvCell(u.emailVerified ? "Yes" : "No"),
           csvCell(u.isBanned ? "Yes" : "No"),
           csvCell(u.moderationStrikes || 0),
@@ -137,7 +150,7 @@ export async function GET(req: Request) {
         .skip((page - 1) * limit)
         .limit(limit)
         .select(
-          "name email department batchYear role emailVerified isBanned timeoutUntil moderationStrikes lastActiveAt createdAt"
+          "name email department batchYear role isSuperAdmin emailVerified isBanned timeoutUntil moderationStrikes lastActiveAt createdAt"
         )
         .lean(),
       User.countDocuments(filter),
@@ -157,7 +170,8 @@ export async function GET(req: Request) {
           department: u.department || "General",
           batchYear: u.batchYear || "",
           role: u.role,
-          isSuperAdmin: isSuperAdminEmail(u.email),
+          isSuperAdmin: isSuperAdminUser(u),
+          isPrimarySuperAdmin: isPrimarySuperAdminEmail(u.email),
           emailVerified: Boolean(u.emailVerified),
           isBanned: Boolean(u.isBanned),
           timeoutUntil: u.timeoutUntil

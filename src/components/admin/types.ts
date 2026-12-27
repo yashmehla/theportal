@@ -77,6 +77,7 @@ export interface AdminUserRow {
   batchYear: string;
   role: "student" | "faculty" | "mod" | "admin";
   isSuperAdmin: boolean;
+  isPrimarySuperAdmin?: boolean;
   emailVerified: boolean;
   isBanned: boolean;
   timeoutUntil: string | null;

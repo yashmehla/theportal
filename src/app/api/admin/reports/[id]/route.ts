@@ -86,15 +86,23 @@ export async function PATCH(
 
     let timedOutLabel = "";
     if (timeoutMinutes > 0 && isGlobalMod) {
-      const targetUser = await User.findById(report.reportedUserId);
+      const [targetUser, actorDb] = await Promise.all([
+        User.findById(report.reportedUserId),
+        User.findById(session.user.id)
+          .select("role email isSuperAdmin")
+          .lean(),
+      ]);
       if (targetUser) {
         const perm = canManageUser({
           actorId: session.user.id,
-          actorRole: (session.user as unknown as { role?: string }).role,
-          actorEmail: session.user.email || "",
+          actorRole:
+            actorDb?.role ?? (session.user as unknown as { role?: string }).role,
+          actorEmail: actorDb?.email ?? (session.user.email || ""),
+          actorIsSuperAdmin: Boolean(actorDb?.isSuperAdmin),
           targetId: targetUser._id.toString(),
           targetRole: targetUser.role,
           targetEmail: targetUser.email,
+          targetIsSuperAdmin: Boolean(targetUser.isSuperAdmin),
         });
         if (perm.allowed) {
           targetUser.timeoutUntil = new Date(
