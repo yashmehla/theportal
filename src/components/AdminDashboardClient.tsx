@@ -502,19 +502,19 @@ export function AdminDashboardClient({
         : "Channel Mod";
 
   const sidebarContent = (
-    <div className="flex h-full flex-col bg-white text-zinc-700">
-      <div className="flex h-14 shrink-0 items-center justify-between border-b border-zinc-200 px-4">
+    <div className="flex h-full flex-col bg-white text-zinc-700 dark:bg-zinc-900 dark:text-zinc-300">
+      <div className="flex h-14 shrink-0 items-center justify-between border-b border-zinc-200 px-4 dark:border-zinc-800">
         <Link href="/" className="flex items-center gap-2">
           <img
             src="/portal-logo.png"
             alt="The Portal"
-            className="h-7 w-7 object-contain"
+            className="h-7 w-7 object-contain dark:invert"
           />
           <div className="leading-tight">
-            <p className="text-xs font-bold tracking-tight text-zinc-950">
+            <p className="text-xs font-bold tracking-tight text-zinc-950 dark:text-zinc-50">
               The Portal
             </p>
-            <p className="font-mono text-[9px] uppercase tracking-wider text-[#5c8a73]">
+            <p className="font-mono text-[9px] uppercase tracking-wider text-[#5c8a73] dark:text-[#7fb399]">
               Command Console
             </p>
           </div>
@@ -522,7 +522,7 @@ export function AdminDashboardClient({
         <button
           type="button"
           onClick={() => setMobileNavOpen(false)}
-          className="rounded p-1 text-zinc-400 hover:bg-zinc-100 lg:hidden"
+          className="rounded p-1 text-zinc-400 hover:bg-zinc-100 dark:text-zinc-500 dark:hover:bg-zinc-800 lg:hidden"
         >
           <X className="h-4 w-4" />
         </button>
@@ -534,7 +534,7 @@ export function AdminDashboardClient({
           if (items.length === 0) return null;
           return (
             <div key={group}>
-              <p className="mb-1 px-2.5 text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
+              <p className="mb-1 px-2.5 text-[10px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
                 {group}
               </p>
               <div className="space-y-0.5">
@@ -557,14 +557,14 @@ export function AdminDashboardClient({
                       }}
                       className={`flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-[13px] transition ${
                         active
-                          ? "border-l-2 border-[#5c8a73] bg-[#5c8a73]/10 font-semibold text-zinc-950"
-                          : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900"
+                          ? "border-l-2 border-[#5c8a73] bg-[#5c8a73]/10 font-semibold text-zinc-950 dark:bg-[#5c8a73]/20 dark:text-zinc-50"
+                          : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
                       }`}
                     >
                       <span className="inline-flex min-w-0 items-center gap-2.5">
                         <Icon
                           className={`h-4 w-4 shrink-0 ${
-                            active ? "text-[#5c8a73]" : "text-zinc-400"
+                            active ? "text-[#5c8a73] dark:text-[#7fb399]" : "text-zinc-400 dark:text-zinc-500"
                           }`}
                         />
                         <span className="truncate">{item.label}</span>
@@ -583,23 +583,23 @@ export function AdminDashboardClient({
         })}
       </nav>
 
-      <div className="shrink-0 border-t border-zinc-200 bg-zinc-50 p-3">
+      <div className="shrink-0 border-t border-zinc-200 bg-zinc-50 p-3 dark:border-zinc-800 dark:bg-zinc-950/60">
         <div className="flex items-center gap-2">
-          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-zinc-900 font-mono text-[10px] font-bold text-white">
+          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-zinc-900 font-mono text-[10px] font-bold text-white dark:bg-zinc-800 dark:text-zinc-100">
             <Shield className="h-3.5 w-3.5" />
           </div>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-xs font-semibold text-zinc-900">
+            <p className="truncate text-xs font-semibold text-zinc-900 dark:text-zinc-100">
               {roleLabel}
             </p>
-            <p className="truncate font-mono text-[10px] text-zinc-500">
+            <p className="truncate font-mono text-[10px] text-zinc-500 dark:text-zinc-400">
               {adminEmail}
             </p>
           </div>
         </div>
         <Link
           href="/"
-          className="mt-2.5 flex w-full items-center justify-center gap-1.5 rounded-md border border-zinc-300 bg-white py-1.5 text-xs font-semibold text-zinc-800 transition hover:bg-zinc-100"
+          className="mt-2.5 flex w-full items-center justify-center gap-1.5 rounded-md border border-zinc-300 bg-white py-1.5 text-xs font-semibold text-zinc-800 transition hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           Back to Portal
@@ -609,9 +609,9 @@ export function AdminDashboardClient({
   );
 
   return (
-    <div className="flex min-h-screen bg-[#f5f5f5] text-[#111111]">
+    <div className="flex min-h-screen bg-[#f5f5f5] text-[#111111] dark:bg-zinc-950 dark:text-zinc-100">
       {/* Desktop Sidebar */}
-      <aside className="sticky top-0 hidden h-screen w-60 shrink-0 border-r border-zinc-200 lg:block">
+      <aside className="sticky top-0 hidden h-screen w-60 shrink-0 border-r border-zinc-200 dark:border-zinc-800 lg:block">
         {sidebarContent}
       </aside>
 
@@ -622,13 +622,13 @@ export function AdminDashboardClient({
         }`}
       >
         <div
-          className={`fixed inset-0 bg-black/35 transition-opacity duration-200 ${
+          className={`fixed inset-0 bg-black/35 transition-opacity duration-200 dark:bg-black/60 ${
             mobileNavOpen ? "opacity-100" : "opacity-0"
           }`}
           onClick={() => setMobileNavOpen(false)}
         />
         <div
-          className={`fixed inset-y-0 left-0 w-64 border-r border-zinc-200 bg-white transition-transform duration-200 ease-out ${
+          className={`fixed inset-y-0 left-0 w-64 border-r border-zinc-200 bg-white transition-transform duration-200 ease-out dark:border-zinc-800 dark:bg-zinc-900 ${
             mobileNavOpen ? "translate-x-0" : "-translate-x-full"
           }`}
         >
@@ -639,27 +639,27 @@ export function AdminDashboardClient({
       {/* Main Column */}
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Top Command Header */}
-        <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between gap-3 border-b border-zinc-200 bg-white px-4 sm:px-6">
+        <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between gap-3 border-b border-zinc-200 bg-white px-4 dark:border-zinc-800 dark:bg-zinc-900 sm:px-6">
           <div className="flex min-w-0 items-center gap-2.5">
             <button
               type="button"
               onClick={() => setMobileNavOpen(true)}
-              className="rounded-md p-1.5 text-zinc-600 hover:bg-zinc-100 lg:hidden"
+              className="rounded-md p-1.5 text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800 lg:hidden"
               aria-label="Open navigation"
             >
               <Menu className="h-5 w-5" />
             </button>
             <div className="min-w-0">
-              <div className="flex items-center gap-1.5 text-xs text-zinc-400">
+              <div className="flex items-center gap-1.5 text-xs text-zinc-400 dark:text-zinc-500">
                 <span className="hidden sm:inline">Admin Console</span>
                 <span className="hidden sm:inline">/</span>
-                <span className="truncate text-sm font-bold text-zinc-950">
+                <span className="truncate text-sm font-bold text-zinc-950 dark:text-zinc-50">
                   {currentNavLabel}
                 </span>
               </div>
             </div>
             {overview?.siteConfig.readOnlyMode && (
-              <span className="hidden items-center gap-1 rounded bg-red-100 px-2 py-0.5 font-mono text-[10px] font-semibold text-red-700 sm:inline-flex">
+              <span className="hidden items-center gap-1 rounded bg-red-100 px-2 py-0.5 font-mono text-[10px] font-semibold text-red-700 dark:bg-red-950/60 dark:text-red-300 sm:inline-flex">
                 <Lock className="h-2.5 w-2.5" /> READ-ONLY
               </span>
             )}
@@ -669,11 +669,11 @@ export function AdminDashboardClient({
             <button
               type="button"
               onClick={() => setPaletteOpen(true)}
-              className="inline-flex items-center gap-2 rounded-md border border-zinc-200 bg-zinc-50 px-2.5 py-1.5 text-xs text-zinc-500 transition hover:border-zinc-300 hover:bg-white hover:text-zinc-800"
+              className="inline-flex items-center gap-2 rounded-md border border-zinc-200 bg-zinc-50 px-2.5 py-1.5 text-xs text-zinc-500 transition hover:border-zinc-300 hover:bg-white hover:text-zinc-800 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-400 dark:hover:border-zinc-600 dark:hover:bg-zinc-800/80 dark:hover:text-zinc-100"
             >
               <Search className="h-3.5 w-3.5" />
               <span className="hidden md:inline">Quick Jump...</span>
-              <kbd className="hidden rounded border border-zinc-200 bg-white px-1 py-0.2 font-mono text-[9px] text-zinc-400 md:inline">
+              <kbd className="hidden rounded border border-zinc-200 bg-white px-1 py-0.2 font-mono text-[9px] text-zinc-400 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-500 md:inline">
                 Ctrl K
               </kbd>
             </button>
@@ -681,15 +681,15 @@ export function AdminDashboardClient({
             <button
               type="button"
               onClick={loadAll}
-              className="rounded-md border border-zinc-200 bg-white p-1.5 text-zinc-600 hover:bg-zinc-50"
+              className="rounded-md border border-zinc-200 bg-white p-1.5 text-zinc-600 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
               title="Refresh data"
             >
               <RefreshCw
-                className={`h-4 w-4 ${loading ? "animate-spin text-[#5c8a73]" : ""}`}
+                className={`h-4 w-4 ${loading ? "animate-spin text-[#5c8a73] dark:text-[#7fb399]" : ""}`}
               />
             </button>
 
-            <span className="hidden rounded-md bg-zinc-900 px-2.5 py-1 font-mono text-[10px] font-semibold uppercase text-white sm:inline-block">
+            <span className="hidden rounded-md bg-zinc-900 px-2.5 py-1 font-mono text-[10px] font-semibold uppercase text-white dark:bg-zinc-100 dark:text-zinc-950 sm:inline-block">
               {roleLabel}
             </span>
           </div>
@@ -710,7 +710,7 @@ export function AdminDashboardClient({
                   {[0, 1, 2, 3, 4, 5].map((i) => (
                     <div
                       key={i}
-                      className="h-24 rounded-lg border border-zinc-200 bg-white animate-pulse"
+                      className="h-24 animate-pulse rounded-lg border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900"
                     />
                   ))}
                 </div>
@@ -722,10 +722,10 @@ export function AdminDashboardClient({
             )}
 
             {activeTab === "reports" && (
-              <div className="rounded-lg border border-zinc-200 bg-white">
-                <div className="border-b border-zinc-200 p-4">
+              <div className="rounded-lg border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
+                <div className="border-b border-zinc-200 p-4 dark:border-zinc-800">
                   <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="inline-flex rounded-md border border-zinc-200 bg-zinc-50 p-0.5 text-xs font-semibold">
+                    <div className="inline-flex rounded-md border border-zinc-200 bg-zinc-50 p-0.5 text-xs font-semibold dark:border-zinc-700 dark:bg-zinc-800">
                       {(["open", "resolved", "dismissed", "all"] as const).map(
                         (st) => (
                           <button
@@ -737,8 +737,8 @@ export function AdminDashboardClient({
                             }}
                             className={`rounded px-3 py-1 capitalize transition ${
                               reportFilter === st
-                                ? "bg-white text-zinc-950 shadow-sm"
-                                : "text-zinc-500 hover:text-zinc-800"
+                                ? "bg-white text-zinc-950 shadow-sm dark:bg-zinc-900 dark:text-zinc-50"
+                                : "text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-100"
                             }`}
                           >
                             {st}
@@ -747,33 +747,33 @@ export function AdminDashboardClient({
                       )}
                     </div>
                     <div className="relative w-full sm:w-64">
-                      <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-zinc-400" />
+                      <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-zinc-400 dark:text-zinc-500" />
                       <input
                         type="text"
                         value={reportSearch}
                         onChange={(e) => setReportSearch(e.target.value)}
                         placeholder="Search reports..."
-                        className="w-full rounded-md border border-zinc-300 py-1.5 pl-8 pr-3 text-xs focus:border-[#5c8a73] focus:outline-none"
+                        className="w-full rounded-md border border-zinc-300 bg-white py-1.5 pl-8 pr-3 text-xs text-zinc-900 placeholder:text-zinc-400 focus:border-[#5c8a73] focus:outline-none dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100 dark:placeholder:text-zinc-500"
                       />
                     </div>
                   </div>
 
                   {isGlobalMod && selectedReports.size > 0 && (
-                    <div className="mt-3 flex flex-wrap items-center gap-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs">
-                      <span className="font-semibold text-amber-900">
+                    <div className="mt-3 flex flex-wrap items-center gap-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs dark:border-amber-900/60 dark:bg-amber-950/40">
+                      <span className="font-semibold text-amber-900 dark:text-amber-200">
                         {selectedReports.size} selected
                       </span>
                       <button
                         type="button"
                         onClick={() => handleBulkReports("resolve")}
-                        className="rounded bg-white px-2.5 py-1 text-[11px] font-semibold text-emerald-700 hover:bg-emerald-50"
+                        className="rounded bg-white px-2.5 py-1 text-[11px] font-semibold text-emerald-700 hover:bg-emerald-50 dark:bg-zinc-900 dark:text-emerald-300 dark:hover:bg-emerald-950/60"
                       >
                         Resolve
                       </button>
                       <button
                         type="button"
                         onClick={() => handleBulkReports("dismiss")}
-                        className="rounded bg-white px-2.5 py-1 text-[11px] font-semibold text-zinc-700 hover:bg-zinc-100"
+                        className="rounded bg-white px-2.5 py-1 text-[11px] font-semibold text-zinc-700 hover:bg-zinc-100 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
                       >
                         Dismiss
                       </button>
@@ -789,16 +789,16 @@ export function AdminDashboardClient({
                 </div>
 
                 {filteredReports.length === 0 ? (
-                  <div className="p-10 text-center text-xs text-zinc-400">
+                  <div className="p-10 text-center text-xs text-zinc-400 dark:text-zinc-500">
                     No {reportFilter === "all" ? "" : reportFilter} reports
                     found.
                   </div>
                 ) : (
-                  <div className="divide-y divide-zinc-100">
+                  <div className="divide-y divide-zinc-100 dark:divide-zinc-800">
                     {filteredReports.map((r) => (
                       <div
                         key={r._id}
-                        className="flex flex-wrap items-start gap-3 px-4 py-4 hover:bg-zinc-50"
+                        className="flex flex-wrap items-start gap-3 px-4 py-4 hover:bg-zinc-50 dark:hover:bg-zinc-800/50"
                       >
                         {isGlobalMod && r.status === "open" && (
                           <input
@@ -817,33 +817,33 @@ export function AdminDashboardClient({
                         )}
                         <div className="min-w-0 flex-1 space-y-1">
                           <div className="flex flex-wrap items-center gap-2 text-xs">
-                            <span className="rounded bg-zinc-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-zinc-700">
+                            <span className="rounded bg-zinc-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">
                               ::{r.communitySlug}
                             </span>
                             <span
                               className={`rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase ${
                                 r.status === "open"
-                                  ? "bg-amber-100 text-amber-800"
+                                  ? "bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300"
                                   : r.status === "resolved"
-                                    ? "bg-emerald-100 text-emerald-700"
-                                    : "bg-zinc-100 text-zinc-500"
+                                    ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300"
+                                    : "bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400"
                               }`}
                             >
                               {r.status}
                             </span>
-                            <span className="font-semibold text-zinc-900">
+                            <span className="font-semibold text-zinc-900 dark:text-zinc-100">
                               {r.reportedUserName}
                             </span>
-                            <span className="font-mono text-[10px] text-zinc-400">
+                            <span className="font-mono text-[10px] text-zinc-400 dark:text-zinc-500">
                               {new Date(r.createdAt).toLocaleString()}
                             </span>
                           </div>
-                          <p className="rounded border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs text-zinc-800">
+                          <p className="rounded border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs text-zinc-800 dark:border-zinc-700 dark:bg-zinc-950/60 dark:text-zinc-200">
                             {r.messageContent || "(empty message)"}
                           </p>
-                          <p className="text-[11px] text-zinc-500">
+                          <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
                             Reason:{" "}
-                            <strong className="text-zinc-700">{r.reason}</strong>{" "}
+                            <strong className="text-zinc-700 dark:text-zinc-200">{r.reason}</strong>{" "}
                             · Reported by {r.reporterEmail}
                             {r.resolvedBy ? ` · Handled by ${r.resolvedBy}` : ""}
                           </p>
@@ -866,7 +866,7 @@ export function AdminDashboardClient({
                                 onClick={() =>
                                   handleReportAction(r._id, "delete_message", 60)
                                 }
-                                className="rounded-md border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-[11px] font-semibold text-amber-800 hover:bg-amber-100"
+                                className="rounded-md border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-[11px] font-semibold text-amber-800 hover:bg-amber-100 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300 dark:hover:bg-amber-950/70"
                               >
                                 Del + 60m
                               </button>
@@ -874,14 +874,14 @@ export function AdminDashboardClient({
                             <button
                               type="button"
                               onClick={() => handleReportAction(r._id, "resolve")}
-                              className="rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-700 hover:bg-emerald-100"
+                              className="rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-700 hover:bg-emerald-100 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300 dark:hover:bg-emerald-950/70"
                             >
                               Resolve
                             </button>
                             <button
                               type="button"
                               onClick={() => handleReportAction(r._id, "dismiss")}
-                              className="rounded-md border border-zinc-200 bg-white px-2.5 py-1.5 text-[11px] font-medium text-zinc-600 hover:bg-zinc-100"
+                              className="rounded-md border border-zinc-200 bg-white px-2.5 py-1.5 text-[11px] font-medium text-zinc-600 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700"
                             >
                               Dismiss
                             </button>
@@ -895,18 +895,18 @@ export function AdminDashboardClient({
             )}
 
             {activeTab === "nameRequests" && isAdmin && (
-              <div className="rounded-lg border border-zinc-200 bg-white">
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 p-4">
+              <div className="rounded-lg border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 p-4 dark:border-zinc-800">
                   <div>
-                    <h2 className="text-sm font-bold text-zinc-900">
+                    <h2 className="text-sm font-bold text-zinc-900 dark:text-zinc-100">
                       Display Name Change Reviews
                     </h2>
-                    <p className="text-[11px] text-zinc-500">
+                    <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
                       Includes automatic prefix check against each student&apos;s
                       campus email to flag impersonation risk.
                     </p>
                   </div>
-                  <div className="inline-flex rounded-md border border-zinc-200 bg-zinc-50 p-0.5 text-xs font-semibold">
+                  <div className="inline-flex rounded-md border border-zinc-200 bg-zinc-50 p-0.5 text-xs font-semibold dark:border-zinc-700 dark:bg-zinc-800">
                     {(["pending", "approved", "rejected", "all"] as const).map(
                       (st) => (
                         <button
@@ -915,8 +915,8 @@ export function AdminDashboardClient({
                           onClick={() => setNameFilter(st)}
                           className={`rounded px-3 py-1 capitalize transition ${
                             nameFilter === st
-                              ? "bg-white text-zinc-950 shadow-sm"
-                              : "text-zinc-500 hover:text-zinc-800"
+                              ? "bg-white text-zinc-950 shadow-sm dark:bg-zinc-900 dark:text-zinc-50"
+                              : "text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-100"
                           }`}
                         >
                           {st}
@@ -927,12 +927,12 @@ export function AdminDashboardClient({
                 </div>
 
                 {filteredNameRequests.length === 0 ? (
-                  <div className="p-10 text-center text-xs text-zinc-400">
+                  <div className="p-10 text-center text-xs text-zinc-400 dark:text-zinc-500">
                     No {nameFilter === "all" ? "" : nameFilter} name change
                     requests.
                   </div>
                 ) : (
-                  <div className="divide-y divide-zinc-100">
+                  <div className="divide-y divide-zinc-100 dark:divide-zinc-800">
                     {filteredNameRequests.map((nr) => {
                       const prefixMatches = doesEmailPrefixMatchName(
                         nr.requestedName,
@@ -941,22 +941,22 @@ export function AdminDashboardClient({
                       return (
                         <div
                           key={nr._id}
-                          className="flex flex-wrap items-start justify-between gap-4 px-5 py-4 hover:bg-zinc-50"
+                          className="flex flex-wrap items-start justify-between gap-4 px-5 py-4 hover:bg-zinc-50 dark:hover:bg-zinc-800/50"
                         >
                           <div className="min-w-0 flex-1 space-y-1">
                             <div className="flex flex-wrap items-center gap-2 text-xs">
-                              <span className="font-semibold text-zinc-900">
+                              <span className="font-semibold text-zinc-900 dark:text-zinc-100">
                                 {nr.currentName}
                               </span>
-                              <span className="text-zinc-400">-&gt;</span>
-                              <span className="rounded bg-[#5c8a73]/15 px-2 py-0.5 font-semibold text-[#3d5e4d]">
+                              <span className="text-zinc-400 dark:text-zinc-500">-&gt;</span>
+                              <span className="rounded bg-[#5c8a73]/15 px-2 py-0.5 font-semibold text-[#3d5e4d] dark:bg-[#5c8a73]/25 dark:text-[#9ed0b6]">
                                 {nr.requestedName}
                               </span>
                               <span
                                 className={`rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase ${
                                   prefixMatches
-                                    ? "bg-emerald-100 text-emerald-700"
-                                    : "bg-amber-100 text-amber-800"
+                                    ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300"
+                                    : "bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300"
                                 }`}
                               >
                                 {prefixMatches ? "EMAIL MATCH" : "PREFIX MISMATCH"}
@@ -964,26 +964,26 @@ export function AdminDashboardClient({
                               <span
                                 className={`rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase ${
                                   nr.status === "pending"
-                                    ? "bg-zinc-100 text-zinc-700"
+                                    ? "bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300"
                                     : nr.status === "approved"
-                                      ? "bg-emerald-50 text-emerald-700"
-                                      : "bg-red-100 text-red-700"
+                                      ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300"
+                                      : "bg-red-100 text-red-700 dark:bg-red-950/60 dark:text-red-300"
                                 }`}
                               >
                                 {nr.status}
                               </span>
                             </div>
-                            <p className="font-mono text-[11px] text-zinc-500">
+                            <p className="font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
                               {nr.user.email} · {nr.user.department || "GEN"}{" "}
                               &apos;{nr.user.batchYear?.slice(-2) || "27"}
                             </p>
                             {nr.reason && (
-                              <p className="text-xs text-zinc-600">
+                              <p className="text-xs text-zinc-600 dark:text-zinc-300">
                                 Reason: {nr.reason}
                               </p>
                             )}
                             {nr.status !== "pending" && nr.reviewedByEmail && (
-                              <p className="text-[11px] text-zinc-400">
+                              <p className="text-[11px] text-zinc-400 dark:text-zinc-500">
                                 Reviewed by {nr.reviewedByEmail}
                                 {nr.reviewNote ? ` (${nr.reviewNote})` : ""}
                               </p>
@@ -1002,7 +1002,7 @@ export function AdminDashboardClient({
                                   }))
                                 }
                                 placeholder="Optional note..."
-                                className="w-full rounded border border-zinc-300 bg-white px-2.5 py-1.5 text-xs focus:border-[#5c8a73] focus:outline-none sm:w-44"
+                                className="w-full rounded border border-zinc-300 bg-white px-2.5 py-1.5 text-xs text-zinc-900 placeholder:text-zinc-400 focus:border-[#5c8a73] focus:outline-none dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100 dark:placeholder:text-zinc-500 sm:w-44"
                               />
                               <button
                                 type="button"
@@ -1014,7 +1014,7 @@ export function AdminDashboardClient({
                               <button
                                 type="button"
                                 onClick={() => handleReviewName(nr._id, "reject")}
-                                className="rounded-md border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100"
+                                className="rounded-md border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300 dark:hover:bg-red-950/70"
                               >
                                 Reject
                               </button>
@@ -1041,19 +1041,19 @@ export function AdminDashboardClient({
               <div className="grid gap-5 lg:grid-cols-3">
                 <form
                   onSubmit={handleSaveFilter}
-                  className="space-y-4 rounded-lg border border-zinc-200 bg-white p-5 lg:col-span-2"
+                  className="space-y-4 rounded-lg border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900 lg:col-span-2"
                 >
                   <div className="flex items-center justify-between gap-3">
                     <div>
-                      <h2 className="text-sm font-bold text-zinc-900">
+                      <h2 className="text-sm font-bold text-zinc-900 dark:text-zinc-100">
                         AutoMod Word Filter &amp; Timeouts
                       </h2>
-                      <p className="text-[11px] text-zinc-500">
+                      <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
                         Covers English, Hindi, and Hinglish terms with leetspeak
                         detection across posts, comments, live chat, and DMs.
                       </p>
                     </div>
-                    <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold">
+                    <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-zinc-800 dark:text-zinc-200">
                       <input
                         type="checkbox"
                         checked={filterEnabled}
@@ -1066,7 +1066,7 @@ export function AdminDashboardClient({
 
                   <div className="grid gap-3 sm:grid-cols-3">
                     <div>
-                      <label className="mb-1 block text-xs font-medium text-zinc-700">
+                      <label className="mb-1 block text-xs font-medium text-zinc-700 dark:text-zinc-300">
                         Action on Match
                       </label>
                       <select
@@ -1076,14 +1076,14 @@ export function AdminDashboardClient({
                             e.target.value === "block" ? "block" : "censor"
                           )
                         }
-                        className="w-full rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-sm focus:border-[#5c8a73] focus:outline-none"
+                        className="w-full rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-sm text-zinc-900 focus:border-[#5c8a73] focus:outline-none dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
                       >
                         <option value="censor">Censor (***)</option>
                         <option value="block">Block Submission</option>
                       </select>
                     </div>
                     <div>
-                      <label className="mb-1 block text-xs font-medium text-zinc-700">
+                      <label className="mb-1 block text-xs font-medium text-zinc-700 dark:text-zinc-300">
                         Strikes Before Timeout
                       </label>
                       <input
@@ -1094,11 +1094,11 @@ export function AdminDashboardClient({
                         onChange={(e) =>
                           setStrikesBeforeTimeout(Number(e.target.value) || 2)
                         }
-                        className="w-full rounded-md border border-zinc-300 px-3 py-1.5 font-mono text-sm focus:border-[#5c8a73] focus:outline-none"
+                        className="w-full rounded-md border border-zinc-300 bg-white px-3 py-1.5 font-mono text-sm text-zinc-900 focus:border-[#5c8a73] focus:outline-none dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
                       />
                     </div>
                     <div>
-                      <label className="mb-1 block text-xs font-medium text-zinc-700">
+                      <label className="mb-1 block text-xs font-medium text-zinc-700 dark:text-zinc-300">
                         Timeout Duration (min)
                       </label>
                       <input
@@ -1109,13 +1109,13 @@ export function AdminDashboardClient({
                         onChange={(e) =>
                           setTimeoutMinutes(Number(e.target.value) || 10)
                         }
-                        className="w-full rounded-md border border-zinc-300 px-3 py-1.5 font-mono text-sm focus:border-[#5c8a73] focus:outline-none"
+                        className="w-full rounded-md border border-zinc-300 bg-white px-3 py-1.5 font-mono text-sm text-zinc-900 focus:border-[#5c8a73] focus:outline-none dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
                       />
                     </div>
                   </div>
 
                   <div>
-                    <label className="mb-1 block text-xs font-medium text-zinc-700">
+                    <label className="mb-1 block text-xs font-medium text-zinc-700 dark:text-zinc-300">
                       Custom Blocked Words (comma separated)
                     </label>
                     <textarea
@@ -1123,12 +1123,12 @@ export function AdminDashboardClient({
                       value={customWordsText}
                       onChange={(e) => setCustomWordsText(e.target.value)}
                       placeholder="Add extra campus-specific words..."
-                      className="w-full rounded-md border border-zinc-300 px-3 py-2 text-sm focus:border-[#5c8a73] focus:outline-none"
+                      className="w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-[#5c8a73] focus:outline-none dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100 dark:placeholder:text-zinc-500"
                     />
                   </div>
 
                   <div>
-                    <label className="mb-1 block text-xs font-medium text-zinc-700">
+                    <label className="mb-1 block text-xs font-medium text-zinc-700 dark:text-zinc-300">
                       Allowlist Words (comma separated)
                     </label>
                     <textarea
@@ -1136,7 +1136,7 @@ export function AdminDashboardClient({
                       value={allowedWordsText}
                       onChange={(e) => setAllowedWordsText(e.target.value)}
                       placeholder="Words that should never be flagged..."
-                      className="w-full rounded-md border border-zinc-300 px-3 py-2 text-sm focus:border-[#5c8a73] focus:outline-none"
+                      className="w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-[#5c8a73] focus:outline-none dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100 dark:placeholder:text-zinc-500"
                     />
                   </div>
 
@@ -1151,14 +1151,14 @@ export function AdminDashboardClient({
                 </form>
 
                 {/* Live Filter Tester */}
-                <div className="space-y-3 self-start rounded-lg border border-zinc-200 bg-white p-5">
+                <div className="space-y-3 self-start rounded-lg border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900">
                   <div className="flex items-center gap-2">
-                    <FlaskConical className="h-4 w-4 text-[#5c8a73]" />
-                    <h3 className="text-sm font-bold text-zinc-900">
+                    <FlaskConical className="h-4 w-4 text-[#5c8a73] dark:text-[#7fb399]" />
+                    <h3 className="text-sm font-bold text-zinc-900 dark:text-zinc-100">
                       Live Filter Tester
                     </h3>
                   </div>
-                  <p className="text-[11px] text-zinc-500">
+                  <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
                     Dry-run any sample message against your current (even
                     unsaved) rules without issuing strikes.
                   </p>
@@ -1167,13 +1167,13 @@ export function AdminDashboardClient({
                     value={testInput}
                     onChange={(e) => setTestInput(e.target.value)}
                     placeholder="Type sample text to test..."
-                    className="w-full rounded-md border border-zinc-300 px-3 py-2 text-xs focus:border-[#5c8a73] focus:outline-none"
+                    className="w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-xs text-zinc-900 placeholder:text-zinc-400 focus:border-[#5c8a73] focus:outline-none dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100 dark:placeholder:text-zinc-500"
                   />
                   <button
                     type="button"
                     disabled={testingFilter || !testInput.trim()}
                     onClick={handleRunFilterTest}
-                    className="w-full rounded-md bg-zinc-900 py-1.5 text-xs font-semibold text-white hover:bg-zinc-800 disabled:opacity-50"
+                    className="w-full rounded-md bg-zinc-900 py-1.5 text-xs font-semibold text-white hover:bg-zinc-800 disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-zinc-200"
                   >
                     {testingFilter ? "Testing..." : "Run Dry Test"}
                   </button>
@@ -1182,8 +1182,8 @@ export function AdminDashboardClient({
                     <div
                       className={`rounded-md border p-3 text-xs ${
                         testResult.hasViolation
-                          ? "border-amber-200 bg-amber-50 text-amber-900"
-                          : "border-emerald-200 bg-emerald-50 text-emerald-800"
+                          ? "border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200"
+                          : "border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-200"
                       }`}
                     >
                       <p className="font-bold">
@@ -1196,7 +1196,7 @@ export function AdminDashboardClient({
                           Matched: {testResult.matchedWords.join(", ")}
                         </p>
                       )}
-                      <p className="mt-1.5 rounded bg-white/80 px-2 py-1 text-[11px] text-zinc-800">
+                      <p className="mt-1.5 rounded bg-white/80 px-2 py-1 text-[11px] text-zinc-800 dark:bg-zinc-950/60 dark:text-zinc-200">
                         {testResult.cleanText}
                       </p>
                     </div>
@@ -1265,19 +1265,19 @@ export function AdminDashboardClient({
       {/* In-App Confirmation Modal */}
       {confirmState && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 animate-[fade-in_0.12s_ease-out]"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 animate-[fade-in_0.12s_ease-out] dark:bg-black/70"
           onClick={() => !confirmBusy && setConfirmState(null)}
         >
           <div
-            className="w-full max-w-sm rounded-xl border border-zinc-200 bg-white p-5 shadow-xl animate-[pop-in_0.14s_ease-out]"
+            className="w-full max-w-sm rounded-xl border border-zinc-200 bg-white p-5 shadow-xl animate-[pop-in_0.14s_ease-out] dark:border-zinc-800 dark:bg-zinc-900"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start gap-3">
               <div
                 className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${
                   confirmState.danger
-                    ? "bg-red-100 text-red-700"
-                    : "bg-[#5c8a73]/15 text-[#3d5e4d]"
+                    ? "bg-red-100 text-red-700 dark:bg-red-950/60 dark:text-red-300"
+                    : "bg-[#5c8a73]/15 text-[#3d5e4d] dark:bg-[#5c8a73]/25 dark:text-[#9ed0b6]"
                 }`}
               >
                 {confirmState.danger ? (
@@ -1287,10 +1287,10 @@ export function AdminDashboardClient({
                 )}
               </div>
               <div className="min-w-0">
-                <h3 className="text-sm font-bold text-zinc-950">
+                <h3 className="text-sm font-bold text-zinc-950 dark:text-zinc-50">
                   {confirmState.title}
                 </h3>
-                <p className="mt-1 text-xs leading-relaxed text-zinc-600">
+                <p className="mt-1 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
                   {confirmState.description}
                 </p>
               </div>
@@ -1300,7 +1300,7 @@ export function AdminDashboardClient({
                 type="button"
                 disabled={confirmBusy}
                 onClick={() => setConfirmState(null)}
-                className="rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-xs font-semibold text-zinc-700 hover:bg-zinc-50"
+                className="rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-xs font-semibold text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700"
               >
                 Cancel
               </button>
@@ -1336,18 +1336,18 @@ export function AdminDashboardClient({
             key={t.id}
             className={`pointer-events-auto flex items-center gap-2 rounded-lg border px-3.5 py-2.5 text-xs font-medium shadow-lg animate-[slide-up-sheet_0.18s_ease-out] ${
               t.tone === "success"
-                ? "border-emerald-200 bg-white text-emerald-800"
+                ? "border-emerald-200 bg-white text-emerald-800 dark:border-emerald-900/60 dark:bg-zinc-900 dark:text-emerald-300"
                 : t.tone === "error"
-                  ? "border-red-200 bg-white text-red-700"
-                  : "border-zinc-200 bg-white text-zinc-800"
+                  ? "border-red-200 bg-white text-red-700 dark:border-red-900/60 dark:bg-zinc-900 dark:text-red-300"
+                  : "border-zinc-200 bg-white text-zinc-800 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200"
             }`}
           >
             {t.tone === "success" ? (
-              <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+              <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
             ) : t.tone === "error" ? (
-              <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-red-600" />
+              <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-red-600 dark:text-red-400" />
             ) : (
-              <Shield className="h-3.5 w-3.5 shrink-0 text-[#5c8a73]" />
+              <Shield className="h-3.5 w-3.5 shrink-0 text-[#5c8a73] dark:text-[#7fb399]" />
             )}
             <span>{t.message}</span>
           </div>

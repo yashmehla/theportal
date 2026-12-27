@@ -177,17 +177,17 @@ export function AdminSpacesView({
       {/* Create / Edit Form */}
       <form
         onSubmit={handleSubmit}
-        className="space-y-3 self-start rounded-lg border border-zinc-200 bg-white p-5"
+        className="space-y-3 self-start rounded-lg border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900"
       >
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-bold text-zinc-900">
+          <h2 className="text-sm font-bold text-zinc-900 dark:text-zinc-100">
             {editingSlug ? `Edit ::${editingSlug}` : "Create Space"}
           </h2>
           {editingSlug && (
             <button
               type="button"
               onClick={resetForm}
-              className="text-xs font-medium text-zinc-500 hover:text-zinc-900"
+              className="text-xs font-medium text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
             >
               Cancel
             </button>
@@ -195,7 +195,7 @@ export function AdminSpacesView({
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-medium text-zinc-700">
+          <label className="mb-1 block text-xs font-medium text-zinc-700 dark:text-zinc-300">
             Space Name
           </label>
           <input
@@ -204,13 +204,13 @@ export function AdminSpacesView({
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="e.g. CSE Core"
-            className="w-full rounded-md border border-zinc-300 px-3 py-1.5 text-sm focus:border-[#5c8a73] focus:outline-none"
+            className="w-full rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-[#5c8a73] focus:outline-none dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100 dark:placeholder:text-zinc-500"
           />
         </div>
 
         {!editingSlug && (
           <div>
-            <label className="mb-1 block text-xs font-medium text-zinc-700">
+            <label className="mb-1 block text-xs font-medium text-zinc-700 dark:text-zinc-300">
               Slug
             </label>
             <input
@@ -218,19 +218,19 @@ export function AdminSpacesView({
               value={slug}
               onChange={(e) => setSlug(e.target.value)}
               placeholder="e.g. cse-core"
-              className="w-full rounded-md border border-zinc-300 px-3 py-1.5 font-mono text-xs focus:border-[#5c8a73] focus:outline-none"
+              className="w-full rounded-md border border-zinc-300 bg-white px-3 py-1.5 font-mono text-xs text-zinc-900 placeholder:text-zinc-400 focus:border-[#5c8a73] focus:outline-none dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100 dark:placeholder:text-zinc-500"
             />
           </div>
         )}
 
         <div>
-          <label className="mb-1 block text-xs font-medium text-zinc-700">
+          <label className="mb-1 block text-xs font-medium text-zinc-700 dark:text-zinc-300">
             Category
           </label>
           <select
             value={type}
             onChange={(e) => setType(e.target.value as CommunityType)}
-            className="w-full rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-sm focus:border-[#5c8a73] focus:outline-none"
+            className="w-full rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-sm text-zinc-900 focus:border-[#5c8a73] focus:outline-none dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
           >
             <option value="college">Campus</option>
             <option value="department">Department</option>
@@ -240,7 +240,7 @@ export function AdminSpacesView({
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-medium text-zinc-700">
+          <label className="mb-1 block text-xs font-medium text-zinc-700 dark:text-zinc-300">
             Description
           </label>
           <textarea
@@ -248,26 +248,26 @@ export function AdminSpacesView({
             rows={2}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            className="w-full rounded-md border border-zinc-300 px-3 py-1.5 text-sm focus:border-[#5c8a73] focus:outline-none"
+            className="w-full rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-sm text-zinc-900 focus:border-[#5c8a73] focus:outline-none dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
           />
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-medium text-zinc-700">
+          <label className="mb-1 block text-xs font-medium text-zinc-700 dark:text-zinc-300">
             Tags / Flairs (comma separated)
           </label>
           <input
             type="text"
             value={flairsInput}
             onChange={(e) => setFlairsInput(e.target.value)}
-            className="w-full rounded-md border border-zinc-300 px-3 py-1.5 text-xs focus:border-[#5c8a73] focus:outline-none"
+            className="w-full rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-xs text-zinc-900 focus:border-[#5c8a73] focus:outline-none dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
           />
         </div>
 
         {editingSlug && (
-          <div className="space-y-2 rounded-md border border-zinc-200 bg-zinc-50 p-3 text-xs">
+          <div className="space-y-2 rounded-md border border-zinc-200 bg-zinc-50 p-3 text-xs dark:border-zinc-800 dark:bg-zinc-950/60">
             <label className="flex items-center justify-between gap-2">
-              <span className="font-medium text-zinc-700">Lock Live Chat</span>
+              <span className="font-medium text-zinc-700 dark:text-zinc-300">Lock Live Chat</span>
               <input
                 type="checkbox"
                 checked={isChatLocked}
@@ -276,7 +276,7 @@ export function AdminSpacesView({
               />
             </label>
             <label className="flex items-center justify-between gap-2">
-              <span className="font-medium text-zinc-700">Lock New Posts</span>
+              <span className="font-medium text-zinc-700 dark:text-zinc-300">Lock New Posts</span>
               <input
                 type="checkbox"
                 checked={isPostLocked}
@@ -285,7 +285,7 @@ export function AdminSpacesView({
               />
             </label>
             <div>
-              <label className="mb-1 block text-[11px] font-medium text-zinc-600">
+              <label className="mb-1 block text-[11px] font-medium text-zinc-600 dark:text-zinc-400">
                 Room Slow Mode (seconds, 0 = off)
               </label>
               <input
@@ -296,7 +296,7 @@ export function AdminSpacesView({
                 onChange={(e) =>
                   setSlowModeSeconds(Math.max(0, Number(e.target.value) || 0))
                 }
-                className="w-24 rounded border border-zinc-300 bg-white px-2 py-1 font-mono text-xs"
+                className="w-24 rounded border border-zinc-300 bg-white px-2 py-1 font-mono text-xs text-zinc-900 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
               />
             </div>
           </div>
@@ -319,43 +319,43 @@ export function AdminSpacesView({
       {/* Space List */}
       <div className="space-y-3 lg:col-span-2">
         {communities.length === 0 ? (
-          <div className="rounded-lg border border-zinc-200 bg-white p-10 text-center text-xs text-zinc-400">
+          <div className="rounded-lg border border-zinc-200 bg-white p-10 text-center text-xs text-zinc-400 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-500">
             No spaces created yet.
           </div>
         ) : (
           communities.map((c) => (
             <div
               key={c._id}
-              className="rounded-lg border border-zinc-200 bg-white p-4"
+              className="rounded-lg border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900"
             >
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="text-sm font-bold text-zinc-900">{c.name}</h3>
-                    <span className="font-mono text-[11px] text-zinc-400">
+                    <h3 className="text-sm font-bold text-zinc-900 dark:text-zinc-100">{c.name}</h3>
+                    <span className="font-mono text-[11px] text-zinc-400 dark:text-zinc-500">
                       ::{c.slug}
                     </span>
-                    <span className="rounded bg-zinc-100 px-1.5 py-0.5 font-mono text-[10px] uppercase text-zinc-600">
+                    <span className="rounded bg-zinc-100 px-1.5 py-0.5 font-mono text-[10px] uppercase text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
                       {c.type}
                     </span>
                     {c.isChatLocked && (
-                      <span className="rounded bg-red-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-red-700">
+                      <span className="rounded bg-red-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-red-700 dark:bg-red-950/60 dark:text-red-300">
                         CHAT LOCKED
                       </span>
                     )}
                     {c.isPostLocked && (
-                      <span className="rounded bg-amber-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-amber-800">
+                      <span className="rounded bg-amber-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
                         POSTS LOCKED
                       </span>
                     )}
                     {c.slowModeSeconds > 0 && (
-                      <span className="inline-flex items-center gap-0.5 rounded bg-zinc-100 px-1.5 py-0.5 font-mono text-[10px] text-zinc-700">
+                      <span className="inline-flex items-center gap-0.5 rounded bg-zinc-100 px-1.5 py-0.5 font-mono text-[10px] text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">
                         <Clock className="h-2.5 w-2.5" /> {c.slowModeSeconds}s
                       </span>
                     )}
                   </div>
-                  <p className="mt-1 text-xs text-zinc-600">{c.description}</p>
-                  <p className="mt-1 font-mono text-[11px] text-zinc-500">
+                  <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">{c.description}</p>
+                  <p className="mt-1 font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
                     {c.memberCount} members · {c.postsCount} posts ·{" "}
                     {c.chatsCount} chat msgs
                   </p>
@@ -369,8 +369,8 @@ export function AdminSpacesView({
                     }
                     className={`inline-flex items-center gap-1 rounded border px-2 py-1 text-[11px] font-medium ${
                       c.isChatLocked
-                        ? "border-red-300 bg-red-50 text-red-700"
-                        : "border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50"
+                        ? "border-red-300 bg-red-50 text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300"
+                        : "border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700"
                     }`}
                     title={c.isChatLocked ? "Unlock Chat" : "Lock Chat"}
                   >
@@ -388,8 +388,8 @@ export function AdminSpacesView({
                     }
                     className={`inline-flex items-center gap-1 rounded border px-2 py-1 text-[11px] font-medium ${
                       c.isPostLocked
-                        ? "border-amber-300 bg-amber-50 text-amber-800"
-                        : "border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50"
+                        ? "border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300"
+                        : "border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700"
                     }`}
                     title={c.isPostLocked ? "Unlock Posts" : "Lock Posts"}
                   >
@@ -403,7 +403,7 @@ export function AdminSpacesView({
                   <button
                     type="button"
                     onClick={() => startEdit(c)}
-                    className="rounded border border-zinc-200 bg-white p-1.5 text-zinc-600 hover:bg-zinc-50"
+                    className="rounded border border-zinc-200 bg-white p-1.5 text-zinc-600 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700"
                     title="Edit Space"
                   >
                     <Pencil className="h-3.5 w-3.5" />
@@ -430,7 +430,7 @@ export function AdminSpacesView({
                         },
                       })
                     }
-                    className="rounded border border-red-200 bg-red-50 p-1.5 text-red-700 hover:bg-red-100"
+                    className="rounded border border-red-200 bg-red-50 p-1.5 text-red-700 hover:bg-red-100 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300 dark:hover:bg-red-950/70"
                     title="Delete Space"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
@@ -439,18 +439,18 @@ export function AdminSpacesView({
               </div>
 
               {/* Channel Moderators */}
-              <div className="mt-3 border-t border-zinc-100 pt-3">
+              <div className="mt-3 border-t border-zinc-100 pt-3 dark:border-zinc-800">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
+                  <span className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
                     <Shield className="h-3 w-3" /> Channel Mods:
                   </span>
                   {c.channelMods.length === 0 ? (
-                    <span className="text-[11px] text-zinc-400">None</span>
+                    <span className="text-[11px] text-zinc-400 dark:text-zinc-500">None</span>
                   ) : (
                     c.channelMods.map((mod) => (
                       <span
                         key={mod.userId}
-                        className="inline-flex items-center gap-1 rounded border border-[#5c8a73]/40 bg-[#5c8a73]/10 px-2 py-0.5 font-mono text-[10px] text-[#3d5e4d]"
+                        className="inline-flex items-center gap-1 rounded border border-[#5c8a73]/40 bg-[#5c8a73]/10 px-2 py-0.5 font-mono text-[10px] text-[#3d5e4d] dark:border-[#5c8a73]/50 dark:bg-[#5c8a73]/20 dark:text-[#9ed0b6]"
                       >
                         {mod.email}
                         <button
@@ -477,7 +477,7 @@ export function AdminSpacesView({
                         }))
                       }
                       placeholder="Assign mod email..."
-                      className="w-44 rounded border border-zinc-300 bg-white px-2 py-1 text-[11px] focus:border-[#5c8a73] focus:outline-none"
+                      className="w-44 rounded border border-zinc-300 bg-white px-2 py-1 text-[11px] text-zinc-900 placeholder:text-zinc-400 focus:border-[#5c8a73] focus:outline-none dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100 dark:placeholder:text-zinc-500"
                     />
                     <button
                       type="button"
@@ -488,7 +488,7 @@ export function AdminSpacesView({
                           "assign"
                         )
                       }
-                      className="rounded bg-zinc-900 px-2 py-1 text-[11px] font-semibold text-white hover:bg-zinc-800"
+                      className="rounded bg-zinc-900 px-2 py-1 text-[11px] font-semibold text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-zinc-200"
                     >
                       Add
                     </button>
@@ -617,15 +617,15 @@ export function AdminEmojisView({
     <div className="grid gap-5 lg:grid-cols-3">
       <form
         onSubmit={handleCreate}
-        className="space-y-3 self-start rounded-lg border border-zinc-200 bg-white p-5"
+        className="space-y-3 self-start rounded-lg border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900"
       >
-        <h2 className="text-sm font-bold text-zinc-900">Upload Custom Emoji</h2>
-        <p className="text-[11px] text-zinc-500">
+        <h2 className="text-sm font-bold text-zinc-900 dark:text-zinc-100">Upload Custom Emoji</h2>
+        <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
           Use lowercase letters, numbers, or underscores (2 to 24 chars).
           Uploaded PNG/WebP/JPEG images are resized to 128px automatically.
         </p>
         <div>
-          <label className="mb-1 block text-xs font-medium text-zinc-700">
+          <label className="mb-1 block text-xs font-medium text-zinc-700 dark:text-zinc-300">
             Shortcode Name
           </label>
           <input
@@ -634,11 +634,11 @@ export function AdminEmojisView({
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="e.g. jmit_badge"
-            className="w-full rounded-md border border-zinc-300 px-3 py-1.5 font-mono text-xs focus:border-[#5c8a73] focus:outline-none"
+            className="w-full rounded-md border border-zinc-300 bg-white px-3 py-1.5 font-mono text-xs text-zinc-900 placeholder:text-zinc-400 focus:border-[#5c8a73] focus:outline-none dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100 dark:placeholder:text-zinc-500"
           />
         </div>
         <div>
-          <label className="mb-1 block text-xs font-medium text-zinc-700">
+          <label className="mb-1 block text-xs font-medium text-zinc-700 dark:text-zinc-300">
             Image URL or Upload
           </label>
           <div className="flex gap-2">
@@ -648,7 +648,7 @@ export function AdminEmojisView({
               value={imageUrl}
               onChange={(e) => setImageUrl(e.target.value)}
               placeholder="https://... or upload"
-              className="min-w-0 flex-1 rounded-md border border-zinc-300 px-3 py-1.5 text-xs focus:border-[#5c8a73] focus:outline-none"
+              className="min-w-0 flex-1 rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-xs text-zinc-900 placeholder:text-zinc-400 focus:border-[#5c8a73] focus:outline-none dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100 dark:placeholder:text-zinc-500"
             />
             <input
               ref={fileRef}
@@ -669,7 +669,7 @@ export function AdminEmojisView({
             <button
               type="button"
               onClick={() => fileRef.current?.click()}
-              className="rounded-md border border-zinc-300 bg-white px-2.5 text-zinc-700 hover:bg-zinc-50"
+              className="rounded-md border border-zinc-300 bg-white px-2.5 text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700"
               title="Upload image"
             >
               <Upload className="h-4 w-4" />
@@ -678,14 +678,14 @@ export function AdminEmojisView({
         </div>
 
         {imageUrl && (
-          <div className="flex items-center gap-3 rounded-md border border-zinc-200 bg-zinc-50 p-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded border border-zinc-200 bg-white">
+          <div className="flex items-center gap-3 rounded-md border border-zinc-200 bg-zinc-50 p-3 dark:border-zinc-800 dark:bg-zinc-950/60">
+            <div className="flex h-10 w-10 items-center justify-center rounded border border-zinc-200 bg-white dark:border-zinc-700">
               <img src={imageUrl} alt="Preview" className="h-7 w-7 object-contain" />
             </div>
-            <div className="flex h-10 w-10 items-center justify-center rounded bg-zinc-900">
+            <div className="flex h-10 w-10 items-center justify-center rounded bg-zinc-900 dark:bg-zinc-950">
               <img src={imageUrl} alt="Dark preview" className="h-7 w-7 object-contain" />
             </div>
-            <span className="font-mono text-xs text-zinc-600">
+            <span className="font-mono text-xs text-zinc-600 dark:text-zinc-300">
               :{name || "preview"}:
             </span>
           </div>
@@ -700,22 +700,22 @@ export function AdminEmojisView({
         </button>
       </form>
 
-      <div className="rounded-lg border border-zinc-200 bg-white lg:col-span-2">
-        <div className="border-b border-zinc-200 px-5 py-3.5">
-          <h2 className="text-sm font-bold text-zinc-900">
+      <div className="rounded-lg border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900 lg:col-span-2">
+        <div className="border-b border-zinc-200 px-5 py-3.5 dark:border-zinc-800">
+          <h2 className="text-sm font-bold text-zinc-900 dark:text-zinc-100">
             Emoji Studio ({emojis.length})
           </h2>
-          <p className="text-[11px] text-zinc-500">
+          <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
             Only administrators can upload, rename, or delete custom emojis.
           </p>
         </div>
 
         {loading ? (
-          <div className="p-10 text-center text-xs text-zinc-400 animate-pulse">
+          <div className="animate-pulse p-10 text-center text-xs text-zinc-400 dark:text-zinc-500">
             Loading custom emojis...
           </div>
         ) : emojis.length === 0 ? (
-          <div className="p-10 text-center text-xs text-zinc-400">
+          <div className="p-10 text-center text-xs text-zinc-400 dark:text-zinc-500">
             No custom emojis uploaded yet.
           </div>
         ) : (
@@ -723,9 +723,9 @@ export function AdminEmojisView({
             {emojis.map((ce) => (
               <div
                 key={ce._id}
-                className="flex items-center gap-3 rounded-lg border border-zinc-200 p-3"
+                className="flex items-center gap-3 rounded-lg border border-zinc-200 p-3 dark:border-zinc-800"
               >
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded border border-zinc-100 bg-zinc-50">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded border border-zinc-100 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-950/60">
                   <img
                     src={ce.imageUrl}
                     alt={`:${ce.name}:`}
@@ -739,7 +739,7 @@ export function AdminEmojisView({
                         type="text"
                         value={renameVal}
                         onChange={(e) => setRenameVal(e.target.value)}
-                        className="w-28 rounded border border-zinc-300 px-1.5 py-0.5 font-mono text-xs"
+                        className="w-28 rounded border border-zinc-300 bg-white px-1.5 py-0.5 font-mono text-xs text-zinc-900 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
                       />
                       <button
                         type="button"
@@ -751,13 +751,13 @@ export function AdminEmojisView({
                       <button
                         type="button"
                         onClick={() => setEditingId(null)}
-                        className="rounded px-1.5 py-0.5 text-[10px] text-zinc-500"
+                        className="rounded px-1.5 py-0.5 text-[10px] text-zinc-500 dark:text-zinc-400"
                       >
                         Cancel
                       </button>
                     </div>
                   ) : (
-                    <p className="truncate font-mono text-xs font-semibold text-zinc-900">
+                    <p className="truncate font-mono text-xs font-semibold text-zinc-900 dark:text-zinc-100">
                       :{ce.name}:
                     </p>
                   )}
@@ -770,11 +770,11 @@ export function AdminEmojisView({
                       setCopiedId(ce._id);
                       setTimeout(() => setCopiedId(null), 1500);
                     }}
-                    className="rounded border border-zinc-200 p-1.5 text-zinc-500 hover:bg-zinc-50"
+                    className="rounded border border-zinc-200 p-1.5 text-zinc-500 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-400 dark:hover:bg-zinc-800"
                     title="Copy shortcode"
                   >
                     {copiedId === ce._id ? (
-                      <Check className="h-3.5 w-3.5 text-emerald-600" />
+                      <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
                     ) : (
                       <Copy className="h-3.5 w-3.5" />
                     )}
@@ -785,7 +785,7 @@ export function AdminEmojisView({
                       setEditingId(ce._id);
                       setRenameVal(ce.name);
                     }}
-                    className="rounded border border-zinc-200 p-1.5 text-zinc-500 hover:bg-zinc-50"
+                    className="rounded border border-zinc-200 p-1.5 text-zinc-500 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-400 dark:hover:bg-zinc-800"
                     title="Rename"
                   >
                     <Pencil className="h-3.5 w-3.5" />
@@ -816,7 +816,7 @@ export function AdminEmojisView({
                         },
                       })
                     }
-                    className="rounded border border-red-200 bg-red-50 p-1.5 text-red-700 hover:bg-red-100"
+                    className="rounded border border-red-200 bg-red-50 p-1.5 text-red-700 hover:bg-red-100 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300 dark:hover:bg-red-950/70"
                     title="Delete"
                   >
                     <Trash2 className="h-3.5 w-3.5" />

@@ -1,9 +1,19 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme inline {
   --font-sans: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
+}
+
+:root {
+  color-scheme: light;
+}
+
+html.dark {
+  color-scheme: dark;
 }
 
 html,
@@ -13,6 +23,12 @@ body {
   font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
   touch-action: manipulation;
   overscroll-behavior-y: none;
+}
+
+html.dark,
+html.dark body {
+  background-color: #09090b;
+  color: #f4f4f5;
 }
 
 ::-webkit-scrollbar {
@@ -31,6 +47,14 @@ body {
 
 ::-webkit-scrollbar-thumb:hover {
   background: #a1a1aa;
+}
+
+html.dark ::-webkit-scrollbar-thumb {
+  background: #3f3f46;
+}
+
+html.dark ::-webkit-scrollbar-thumb:hover {
+  background: #52525b;
 }
 
 @keyframes preloader {
@@ -62,14 +86,11 @@ html[data-first-visit="1"] #portal-preloader {
   display: flex;
 }
 
-/* Prevent iOS/mobile browsers from auto-zooming on input focus */
-@media (pointer: coarse), (max-width: 767px) {
-  input,
-  textarea,
-  select {
-    font-size: 16px !important;
-  }
+html.dark #portal-preloader {
+  background-color: #09090b;
 }
+
+/* iOS input zoom is prevented via viewport maximumScale=1 in layout.tsx so inputs keep compact sizing */
 
 @keyframes slide-in-left {
   from {

@@ -28,6 +28,7 @@ import {
   Unlock,
   Trash2,
   Settings,
+  Check,
 } from "lucide-react";
 import type {
   CommunityDTO,
@@ -558,12 +559,12 @@ export function PortalShell({
   }
 
   const sidebarContent = (
-    <div className="flex h-full flex-col bg-white text-zinc-700">
-      <div className="flex items-center justify-between border-b border-zinc-200 px-4 py-3 lg:hidden">
-        <span className="text-sm font-bold text-zinc-900">Communities</span>
+    <div className="flex h-full flex-col bg-white text-zinc-700 dark:bg-zinc-900 dark:text-zinc-300">
+      <div className="flex items-center justify-between border-b border-zinc-200 px-4 py-3 dark:border-zinc-800 lg:hidden">
+        <span className="text-sm font-bold text-zinc-900 dark:text-zinc-100">Communities</span>
         <button
           onClick={() => setMobileMenuOpen(false)}
-          className="rounded p-1 text-zinc-500 hover:bg-zinc-100"
+          className="rounded p-1 text-zinc-500 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800"
         >
           <X className="h-4 w-4" />
         </button>
@@ -575,13 +576,13 @@ export function PortalShell({
             onClick={() => selectSpace("all")}
             className={`flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-[13px] font-medium transition ${
               activeSlug === "all"
-                ? "bg-[#5c8a73]/12 font-semibold text-zinc-950"
-                : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900"
+                ? "bg-[#5c8a73]/12 font-semibold text-zinc-950 dark:bg-[#5c8a73]/20 dark:text-zinc-50"
+                : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800/80 dark:hover:text-zinc-100"
             }`}
           >
             <Home
               className={`h-4 w-4 ${
-                activeSlug === "all" ? "text-[#5c8a73]" : "text-zinc-400"
+                activeSlug === "all" ? "text-[#5c8a73] dark:text-[#7fb399]" : "text-zinc-400 dark:text-zinc-500"
               }`}
             />
             <span>Home Feed</span>
@@ -591,13 +592,13 @@ export function PortalShell({
             onClick={() => (user ? selectSpace("home") : setAuthOpen(true))}
             className={`flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-[13px] font-medium transition ${
               activeSlug === "home"
-                ? "bg-[#5c8a73]/12 font-semibold text-zinc-950"
-                : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900"
+                ? "bg-[#5c8a73]/12 font-semibold text-zinc-950 dark:bg-[#5c8a73]/20 dark:text-zinc-50"
+                : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800/80 dark:hover:text-zinc-100"
             }`}
           >
             <Bookmark
               className={`h-4 w-4 ${
-                activeSlug === "home" ? "text-[#5c8a73]" : "text-zinc-400"
+                activeSlug === "home" ? "text-[#5c8a73] dark:text-[#7fb399]" : "text-zinc-400 dark:text-zinc-500"
               }`}
             />
             <span>Joined</span>
@@ -607,13 +608,13 @@ export function PortalShell({
             onClick={() => (user ? selectSpace("__dm__") : setAuthOpen(true))}
             className={`flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-[13px] font-medium transition ${
               activeSlug === "__dm__"
-                ? "bg-[#5c8a73]/12 font-semibold text-zinc-950"
-                : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900"
+                ? "bg-[#5c8a73]/12 font-semibold text-zinc-950 dark:bg-[#5c8a73]/20 dark:text-zinc-50"
+                : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800/80 dark:hover:text-zinc-100"
             }`}
           >
             <MessageSquare
               className={`h-4 w-4 ${
-                activeSlug === "__dm__" ? "text-[#5c8a73]" : "text-zinc-400"
+                activeSlug === "__dm__" ? "text-[#5c8a73] dark:text-[#7fb399]" : "text-zinc-400 dark:text-zinc-500"
               }`}
             />
             <span>Direct Messages</span>
@@ -627,14 +628,14 @@ export function PortalShell({
 
         {loadingCommunities && communities.length === 0 ? (
           <div className="space-y-2 px-2.5 py-2">
-            <div className="h-3 w-24 rounded bg-zinc-200 animate-pulse" />
-            <div className="h-7 w-full rounded bg-zinc-100 animate-pulse" />
-            <div className="h-7 w-full rounded bg-zinc-100 animate-pulse" />
-            <div className="h-7 w-4/5 rounded bg-zinc-100 animate-pulse" />
+            <div className="h-3 w-24 rounded bg-zinc-200 animate-pulse dark:bg-zinc-800" />
+            <div className="h-7 w-full rounded bg-zinc-100 animate-pulse dark:bg-zinc-800/70" />
+            <div className="h-7 w-full rounded bg-zinc-100 animate-pulse dark:bg-zinc-800/70" />
+            <div className="h-7 w-4/5 rounded bg-zinc-100 animate-pulse dark:bg-zinc-800/70" />
           </div>
         ) : communities.length === 0 ? (
-          <div className="rounded-md border border-dashed border-zinc-200 p-3 text-center">
-            <p className="text-xs text-zinc-500">No spaces created yet.</p>
+          <div className="rounded-md border border-dashed border-zinc-200 p-3 text-center dark:border-zinc-800">
+            <p className="text-xs text-zinc-500 dark:text-zinc-400">No spaces created yet.</p>
             <button
               disabled={isUnverified}
               onClick={() =>
@@ -653,7 +654,7 @@ export function PortalShell({
           return (
             <div key={type}>
               <div className="mb-1 flex items-center justify-between px-2.5">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
                   {label}
                 </span>
                 {type === "club" && !isUnverified && (
@@ -661,7 +662,7 @@ export function PortalShell({
                     onClick={() =>
                       user ? setCreateCommunityOpen(true) : setAuthOpen(true)
                     }
-                    className="rounded p-0.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-800"
+                    className="rounded p-0.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-800 dark:text-zinc-500 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
                     title="Create community"
                   >
                     <Plus className="h-3.5 w-3.5" />
@@ -679,10 +680,12 @@ export function PortalShell({
                       onClick={() => selectSpace(c.slug)}
                       className={`flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-[13px] transition ${
                         isActive
-                          ? "border-l-2 border-[#5c8a73] bg-[#5c8a73]/10 font-semibold text-zinc-950"
+                          ? "border-l-2 border-[#5c8a73] bg-[#5c8a73]/10 font-semibold text-zinc-950 dark:bg-[#5c8a73]/15 dark:text-zinc-50"
                           : unread > 0
-                            ? "font-bold text-zinc-950 hover:bg-zinc-100"
-                            : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900"
+                            ? "font-bold text-zinc-950 hover:bg-zinc-100 dark:text-zinc-50 dark:hover:bg-zinc-800/80"
+                            : c.joined
+                              ? "font-medium text-zinc-800 hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-zinc-800/80"
+                              : "text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800/70 dark:hover:text-zinc-100"
                       }`}
                     >
                       <span className="truncate">{c.name}</span>
@@ -692,9 +695,12 @@ export function PortalShell({
                         </span>
                       ) : c.joined ? (
                         <span
-                          className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#5c8a73]"
+                          className="inline-flex shrink-0 items-center text-zinc-400 dark:text-zinc-500"
                           title="Joined"
-                        />
+                          aria-label="Joined"
+                        >
+                          <Check className="h-3.5 w-3.5" />
+                        </span>
                       ) : null}
                     </button>
                   );
@@ -707,7 +713,7 @@ export function PortalShell({
       </div>
 
       {/* Bottom Account & Settings Bar (Discord-style) */}
-      <div className="shrink-0 border-t border-zinc-200 bg-zinc-50/90 p-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))]">
+      <div className="shrink-0 border-t border-zinc-200 bg-zinc-50/90 p-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] dark:border-zinc-800 dark:bg-zinc-950/70">
         {user ? (
           <div className="flex items-center justify-between gap-2">
             <button
@@ -716,22 +722,22 @@ export function PortalShell({
                 setProfileOpen(true);
                 setMobileMenuOpen(false);
               }}
-              className="flex min-w-0 flex-1 items-center gap-2 rounded-md p-1 text-left transition hover:bg-zinc-200/60"
+              className="flex min-w-0 flex-1 items-center gap-2 rounded-md p-1 text-left transition hover:bg-zinc-200/60 dark:hover:bg-zinc-800"
               title="Account Settings"
             >
-              <div className="relative flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[#5c8a73]/15 font-mono text-xs font-semibold text-[#3d5e4d]">
+              <div className="relative flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[#5c8a73]/15 font-mono text-xs font-semibold text-[#3d5e4d] dark:bg-[#5c8a73]/25 dark:text-[#9ed0b6]">
                 {(user.name?.[0] || "J").toUpperCase()}
                 <span
-                  className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-emerald-500 ring-2 ring-zinc-50"
+                  className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-emerald-500 ring-2 ring-zinc-50 dark:ring-zinc-950"
                   title="Online"
                 />
               </div>
               <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-1 truncate text-xs font-semibold text-zinc-900">
+                <div className="flex items-center gap-1 truncate text-xs font-semibold text-zinc-900 dark:text-zinc-100">
                   <span className="truncate">{user.name}</span>
                   <VerifiedBadge verified={user.emailVerified} />
                 </div>
-                <div className="font-mono text-[10px] text-zinc-500">
+                <div className="font-mono text-[10px] text-zinc-500 dark:text-zinc-400">
                   {user.department || "GEN"} &apos;
                   {user.batchYear?.slice(-2) || "27"}
                 </div>
@@ -743,7 +749,7 @@ export function PortalShell({
                 <Link
                   href="/admin"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="rounded p-1.5 text-zinc-500 hover:bg-zinc-200/70 hover:text-[#5c8a73]"
+                  className="rounded p-1.5 text-zinc-500 hover:bg-zinc-200/70 hover:text-[#5c8a73] dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-[#7fb399]"
                   title={user.role === "admin" ? "Admin Panel" : "Mod Panel"}
                   aria-label="Admin Panel"
                 >
@@ -756,7 +762,7 @@ export function PortalShell({
                   setProfileOpen(true);
                   setMobileMenuOpen(false);
                 }}
-                className="rounded p-1.5 text-zinc-500 hover:bg-zinc-200/70 hover:text-zinc-900"
+                className="rounded p-1.5 text-zinc-500 hover:bg-zinc-200/70 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
                 title="Account Settings"
                 aria-label="Account Settings"
               >
@@ -765,7 +771,7 @@ export function PortalShell({
               <button
                 type="button"
                 onClick={() => signOut()}
-                className="rounded p-1.5 text-zinc-500 hover:bg-red-50 hover:text-red-600"
+                className="rounded p-1.5 text-zinc-500 hover:bg-red-50 hover:text-red-600 dark:text-zinc-400 dark:hover:bg-red-950/40 dark:hover:text-red-400"
                 title="Log out"
                 aria-label="Log out"
               >
@@ -781,7 +787,7 @@ export function PortalShell({
                 openAuth("login");
                 setMobileMenuOpen(false);
               }}
-              className="flex-1 rounded-md border border-zinc-300 bg-white py-1.5 text-xs font-semibold text-zinc-800 transition hover:bg-zinc-100"
+              className="flex-1 rounded-md border border-zinc-300 bg-white py-1.5 text-xs font-semibold text-zinc-800 transition hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700"
             >
               Log In
             </button>
@@ -797,12 +803,12 @@ export function PortalShell({
             </button>
           </div>
         )}
-        <div className="mt-2 flex items-center justify-center gap-2.5 text-[10px] text-zinc-400">
-          <Link href="/terms" className="hover:text-zinc-600 hover:underline">
+        <div className="mt-2 flex items-center justify-center gap-2.5 text-[10px] text-zinc-400 dark:text-zinc-500">
+          <Link href="/terms" className="hover:text-zinc-600 hover:underline dark:hover:text-zinc-300">
             Terms
           </Link>
           <span>·</span>
-          <Link href="/privacy" className="hover:text-zinc-600 hover:underline">
+          <Link href="/privacy" className="hover:text-zinc-600 hover:underline dark:hover:text-zinc-300">
             Privacy
           </Link>
         </div>
@@ -855,14 +861,14 @@ export function PortalShell({
           }
         }
       }}
-      className="fixed inset-x-0 flex flex-col overflow-hidden bg-[#f5f5f5] text-[#111111]"
+      className="fixed inset-x-0 flex flex-col overflow-hidden bg-[#f5f5f5] text-[#111111] dark:bg-zinc-950 dark:text-zinc-100"
     >
       {/* Top Navbar */}
-      <header className="relative z-20 flex h-[52px] shrink-0 items-center justify-between gap-4 border-b border-zinc-200 bg-white px-4">
+      <header className="relative z-20 flex h-[52px] shrink-0 items-center justify-between gap-4 border-b border-zinc-200 bg-white px-4 dark:border-zinc-800 dark:bg-zinc-900">
         <div className="flex items-center gap-3">
           <button
             onClick={() => setMobileMenuOpen(true)}
-            className="relative rounded-md p-1.5 text-zinc-600 hover:bg-zinc-100 lg:hidden"
+            className="relative rounded-md p-1.5 text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800 lg:hidden"
             aria-label="Open communities"
           >
             <Menu className="h-5 w-5" />
@@ -880,9 +886,9 @@ export function PortalShell({
             <img
               src="/portal-logo.png"
               alt="The Portal"
-              className="h-10 w-10 object-contain"
+              className="h-10 w-10 object-contain dark:invert"
             />
-            <span className="hidden text-[15px] font-bold tracking-tight text-zinc-900 sm:inline">
+            <span className="hidden text-[15px] font-bold tracking-tight text-zinc-900 dark:text-zinc-100 sm:inline">
               The Portal
             </span>
           </button>
@@ -890,13 +896,13 @@ export function PortalShell({
 
         {/* Search */}
         <div className="relative max-w-lg flex-1">
-          <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-zinc-400" />
+          <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-zinc-400 dark:text-zinc-500" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search The Portal..."
-            className="w-full rounded-md border border-transparent bg-zinc-100 py-1.5 pl-8 pr-3 text-[13px] text-zinc-900 placeholder-zinc-500 transition focus:border-[#5c8a73] focus:bg-white focus:outline-none"
+            className="w-full rounded-md border border-transparent bg-zinc-100 py-1.5 pl-8 pr-3 text-[13px] text-zinc-900 placeholder-zinc-500 transition focus:border-[#5c8a73] focus:bg-white focus:outline-none dark:bg-zinc-800 dark:text-zinc-100 dark:placeholder-zinc-400 dark:focus:bg-zinc-900"
           />
         </div>
 
@@ -908,8 +914,8 @@ export function PortalShell({
               onClick={() => selectSpace("__dm__")}
               className={`relative rounded-md border p-1.5 transition ${
                 activeSlug === "__dm__"
-                  ? "border-[#5c8a73] bg-[#5c8a73]/10 text-[#3d5e4d]"
-                  : "border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
+                  ? "border-[#5c8a73] bg-[#5c8a73]/10 text-[#3d5e4d] dark:bg-[#5c8a73]/20 dark:text-[#9ed0b6]"
+                  : "border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700 dark:hover:text-zinc-100"
               }`}
               title="Direct Messages"
               aria-label="Direct Messages"
@@ -926,10 +932,10 @@ export function PortalShell({
           {isModOrAdmin && (
             <Link
               href="/admin"
-              className="inline-flex items-center gap-1 rounded-md border border-zinc-300 bg-white px-2 py-1.5 text-xs font-semibold text-zinc-800 hover:bg-zinc-50 sm:px-2.5"
+              className="inline-flex items-center gap-1 rounded-md border border-zinc-300 bg-white px-2 py-1.5 text-xs font-semibold text-zinc-800 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700 sm:px-2.5"
               title={user?.role === "admin" ? "Admin Panel" : "Mod Panel"}
             >
-              <Shield className="h-3.5 w-3.5 text-[#5c8a73]" />
+              <Shield className="h-3.5 w-3.5 text-[#5c8a73] dark:text-[#7fb399]" />
               <span className="hidden sm:inline">
                 {user?.role === "admin" ? "Admin" : "Mod"}
               </span>
@@ -957,7 +963,7 @@ export function PortalShell({
             <div className="flex items-center gap-1.5">
               <button
                 onClick={() => openAuth("login")}
-                className="rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-zinc-800 transition hover:bg-zinc-50 sm:px-3"
+                className="rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-zinc-800 transition hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700 sm:px-3"
               >
                 Log In
               </button>
@@ -973,7 +979,7 @@ export function PortalShell({
       </header>
 
       {siteConfig?.readOnlyMode && (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-red-200 bg-red-50 px-4 py-2 text-xs font-medium text-red-900">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-red-200 bg-red-50 px-4 py-2 text-xs font-medium text-red-900 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-200">
           <span className="inline-flex items-center gap-1.5">
             <Lock className="h-3.5 w-3.5 shrink-0" />
             {siteConfig.readOnlyMessage ||
@@ -988,12 +994,12 @@ export function PortalShell({
           <div
             className={`flex items-center justify-between gap-3 border-b px-4 py-2 text-xs font-medium ${
               siteConfig.announcementType === "urgent"
-                ? "border-red-200 bg-red-50 text-red-900"
+                ? "border-red-200 bg-red-50 text-red-900 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-200"
                 : siteConfig.announcementType === "warning"
-                  ? "border-amber-200 bg-amber-50 text-amber-900"
+                  ? "border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200"
                   : siteConfig.announcementType === "success"
-                    ? "border-[#5c8a73]/30 bg-[#5c8a73]/10 text-[#2d483a]"
-                    : "border-zinc-200 bg-zinc-50 text-zinc-800"
+                    ? "border-[#5c8a73]/30 bg-[#5c8a73]/10 text-[#2d483a] dark:border-[#5c8a73]/40 dark:bg-[#5c8a73]/20 dark:text-[#b4dec8]"
+                    : "border-zinc-200 bg-zinc-50 text-zinc-800 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200"
             }`}
           >
             <div className="min-w-0 flex-1">
@@ -1029,13 +1035,13 @@ export function PortalShell({
         )}
 
       {isUnverified && (
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-amber-200 bg-amber-50 px-4 py-2.5 text-xs text-amber-900">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-amber-200 bg-amber-50 px-4 py-2.5 text-xs text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200">
           <span>
             Your email (<strong>{user?.email}</strong>) is not verified.
             Posting, voting, commenting, joining spaces, and live chat are
             disabled until you verify.
             {resendMsg && (
-              <span className="ml-2 font-semibold text-emerald-700">
+              <span className="ml-2 font-semibold text-emerald-700 dark:text-emerald-400">
                 {resendMsg}
               </span>
             )}
@@ -1053,7 +1059,7 @@ export function PortalShell({
 
       {/* 3-Column Workspace */}
       <div className="flex min-h-0 flex-1">
-        <aside className="hidden w-56 shrink-0 border-r border-zinc-200 lg:block">
+        <aside className="hidden w-56 shrink-0 border-r border-zinc-200 dark:border-zinc-800 lg:block">
           {sidebarContent}
         </aside>
 
@@ -1064,13 +1070,13 @@ export function PortalShell({
           aria-hidden={!mobileMenuOpen}
         >
           <div
-            className={`fixed inset-0 bg-black/30 transition-opacity duration-200 ease-out ${
+            className={`fixed inset-0 bg-black/40 transition-opacity duration-200 ease-out dark:bg-black/60 ${
               mobileMenuOpen ? "opacity-100" : "opacity-0"
             }`}
             onClick={() => setMobileMenuOpen(false)}
           />
           <div
-            className={`fixed inset-y-0 left-0 w-64 border-r border-zinc-200 bg-white transition-transform duration-200 ease-out will-change-transform ${
+            className={`fixed inset-y-0 left-0 w-64 border-r border-zinc-200 bg-white transition-transform duration-200 ease-out will-change-transform dark:border-zinc-800 dark:bg-zinc-900 ${
               mobileMenuOpen ? "translate-x-0" : "-translate-x-full"
             }`}
           >
@@ -1082,7 +1088,7 @@ export function PortalShell({
         <main
           className={
             activeSlug === "__dm__"
-              ? "flex min-w-0 flex-1 flex-col overflow-hidden bg-white"
+              ? "flex min-w-0 flex-1 flex-col overflow-hidden bg-white dark:bg-zinc-950"
               : activeTab === "chat" && activeCommunity
                 ? "flex min-w-0 flex-1 flex-col overflow-hidden px-2.5 py-2.5 sm:px-6 sm:py-4"
                 : "min-w-0 flex-1 overflow-y-auto px-4 py-5 sm:px-6"
@@ -1101,7 +1107,7 @@ export function PortalShell({
             {/* Active Community Header */}
             {activeCommunity && (
               <div
-                className={`rounded-lg border border-zinc-200 border-t-[3px] border-t-[#5c8a73] bg-white ${
+                className={`rounded-lg border border-zinc-200 border-t-[3px] border-t-[#5c8a73] bg-white dark:border-zinc-800 dark:border-t-[#5c8a73] dark:bg-zinc-900 ${
                   activeTab === "chat"
                     ? `mb-2 shrink-0 p-3 sm:mb-3 sm:p-4 ${
                         keyboardOpen ? "hidden sm:block" : ""
@@ -1112,15 +1118,15 @@ export function PortalShell({
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div>
                     <div className="flex items-center gap-2">
-                      <h1 className="text-xl font-bold tracking-tight text-zinc-900">
+                      <h1 className="text-xl font-bold tracking-tight text-zinc-900 dark:text-zinc-100">
                         {activeCommunity.name}
                       </h1>
-                      <span className="rounded border border-[#d1b0b3]/70 bg-[#d1b0b3]/20 px-1.5 py-0.5 font-mono text-[11px] text-[#6b4347]">
+                      <span className="rounded border border-[#d1b0b3]/70 bg-[#d1b0b3]/20 px-1.5 py-0.5 font-mono text-[11px] text-[#6b4347] dark:border-[#d1b0b3]/35 dark:bg-[#d1b0b3]/15 dark:text-[#e6c9cc]">
                         ::{activeCommunity.slug}
                       </span>
                     </div>
                     <p
-                      className={`mt-1 text-sm text-zinc-600 ${
+                      className={`mt-1 text-sm text-zinc-600 dark:text-zinc-400 ${
                         activeTab === "chat" ? "hidden sm:block" : ""
                       }`}
                     >
@@ -1129,7 +1135,7 @@ export function PortalShell({
                   </div>
 
                   <div className="flex items-center gap-2.5">
-                    <span className="flex items-center gap-1 font-mono text-xs text-zinc-500">
+                    <span className="flex items-center gap-1 font-mono text-xs text-zinc-500 dark:text-zinc-400">
                       <Users className="h-3.5 w-3.5" />
                       {activeCommunity.memberCount}
                     </span>
@@ -1138,7 +1144,7 @@ export function PortalShell({
                       onClick={() => handleToggleJoin(activeCommunity.slug)}
                       className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${
                         activeCommunity.joined
-                          ? "border border-zinc-300 bg-white text-zinc-800 hover:bg-zinc-50"
+                          ? "border border-zinc-300 bg-white text-zinc-800 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700"
                           : "bg-[#5c8a73] text-white hover:bg-[#4d7661]"
                       }`}
                     >
@@ -1147,13 +1153,13 @@ export function PortalShell({
                   </div>
                 </div>
 
-                <div className="mt-3 flex items-center gap-4 border-t border-zinc-100 pt-2.5 text-xs font-semibold">
+                <div className="mt-3 flex items-center gap-4 border-t border-zinc-100 pt-2.5 text-xs font-semibold dark:border-zinc-800">
                   <button
                     onClick={() => setActiveTab("feed")}
                     className={`flex items-center gap-1.5 pb-1 transition ${
                       activeTab === "feed"
-                        ? "border-b-2 border-[#5c8a73] text-zinc-900"
-                        : "text-zinc-500 hover:text-zinc-800"
+                        ? "border-b-2 border-[#5c8a73] text-zinc-900 dark:text-zinc-100"
+                        : "text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200"
                     }`}
                   >
                     <Layers className="h-3.5 w-3.5" />
@@ -1163,11 +1169,11 @@ export function PortalShell({
                     onClick={() => setActiveTab("chat")}
                     className={`flex items-center gap-1.5 pb-1 transition ${
                       activeTab === "chat"
-                        ? "border-b-2 border-[#5c8a73] text-zinc-900"
-                        : "text-zinc-500 hover:text-zinc-800"
+                        ? "border-b-2 border-[#5c8a73] text-zinc-900 dark:text-zinc-100"
+                        : "text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200"
                     }`}
                   >
-                    <Radio className="h-3.5 w-3.5 text-emerald-600" />
+                    <Radio className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
                     <span>Live Chat</span>
                     {(chatUnread[activeCommunity.slug] || 0) > 0 && (
                       <span className="rounded-full bg-[#5c8a73] px-1.5 py-0.5 font-mono text-[10px] font-bold leading-none text-white">
@@ -1209,19 +1215,19 @@ export function PortalShell({
             ) : (
               <>
                 {/* Sort & Filter Bar */}
-                <div className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-zinc-200 bg-white px-3 py-2">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-zinc-200 bg-white px-3 py-2 dark:border-zinc-800 dark:bg-zinc-900">
                   <div className="flex items-center gap-1 text-xs font-semibold">
                     <button
                       onClick={() => setSort("hot")}
                       className={`flex items-center gap-1.5 rounded-md px-2.5 py-1 transition ${
                         sort === "hot"
-                          ? "bg-zinc-100 text-zinc-950"
-                          : "text-zinc-500 hover:bg-zinc-50 hover:text-zinc-800"
+                          ? "bg-zinc-100 text-zinc-950 dark:bg-zinc-800 dark:text-zinc-50"
+                          : "text-zinc-500 hover:bg-zinc-50 hover:text-zinc-800 dark:text-zinc-400 dark:hover:bg-zinc-800/60 dark:hover:text-zinc-200"
                       }`}
                     >
                       <Flame
                         className={`h-3.5 w-3.5 ${
-                          sort === "hot" ? "text-[#5c8a73]" : "text-zinc-400"
+                          sort === "hot" ? "text-[#5c8a73] dark:text-[#7fb399]" : "text-zinc-400 dark:text-zinc-500"
                         }`}
                       />
                       Hot
@@ -1230,13 +1236,13 @@ export function PortalShell({
                       onClick={() => setSort("new")}
                       className={`flex items-center gap-1.5 rounded-md px-2.5 py-1 transition ${
                         sort === "new"
-                          ? "bg-zinc-100 text-zinc-950"
-                          : "text-zinc-500 hover:bg-zinc-50 hover:text-zinc-800"
+                          ? "bg-zinc-100 text-zinc-950 dark:bg-zinc-800 dark:text-zinc-50"
+                          : "text-zinc-500 hover:bg-zinc-50 hover:text-zinc-800 dark:text-zinc-400 dark:hover:bg-zinc-800/60 dark:hover:text-zinc-200"
                       }`}
                     >
                       <Clock
                         className={`h-3.5 w-3.5 ${
-                          sort === "new" ? "text-[#5c8a73]" : "text-zinc-400"
+                          sort === "new" ? "text-[#5c8a73] dark:text-[#7fb399]" : "text-zinc-400 dark:text-zinc-500"
                         }`}
                       />
                       New
@@ -1245,13 +1251,13 @@ export function PortalShell({
                       onClick={() => setSort("top")}
                       className={`flex items-center gap-1.5 rounded-md px-2.5 py-1 transition ${
                         sort === "top"
-                          ? "bg-zinc-100 text-zinc-950"
-                          : "text-zinc-500 hover:bg-zinc-50 hover:text-zinc-800"
+                          ? "bg-zinc-100 text-zinc-950 dark:bg-zinc-800 dark:text-zinc-50"
+                          : "text-zinc-500 hover:bg-zinc-50 hover:text-zinc-800 dark:text-zinc-400 dark:hover:bg-zinc-800/60 dark:hover:text-zinc-200"
                       }`}
                     >
                       <Trophy
                         className={`h-3.5 w-3.5 ${
-                          sort === "top" ? "text-[#5c8a73]" : "text-zinc-400"
+                          sort === "top" ? "text-[#5c8a73] dark:text-[#7fb399]" : "text-zinc-400 dark:text-zinc-500"
                         }`}
                       />
                       Top
@@ -1265,7 +1271,7 @@ export function PortalShell({
                         className={`rounded px-2 py-0.5 text-[11px] font-medium ${
                           flairFilter === ""
                             ? "bg-[#5c8a73] text-white"
-                            : "text-zinc-500 hover:bg-zinc-100"
+                            : "text-zinc-500 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800"
                         }`}
                       >
                         All
@@ -1278,7 +1284,7 @@ export function PortalShell({
                           }
                           className={`rounded border px-2 py-0.5 text-[11px] font-semibold transition ${
                             flairFilter === f
-                              ? "ring-2 ring-zinc-900 ring-offset-1 " +
+                              ? "ring-2 ring-zinc-900 ring-offset-1 dark:ring-zinc-100 dark:ring-offset-zinc-900 " +
                                 getTagStyle(f)
                               : getTagStyle(f) + " opacity-85 hover:opacity-100"
                           }`}
@@ -1292,15 +1298,15 @@ export function PortalShell({
 
                 {/* Feed List */}
                 {loadingPosts ? (
-                  <div className="rounded-lg border border-zinc-200 bg-white p-10 text-center text-sm text-zinc-500">
+                  <div className="rounded-lg border border-zinc-200 bg-white p-10 text-center text-sm text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
                     Loading posts...
                   </div>
                 ) : posts.length === 0 ? (
-                  <div className="rounded-lg border border-zinc-200 bg-white p-10 text-center">
-                    <h3 className="text-base font-bold text-zinc-900">
+                  <div className="rounded-lg border border-zinc-200 bg-white p-10 text-center dark:border-zinc-800 dark:bg-zinc-900">
+                    <h3 className="text-base font-bold text-zinc-900 dark:text-zinc-100">
                       No posts here yet
                     </h3>
-                    <p className="mt-1 text-sm text-zinc-500">
+                    <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
                       {communities.length === 0
                         ? "Create your first campus space to start posting."
                         : "Be the first to start a discussion in this community."}
@@ -1325,21 +1331,21 @@ export function PortalShell({
                     </button>
                   </div>
                 ) : (
-                  <div className="divide-y divide-zinc-200 overflow-hidden rounded-lg border border-zinc-200 bg-white">
+                  <div className="divide-y divide-zinc-200 overflow-hidden rounded-lg border border-zinc-200 bg-white dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-900">
                     {posts.map((post) => (
                       <article
                         key={post._id}
-                        className="flex transition hover:bg-zinc-50/60"
+                        className="flex transition hover:bg-zinc-50/60 dark:hover:bg-zinc-800/40"
                       >
                         {/* Left Vote Rail */}
                         <div className="flex w-11 shrink-0 flex-col items-center gap-0.5 py-3.5">
                           <button
                             disabled={isUnverified}
                             onClick={() => handleVote(post._id, 1)}
-                            className={`rounded p-1 transition hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-45 ${
+                            className={`rounded p-1 transition hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-45 dark:hover:bg-zinc-800 ${
                               post.userVote === 1
-                                ? "text-[#5c8a73]"
-                                : "text-zinc-400 hover:text-zinc-700"
+                                ? "text-[#5c8a73] dark:text-[#7fb399]"
+                                : "text-zinc-400 hover:text-zinc-700 dark:text-zinc-500 dark:hover:text-zinc-200"
                             }`}
                             aria-label="Upvote"
                           >
@@ -1348,10 +1354,10 @@ export function PortalShell({
                           <span
                             className={`font-mono text-xs font-semibold tabular-nums ${
                               post.userVote === 1
-                                ? "text-[#5c8a73]"
+                                ? "text-[#5c8a73] dark:text-[#7fb399]"
                                 : post.userVote === -1
-                                  ? "text-blue-600"
-                                  : "text-zinc-700"
+                                  ? "text-blue-600 dark:text-blue-400"
+                                  : "text-zinc-700 dark:text-zinc-300"
                             }`}
                           >
                             {post.score}
@@ -1359,10 +1365,10 @@ export function PortalShell({
                           <button
                             disabled={isUnverified}
                             onClick={() => handleVote(post._id, -1)}
-                            className={`rounded p-1 transition hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-45 ${
+                            className={`rounded p-1 transition hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-45 dark:hover:bg-zinc-800 ${
                               post.userVote === -1
-                                ? "text-blue-600"
-                                : "text-zinc-400 hover:text-zinc-700"
+                                ? "text-blue-600 dark:text-blue-400"
+                                : "text-zinc-400 hover:text-zinc-700 dark:text-zinc-500 dark:hover:text-zinc-200"
                             }`}
                             aria-label="Downvote"
                           >
@@ -1372,12 +1378,12 @@ export function PortalShell({
 
                         {/* Post Content */}
                         <div className="min-w-0 flex-1 py-3.5 pr-4">
-                          <div className="flex flex-wrap items-center gap-1.5 text-xs text-zinc-500">
+                          <div className="flex flex-wrap items-center gap-1.5 text-xs text-zinc-500 dark:text-zinc-400">
                             <button
                               onClick={() =>
                                 selectSpace(post.community?.slug || "general")
                               }
-                              className="font-semibold text-zinc-900 hover:underline"
+                              className="font-semibold text-zinc-900 hover:underline dark:text-zinc-100"
                             >
                               {post.community?.name || "General"}
                             </button>
@@ -1388,7 +1394,7 @@ export function PortalShell({
                                 verified={post.author?.emailVerified}
                               />
                               {post.author?.department && (
-                                <span className="text-zinc-400">
+                                <span className="text-zinc-400 dark:text-zinc-500">
                                   ({post.author.department} &apos;
                                   {post.author.batchYear?.slice(-2) || "27"})
                                 </span>
@@ -1403,7 +1409,7 @@ export function PortalShell({
                               </span>
                             )}
                             {post.isLocked && (
-                              <span className="inline-flex items-center gap-1 rounded bg-zinc-700 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-white">
+                              <span className="inline-flex items-center gap-1 rounded bg-zinc-700 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-white dark:bg-zinc-600">
                                 <Lock className="h-2.5 w-2.5" />
                                 LOCKED
                               </span>
@@ -1421,18 +1427,18 @@ export function PortalShell({
                             href={`/post/${post._id}`}
                             className="mt-1.5 block w-full text-left"
                           >
-                            <h2 className="text-[16px] font-semibold leading-snug tracking-tight text-zinc-900 hover:text-[#4d7661]">
+                            <h2 className="text-[16px] font-semibold leading-snug tracking-tight text-zinc-900 hover:text-[#4d7661] dark:text-zinc-100 dark:hover:text-[#7fb399]">
                               {post.title}
                             </h2>
-                            <p className="mt-1 line-clamp-2 whitespace-pre-wrap text-[14px] leading-relaxed text-zinc-600">
+                            <p className="mt-1 line-clamp-2 whitespace-pre-wrap text-[14px] leading-relaxed text-zinc-600 dark:text-zinc-400">
                               {post.content}
                             </p>
                           </Link>
 
-                          <div className="mt-2.5 flex flex-wrap items-center gap-4 text-xs font-medium text-zinc-500">
+                          <div className="mt-2.5 flex flex-wrap items-center gap-4 text-xs font-medium text-zinc-500 dark:text-zinc-400">
                             <Link
                               href={`/post/${post._id}`}
-                              className="inline-flex items-center gap-1.5 rounded px-1.5 py-1 transition hover:bg-zinc-100 hover:text-zinc-900"
+                              className="inline-flex items-center gap-1.5 rounded px-1.5 py-1 transition hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
                             >
                               <MessageSquare className="h-3.5 w-3.5" />
                               <span className="tabular-nums">
@@ -1448,7 +1454,7 @@ export function PortalShell({
                                 href={post.mediaUrl}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="inline-flex items-center gap-1 rounded px-1.5 py-1 text-[#5c8a73] hover:bg-zinc-100"
+                                className="inline-flex items-center gap-1 rounded px-1.5 py-1 text-[#5c8a73] hover:bg-zinc-100 dark:text-[#7fb399] dark:hover:bg-zinc-800"
                               >
                                 <ExternalLink className="h-3.5 w-3.5" />
                                 Link
@@ -1466,7 +1472,7 @@ export function PortalShell({
                                   className={`inline-flex items-center gap-1 rounded px-1.5 py-1 text-[11px] font-medium transition ${
                                     post.isPinned
                                       ? "bg-[#5c8a73] text-white"
-                                      : "text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900"
+                                      : "text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
                                   }`}
                                   title={post.isPinned ? "Unpin" : "Pin"}
                                 >
@@ -1482,8 +1488,8 @@ export function PortalShell({
                                   }
                                   className={`inline-flex items-center gap-1 rounded px-1.5 py-1 text-[11px] font-medium transition ${
                                     post.isLocked
-                                      ? "bg-zinc-700 text-white"
-                                      : "text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900"
+                                      ? "bg-zinc-700 text-white dark:bg-zinc-600"
+                                      : "text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
                                   }`}
                                   title={
                                     post.isLocked ? "Unlock replies" : "Lock replies"
@@ -1509,7 +1515,7 @@ export function PortalShell({
                                 ) : (
                                   <button
                                     onClick={() => setConfirmDeleteId(post._id)}
-                                    className="inline-flex items-center gap-1 rounded px-1.5 py-1 text-[11px] font-medium text-zinc-500 hover:bg-red-50 hover:text-red-600"
+                                    className="inline-flex items-center gap-1 rounded px-1.5 py-1 text-[11px] font-medium text-zinc-500 hover:bg-red-50 hover:text-red-600 dark:text-zinc-400 dark:hover:bg-red-950/40 dark:hover:text-red-400"
                                     title="Delete post"
                                   >
                                     <Trash2 className="h-3 w-3" />
@@ -1524,12 +1530,12 @@ export function PortalShell({
                     ))}
 
                     {postsHasMore && (
-                      <div className="flex justify-center pt-2">
+                      <div className="flex justify-center py-3">
                         <button
                           type="button"
                           disabled={loadingMorePosts}
                           onClick={loadMorePosts}
-                          className="rounded-md border border-zinc-300 bg-white px-4 py-2 text-xs font-semibold text-zinc-700 transition hover:bg-zinc-50 disabled:opacity-50"
+                          className="rounded-md border border-zinc-300 bg-white px-4 py-2 text-xs font-semibold text-zinc-700 transition hover:bg-zinc-50 disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700"
                         >
                           {loadingMorePosts ? "Loading..." : "Load more posts"}
                         </button>
@@ -1571,22 +1577,22 @@ export function PortalShell({
       />
 
       {createCommunityOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="relative w-full max-w-md rounded-lg border border-zinc-200 bg-white p-6 text-zinc-900 shadow-lg">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 dark:bg-black/70">
+          <div className="relative w-full max-w-md rounded-lg border border-zinc-200 bg-white p-6 text-zinc-900 shadow-lg dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100">
             <button
               onClick={() => setCreateCommunityOpen(false)}
-              className="absolute right-4 top-4 rounded p-1.5 text-zinc-400 hover:bg-zinc-100"
+              className="absolute right-4 top-4 rounded p-1.5 text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
             >
               <X className="h-4 w-4" />
             </button>
-            <h2 className="text-base font-bold">Create a Community</h2>
-            <p className="mt-1 text-xs text-zinc-500">
+            <h2 className="text-base font-bold dark:text-zinc-50">Create a Community</h2>
+            <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
               Start a new club, study group, or batch space.
             </p>
             <form onSubmit={handleCreateCommunity} className="mt-4 space-y-3">
               <div className="grid grid-cols-4 gap-2">
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-zinc-700">
+                  <label className="mb-1 block text-xs font-medium text-zinc-700 dark:text-zinc-300">
                     Code
                   </label>
                   <input
@@ -1594,11 +1600,11 @@ export function PortalShell({
                     maxLength={4}
                     value={newCommIcon}
                     onChange={(e) => setNewCommIcon(e.target.value)}
-                    className="w-full rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-center font-mono text-xs uppercase"
+                    className="w-full rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-center font-mono text-xs uppercase text-zinc-900 focus:border-[#5c8a73] focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
                   />
                 </div>
                 <div className="col-span-3">
-                  <label className="mb-1 block text-xs font-medium text-zinc-700">
+                  <label className="mb-1 block text-xs font-medium text-zinc-700 dark:text-zinc-300">
                     Name
                   </label>
                   <input
@@ -1607,12 +1613,12 @@ export function PortalShell({
                     value={newCommName}
                     onChange={(e) => setNewCommName(e.target.value)}
                     placeholder="AI & ML Club"
-                    className="w-full rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-sm"
+                    className="w-full rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-[#5c8a73] focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:placeholder:text-zinc-500"
                   />
                 </div>
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-zinc-700">
+                <label className="mb-1 block text-xs font-medium text-zinc-700 dark:text-zinc-300">
                   Category
                 </label>
                 <select
@@ -1620,7 +1626,7 @@ export function PortalShell({
                   onChange={(e) =>
                     setNewCommType(e.target.value as CommunityType)
                   }
-                  className="w-full rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-sm"
+                  className="w-full rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-sm text-zinc-900 focus:border-[#5c8a73] focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
                 >
                   <option value="club">Club</option>
                   {user?.role === "admin" && (
@@ -1633,7 +1639,7 @@ export function PortalShell({
                 </select>
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-zinc-700">
+                <label className="mb-1 block text-xs font-medium text-zinc-700 dark:text-zinc-300">
                   Description
                 </label>
                 <textarea
@@ -1642,11 +1648,11 @@ export function PortalShell({
                   value={newCommDesc}
                   onChange={(e) => setNewCommDesc(e.target.value)}
                   placeholder="What is this community about?"
-                  className="w-full rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-sm"
+                  className="w-full rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-[#5c8a73] focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:placeholder:text-zinc-500"
                 />
               </div>
               {commError && (
-                <p className="text-xs text-red-600">{commError}</p>
+                <p className="text-xs text-red-600 dark:text-red-400">{commError}</p>
               )}
               <button
                 type="submit"

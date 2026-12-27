@@ -91,17 +91,17 @@ function CommentNode({
   return (
     <div
       className={
-        depth > 0 ? "mt-3 border-l-2 border-zinc-200 pl-4 sm:pl-5" : "mt-4"
+        depth > 0 ? "mt-3 border-l-2 border-zinc-200 pl-4 dark:border-zinc-800 sm:pl-5" : "mt-4"
       }
     >
-      <div className="rounded-lg border border-zinc-200 bg-white p-4">
-        <div className="flex flex-wrap items-center gap-1.5 text-xs text-zinc-500">
-          <span className="inline-flex items-center gap-1 font-semibold text-zinc-900">
+      <div className="rounded-lg border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
+        <div className="flex flex-wrap items-center gap-1.5 text-xs text-zinc-500 dark:text-zinc-400">
+          <span className="inline-flex items-center gap-1 font-semibold text-zinc-900 dark:text-zinc-100">
             {comment.author?.name || "JMIT Student"}
             <VerifiedBadge verified={comment.author?.emailVerified} />
           </span>
           {comment.author?.department && (
-            <span className="text-zinc-400">
+            <span className="text-zinc-400 dark:text-zinc-500">
               ({comment.author.department} &apos;
               {comment.author.batchYear?.slice(-2) || "27"})
             </span>
@@ -110,30 +110,30 @@ function CommentNode({
           <span>{new Date(comment.createdAt).toLocaleString()}</span>
         </div>
 
-        <p className="mt-2 whitespace-pre-wrap text-[14px] leading-relaxed text-zinc-800">
+        <p className="mt-2 whitespace-pre-wrap text-[14px] leading-relaxed text-zinc-800 dark:text-zinc-200">
           {comment.content}
         </p>
 
-        <div className="mt-2.5 flex items-center gap-3 text-xs text-zinc-500">
+        <div className="mt-2.5 flex items-center gap-3 text-xs text-zinc-500 dark:text-zinc-400">
           <div className="inline-flex items-center gap-1">
             <button
               disabled={isUnverified}
               onClick={() => onVote(comment._id, 1)}
-              className={`rounded p-1 hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-45 ${
-                comment.userVote === 1 ? "text-[#5c8a73]" : ""
+              className={`rounded p-1 hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-45 dark:hover:bg-zinc-800 ${
+                comment.userVote === 1 ? "text-[#5c8a73] dark:text-[#7fb399]" : ""
               }`}
               aria-label="Upvote comment"
             >
               <ArrowUp className="h-3.5 w-3.5" />
             </button>
-            <span className="font-mono text-xs font-semibold tabular-nums text-zinc-800">
+            <span className="font-mono text-xs font-semibold tabular-nums text-zinc-800 dark:text-zinc-200">
               {comment.score}
             </span>
             <button
               disabled={isUnverified}
               onClick={() => onVote(comment._id, -1)}
-              className={`rounded p-1 hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-45 ${
-                comment.userVote === -1 ? "text-blue-600" : ""
+              className={`rounded p-1 hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-45 dark:hover:bg-zinc-800 ${
+                comment.userVote === -1 ? "text-blue-600 dark:text-blue-400" : ""
               }`}
               aria-label="Downvote comment"
             >
@@ -144,7 +144,7 @@ function CommentNode({
           {!isUnverified && (
             <button
               onClick={() => setReplyOpen((v) => !v)}
-              className="flex items-center gap-1 rounded px-2 py-1 font-medium hover:bg-zinc-100 hover:text-zinc-900"
+              className="flex items-center gap-1 rounded px-2 py-1 font-medium hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
             >
               <CornerDownRight className="h-3.5 w-3.5" />
               Reply
@@ -154,7 +154,7 @@ function CommentNode({
           {canDelete && (
             <button
               onClick={() => onDelete(comment._id)}
-              className="flex items-center gap-1 rounded px-2 py-1 font-medium text-zinc-400 hover:bg-red-50 hover:text-red-600"
+              className="flex items-center gap-1 rounded px-2 py-1 font-medium text-zinc-400 hover:bg-red-50 hover:text-red-600 dark:text-zinc-500 dark:hover:bg-red-950/40 dark:hover:text-red-400"
             >
               <Trash2 className="h-3.5 w-3.5" />
               Delete
@@ -169,7 +169,7 @@ function CommentNode({
               value={replyText}
               onChange={(e) => setReplyText(e.target.value)}
               placeholder="Write a reply..."
-              className="flex-1 rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-sm text-zinc-900 placeholder-zinc-400 focus:border-[#5c8a73] focus:outline-none"
+              className="flex-1 rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-sm text-zinc-900 placeholder-zinc-400 focus:border-[#5c8a73] focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:placeholder-zinc-500"
             />
             <button
               type="submit"
@@ -406,16 +406,16 @@ export function ThreadPageClient({
   }
 
   return (
-    <div className="min-h-screen bg-[#f5f5f5] text-[#111111]">
+    <div className="min-h-screen bg-[#f5f5f5] text-[#111111] dark:bg-zinc-950 dark:text-zinc-100">
       {/* Top Navbar */}
-      <header className="sticky top-0 z-20 flex h-[52px] items-center justify-between gap-4 border-b border-zinc-200 bg-white px-4 sm:px-6">
+      <header className="sticky top-0 z-20 flex h-[52px] items-center justify-between gap-4 border-b border-zinc-200 bg-white px-4 dark:border-zinc-800 dark:bg-zinc-900 sm:px-6">
         <Link href="/" className="flex items-center gap-2 text-left">
           <img
             src="/portal-logo.png"
             alt="The Portal"
-            className="h-10 w-10 object-contain"
+            className="h-10 w-10 object-contain dark:invert"
           />
-          <span className="text-[15px] font-bold tracking-tight text-zinc-900">
+          <span className="text-[15px] font-bold tracking-tight text-zinc-900 dark:text-zinc-100">
             The Portal
           </span>
         </Link>
@@ -424,37 +424,37 @@ export function ThreadPageClient({
           {isModOrAdmin && (
             <Link
               href="/admin"
-              className="inline-flex items-center gap-1 rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-zinc-800 hover:bg-zinc-50"
+              className="inline-flex items-center gap-1 rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-zinc-800 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700"
             >
-              <Shield className="h-3.5 w-3.5 text-[#5c8a73]" />
+              <Shield className="h-3.5 w-3.5 text-[#5c8a73] dark:text-[#7fb399]" />
               {user?.role === "admin" ? "Admin" : "Mod"}
             </Link>
           )}
           <Link
             href="/"
-            className="rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-xs font-semibold text-zinc-700 hover:bg-zinc-50"
+            className="rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-xs font-semibold text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700"
           >
             All Posts
           </Link>
 
           {user ? (
-            <div className="flex items-center gap-1 rounded-md border border-zinc-200 bg-white py-1 pl-2.5 pr-1">
+            <div className="flex items-center gap-1 rounded-md border border-zinc-200 bg-white py-1 pl-2.5 pr-1 dark:border-zinc-700 dark:bg-zinc-800">
               <button
                 onClick={() => setProfileOpen(true)}
                 className="flex items-center gap-1.5 text-left"
                 title="Account Settings"
               >
-                <span className="hidden text-xs font-medium text-zinc-800 sm:inline">
+                <span className="hidden text-xs font-medium text-zinc-800 dark:text-zinc-100 sm:inline">
                   {user.name}
                 </span>
-                <span className="font-mono text-[11px] text-zinc-500">
+                <span className="font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
                   {user.department || "GEN"} &apos;
                   {user.batchYear?.slice(-2) || "27"}
                 </span>
               </button>
               <button
                 onClick={() => setProfileOpen(true)}
-                className="rounded p-1 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-800"
+                className="rounded p-1 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-800 dark:hover:bg-zinc-700 dark:hover:text-zinc-100"
                 title="Account Settings"
                 aria-label="Account Settings"
               >
@@ -462,7 +462,7 @@ export function ThreadPageClient({
               </button>
               <button
                 onClick={() => signOut()}
-                className="rounded p-1 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-800"
+                className="rounded p-1 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-800 dark:hover:bg-zinc-700 dark:hover:text-zinc-100"
                 title="Log out"
               >
                 <LogOut className="h-3.5 w-3.5" />
@@ -480,12 +480,12 @@ export function ThreadPageClient({
       </header>
 
       {isUnverified && (
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-amber-200 bg-amber-50 px-4 py-2.5 text-xs text-amber-900 sm:px-6">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-amber-200 bg-amber-50 px-4 py-2.5 text-xs text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200 sm:px-6">
           <span>
             Your email (<strong>{user?.email}</strong>) is not verified.
             Voting and commenting are disabled until you verify.
             {resendMsg && (
-              <span className="ml-2 font-semibold text-emerald-700">
+              <span className="ml-2 font-semibold text-emerald-700 dark:text-emerald-400">
                 {resendMsg}
               </span>
             )}
@@ -506,7 +506,7 @@ export function ThreadPageClient({
         <div className="mb-4 flex items-center justify-between">
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-600 hover:text-zinc-950"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-zinc-100"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             Back to feed
@@ -515,11 +515,11 @@ export function ThreadPageClient({
           {post && (
             <button
               onClick={handleShare}
-              className="inline-flex items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-2.5 py-1 text-xs font-medium text-zinc-600 hover:bg-zinc-50"
+              className="inline-flex items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-2.5 py-1 text-xs font-medium text-zinc-600 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700"
             >
               {copied ? (
                 <>
-                  <Check className="h-3.5 w-3.5 text-[#5c8a73]" />
+                  <Check className="h-3.5 w-3.5 text-[#5c8a73] dark:text-[#7fb399]" />
                   Copied link
                 </>
               ) : (
@@ -533,13 +533,13 @@ export function ThreadPageClient({
         </div>
 
         {loading ? (
-          <div className="rounded-lg border border-zinc-200 bg-white p-12 text-center text-sm text-zinc-500">
+          <div className="rounded-lg border border-zinc-200 bg-white p-12 text-center text-sm text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
             Loading thread...
           </div>
         ) : notFound || !post ? (
-          <div className="rounded-lg border border-zinc-200 bg-white p-12 text-center">
-            <h1 className="text-lg font-bold text-zinc-900">Post not found</h1>
-            <p className="mt-1 text-sm text-zinc-500">
+          <div className="rounded-lg border border-zinc-200 bg-white p-12 text-center dark:border-zinc-800 dark:bg-zinc-900">
+            <h1 className="text-lg font-bold text-zinc-900 dark:text-zinc-100">Post not found</h1>
+            <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
               This post may have been removed or the link is invalid.
             </p>
             <Link
@@ -553,16 +553,16 @@ export function ThreadPageClient({
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
             {/* Left 2 cols: Full Post + Comment Tree */}
             <div className="lg:col-span-2">
-              <article className="flex rounded-lg border border-zinc-200 bg-white">
+              <article className="flex rounded-lg border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
                 {/* Vote Rail */}
-                <div className="flex w-12 shrink-0 flex-col items-center gap-0.5 border-r border-zinc-100 py-4">
+                <div className="flex w-12 shrink-0 flex-col items-center gap-0.5 border-r border-zinc-100 py-4 dark:border-zinc-800">
                   <button
                     disabled={isUnverified}
                     onClick={() => handlePostVote(1)}
-                    className={`rounded p-1 hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-45 ${
+                    className={`rounded p-1 hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-45 dark:hover:bg-zinc-800 ${
                       post.userVote === 1
-                        ? "text-[#5c8a73]"
-                        : "text-zinc-400 hover:text-zinc-700"
+                        ? "text-[#5c8a73] dark:text-[#7fb399]"
+                        : "text-zinc-400 hover:text-zinc-700 dark:text-zinc-500 dark:hover:text-zinc-200"
                     }`}
                     aria-label="Upvote"
                   >
@@ -571,10 +571,10 @@ export function ThreadPageClient({
                   <span
                     className={`font-mono text-xs font-bold tabular-nums ${
                       post.userVote === 1
-                        ? "text-[#5c8a73]"
+                        ? "text-[#5c8a73] dark:text-[#7fb399]"
                         : post.userVote === -1
-                          ? "text-blue-600"
-                          : "text-zinc-800"
+                          ? "text-blue-600 dark:text-blue-400"
+                          : "text-zinc-800 dark:text-zinc-200"
                     }`}
                   >
                     {post.score}
@@ -582,10 +582,10 @@ export function ThreadPageClient({
                   <button
                     disabled={isUnverified}
                     onClick={() => handlePostVote(-1)}
-                    className={`rounded p-1 hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-45 ${
+                    className={`rounded p-1 hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-45 dark:hover:bg-zinc-800 ${
                       post.userVote === -1
-                        ? "text-blue-600"
-                        : "text-zinc-400 hover:text-zinc-700"
+                        ? "text-blue-600 dark:text-blue-400"
+                        : "text-zinc-400 hover:text-zinc-700 dark:text-zinc-500 dark:hover:text-zinc-200"
                     }`}
                     aria-label="Downvote"
                   >
@@ -595,10 +595,10 @@ export function ThreadPageClient({
 
                 {/* Post Body */}
                 <div className="min-w-0 flex-1 p-5">
-                  <div className="flex flex-wrap items-center gap-1.5 text-xs text-zinc-500">
+                  <div className="flex flex-wrap items-center gap-1.5 text-xs text-zinc-500 dark:text-zinc-400">
                     <Link
                       href={`/?space=${post.community?.slug || "general"}`}
-                      className="font-semibold text-zinc-900 hover:underline"
+                      className="font-semibold text-zinc-900 hover:underline dark:text-zinc-100"
                     >
                       {post.community?.name || "General"}
                     </Link>
@@ -607,7 +607,7 @@ export function ThreadPageClient({
                       {post.author?.name || "JMIT Student"}
                       <VerifiedBadge verified={post.author?.emailVerified} />
                       {post.author?.department && (
-                        <span className="text-zinc-400">
+                        <span className="text-zinc-400 dark:text-zinc-500">
                           ({post.author.department} &apos;
                           {post.author.batchYear?.slice(-2) || "27"})
                         </span>
@@ -624,11 +624,11 @@ export function ThreadPageClient({
                     </span>
                   </div>
 
-                  <h1 className="mt-2.5 text-2xl font-bold leading-snug tracking-tight text-zinc-950">
+                  <h1 className="mt-2.5 text-2xl font-bold leading-snug tracking-tight text-zinc-950 dark:text-zinc-50">
                     {post.title}
                   </h1>
 
-                  <div className="mt-4 whitespace-pre-wrap text-[15px] leading-relaxed text-zinc-800">
+                  <div className="mt-4 whitespace-pre-wrap text-[15px] leading-relaxed text-zinc-800 dark:text-zinc-200">
                     {post.content}
                   </div>
 
@@ -637,14 +637,14 @@ export function ThreadPageClient({
                       href={post.mediaUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="mt-4 inline-flex items-center gap-1.5 rounded-md border border-zinc-200 bg-zinc-50 px-3 py-2 font-mono text-xs font-medium text-[#5c8a73] hover:border-[#5c8a73]"
+                      className="mt-4 inline-flex items-center gap-1.5 rounded-md border border-zinc-200 bg-zinc-50 px-3 py-2 font-mono text-xs font-medium text-[#5c8a73] hover:border-[#5c8a73] dark:border-zinc-700 dark:bg-zinc-800 dark:text-[#7fb399]"
                     >
                       <ExternalLink className="h-3.5 w-3.5" />
                       {post.mediaUrl}
                     </a>
                   )}
 
-                  <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-zinc-100 pt-3 text-xs font-medium text-zinc-500">
+                  <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-zinc-100 pt-3 text-xs font-medium text-zinc-500 dark:border-zinc-800 dark:text-zinc-400">
                     <span className="inline-flex items-center gap-1.5">
                       <MessageSquare className="h-4 w-4" />
                       {post.commentsCount}{" "}
@@ -659,7 +659,7 @@ export function ThreadPageClient({
                             className={`inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-semibold transition ${
                               post.isPinned
                                 ? "bg-[#5c8a73] text-white"
-                                : "border border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50"
+                                : "border border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700"
                             }`}
                           >
                             <Pin className="h-3.5 w-3.5" />
@@ -670,8 +670,8 @@ export function ThreadPageClient({
                             onClick={handleToggleLock}
                             className={`inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-semibold transition ${
                               post.isLocked
-                                ? "bg-zinc-700 text-white"
-                                : "border border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50"
+                                ? "bg-zinc-700 text-white dark:bg-zinc-600"
+                                : "border border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700"
                             }`}
                           >
                             {post.isLocked ? (
@@ -692,7 +692,7 @@ export function ThreadPageClient({
                         (user?.id && post.author?._id === user.id)) && (
                         <button
                           onClick={handleDeletePost}
-                          className="inline-flex items-center gap-1 rounded border border-zinc-200 bg-white px-2 py-1 text-xs font-semibold text-zinc-600 hover:border-red-300 hover:bg-red-50 hover:text-red-600"
+                          className="inline-flex items-center gap-1 rounded border border-zinc-200 bg-white px-2 py-1 text-xs font-semibold text-zinc-600 hover:border-red-300 hover:bg-red-50 hover:text-red-600 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:border-red-900 dark:hover:bg-red-950/40 dark:hover:text-red-400"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                           Delete
@@ -704,13 +704,13 @@ export function ThreadPageClient({
               </article>
 
               {/* Comment Composer */}
-              <div className="mt-4 rounded-lg border border-zinc-200 bg-white p-4">
+              <div className="mt-4 rounded-lg border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
                 {isUnverified ? (
-                  <p className="text-xs font-medium text-amber-800">
+                  <p className="text-xs font-medium text-amber-800 dark:text-amber-300">
                     Verify your email address to post comments.
                   </p>
                 ) : post.isLocked && !isModOrAdmin ? (
-                  <p className="flex items-center gap-2 text-xs font-medium text-zinc-500">
+                  <p className="flex items-center gap-2 text-xs font-medium text-zinc-500 dark:text-zinc-400">
                     <Lock className="h-3.5 w-3.5" />
                     Comments are locked on this post by an administrator.
                   </p>
@@ -728,7 +728,7 @@ export function ThreadPageClient({
                   }}
                   className="space-y-2.5"
                 >
-                  <label className="block text-xs font-semibold text-zinc-700">
+                  <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300">
                     {user ? `Comment as ${user.name}` : "Add a comment"}
                   </label>
                   <textarea
@@ -740,7 +740,7 @@ export function ThreadPageClient({
                         ? "Share your thoughts..."
                         : "Log in to join the discussion..."
                     }
-                    className="w-full rounded-md border border-zinc-300 bg-white px-3.5 py-2.5 text-sm text-zinc-900 placeholder-zinc-400 focus:border-[#5c8a73] focus:outline-none"
+                    className="w-full rounded-md border border-zinc-300 bg-white px-3.5 py-2.5 text-sm text-zinc-900 placeholder-zinc-400 focus:border-[#5c8a73] focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:placeholder-zinc-500"
                   />
                   <div className="flex justify-end">
                     <button
@@ -758,7 +758,7 @@ export function ThreadPageClient({
               {/* Comments Section */}
               <section className="mt-5">
                 <div className="flex items-center justify-between">
-                  <h2 className="text-xs font-bold uppercase tracking-wider text-zinc-500">
+                  <h2 className="text-xs font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
                     Discussion ({post.commentsCount})
                   </h2>
                   <div className="flex items-center gap-1 text-xs font-semibold">
@@ -766,8 +766,8 @@ export function ThreadPageClient({
                       onClick={() => setCommentSort("top")}
                       className={`rounded px-2 py-1 ${
                         commentSort === "top"
-                          ? "bg-zinc-200/80 text-zinc-900"
-                          : "text-zinc-500 hover:bg-zinc-200/50"
+                          ? "bg-zinc-200/80 text-zinc-900 dark:bg-zinc-800 dark:text-zinc-100"
+                          : "text-zinc-500 hover:bg-zinc-200/50 dark:text-zinc-400 dark:hover:bg-zinc-800/60"
                       }`}
                     >
                       Top
@@ -776,8 +776,8 @@ export function ThreadPageClient({
                       onClick={() => setCommentSort("new")}
                       className={`rounded px-2 py-1 ${
                         commentSort === "new"
-                          ? "bg-zinc-200/80 text-zinc-900"
-                          : "text-zinc-500 hover:bg-zinc-200/50"
+                          ? "bg-zinc-200/80 text-zinc-900 dark:bg-zinc-800 dark:text-zinc-100"
+                          : "text-zinc-500 hover:bg-zinc-200/50 dark:text-zinc-400 dark:hover:bg-zinc-800/60"
                       }`}
                     >
                       Newest
@@ -786,7 +786,7 @@ export function ThreadPageClient({
                 </div>
 
                 {topLevel.length === 0 ? (
-                  <div className="mt-3 rounded-lg border border-zinc-200 bg-white p-8 text-center text-xs text-zinc-400">
+                  <div className="mt-3 rounded-lg border border-zinc-200 bg-white p-8 text-center text-xs text-zinc-400 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-500">
                     No comments yet. Be the first to reply.
                   </div>
                 ) : (
@@ -810,16 +810,16 @@ export function ThreadPageClient({
 
             {/* Right Sidebar: Space, Related, and Latest */}
             <aside className="space-y-4">
-              <div className="rounded-lg border border-zinc-200 border-t-[3px] border-t-[#5c8a73] bg-white p-4">
+              <div className="rounded-lg border border-zinc-200 border-t-[3px] border-t-[#5c8a73] bg-white p-4 dark:border-zinc-800 dark:border-t-[#5c8a73] dark:bg-zinc-900">
                 <div className="flex items-center justify-between">
-                  <h2 className="text-sm font-bold text-zinc-900">
+                  <h2 className="text-sm font-bold text-zinc-900 dark:text-zinc-100">
                     {post.community?.name || "General"}
                   </h2>
-                  <span className="rounded border border-[#d1b0b3]/70 bg-[#d1b0b3]/20 px-1.5 py-0.5 font-mono text-[10px] text-[#6b4347]">
+                  <span className="rounded border border-[#d1b0b3]/70 bg-[#d1b0b3]/20 px-1.5 py-0.5 font-mono text-[10px] text-[#6b4347] dark:border-[#d1b0b3]/35 dark:bg-[#d1b0b3]/15 dark:text-[#e6c9cc]">
                     ::{post.community?.slug || "general"}
                   </span>
                 </div>
-                <p className="mt-2 text-xs leading-relaxed text-zinc-600">
+                <p className="mt-2 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
                   Posted in {post.community?.name || "General"} on The Portal.
                 </p>
                 <Link
@@ -831,11 +831,11 @@ export function ThreadPageClient({
               </div>
 
               {relatedPosts.length > 0 && (
-                <div className="rounded-lg border border-zinc-200 bg-white p-4">
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-500">
+                <div className="rounded-lg border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
                     Related Threads
                   </h3>
-                  <div className="mt-3 divide-y divide-zinc-100">
+                  <div className="mt-3 divide-y divide-zinc-100 dark:divide-zinc-800">
                     {relatedPosts.map((rp) => (
                       <Link
                         key={rp._id}
@@ -843,7 +843,7 @@ export function ThreadPageClient({
                         className="block py-2.5 first:pt-0 last:pb-0 group"
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-[11px] font-medium text-zinc-500">
+                          <span className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
                             {rp.community?.name || "Campus"}
                           </span>
                           <span
@@ -854,10 +854,10 @@ export function ThreadPageClient({
                             {rp.flair}
                           </span>
                         </div>
-                        <p className="mt-1 line-clamp-2 text-[13px] font-semibold leading-snug text-zinc-900 group-hover:text-[#5c8a73]">
+                        <p className="mt-1 line-clamp-2 text-[13px] font-semibold leading-snug text-zinc-900 group-hover:text-[#5c8a73] dark:text-zinc-100 dark:group-hover:text-[#7fb399]">
                           {rp.title}
                         </p>
-                        <p className="mt-1 font-mono text-[11px] text-zinc-400">
+                        <p className="mt-1 font-mono text-[11px] text-zinc-400 dark:text-zinc-500">
                           {rp.score} votes · {rp.commentsCount} comments
                         </p>
                       </Link>
@@ -867,21 +867,21 @@ export function ThreadPageClient({
               )}
 
               {latestPosts.length > 0 && (
-                <div className="rounded-lg border border-zinc-200 bg-white p-4">
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-500">
+                <div className="rounded-lg border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
                     Latest on The Portal
                   </h3>
-                  <div className="mt-3 divide-y divide-zinc-100">
+                  <div className="mt-3 divide-y divide-zinc-100 dark:divide-zinc-800">
                     {latestPosts.map((lp) => (
                       <Link
                         key={lp._id}
                         href={`/post/${lp._id}`}
                         className="block py-2.5 first:pt-0 last:pb-0 group"
                       >
-                        <p className="line-clamp-2 text-[13px] font-semibold leading-snug text-zinc-900 group-hover:text-[#5c8a73]">
+                        <p className="line-clamp-2 text-[13px] font-semibold leading-snug text-zinc-900 group-hover:text-[#5c8a73] dark:text-zinc-100 dark:group-hover:text-[#7fb399]">
                           {lp.title}
                         </p>
-                        <p className="mt-1 font-mono text-[11px] text-zinc-400">
+                        <p className="mt-1 font-mono text-[11px] text-zinc-400 dark:text-zinc-500">
                           {lp.community?.name || "Campus"} · {lp.commentsCount}{" "}
                           comments
                         </p>

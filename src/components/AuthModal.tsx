@@ -126,11 +126,11 @@ export function AuthModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <div className="relative w-full max-w-md rounded-lg border border-zinc-200 bg-white p-6 text-zinc-900 shadow-lg">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 dark:bg-black/70">
+      <div className="relative max-h-[92vh] w-full max-w-md overflow-y-auto rounded-lg border border-zinc-200 bg-white p-6 text-zinc-900 shadow-lg dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100">
         <button
           onClick={onClose}
-          className="absolute right-4 top-4 rounded p-1.5 text-zinc-400 hover:bg-zinc-100"
+          className="absolute right-4 top-4 rounded p-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
           aria-label="Close"
         >
           <X className="h-4 w-4" />
@@ -138,17 +138,17 @@ export function AuthModal({
 
         {pendingVerifyEmail ? (
           <div className="py-2 text-center">
-            <CheckCircle2 className="mx-auto h-9 w-9 text-[#5c8a73]" />
-            <h2 className="mt-3 text-lg font-bold text-zinc-950">
+            <CheckCircle2 className="mx-auto h-9 w-9 text-[#5c8a73] dark:text-[#7fb399]" />
+            <h2 className="mt-3 text-lg font-bold text-zinc-950 dark:text-zinc-50">
               Check your inbox
             </h2>
-            <p className="mt-1.5 text-xs leading-relaxed text-zinc-600">
+            <p className="mt-1.5 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
               We sent a verification link to{" "}
-              <strong>{pendingVerifyEmail}</strong>. Click the link to activate
+              <strong className="text-zinc-900 dark:text-zinc-200">{pendingVerifyEmail}</strong>. Click the link to activate
               your account before signing in.
             </p>
             {infoMsg && (
-              <p className="mt-3 rounded bg-emerald-50 px-3 py-2 text-xs text-emerald-700">
+              <p className="mt-3 rounded bg-emerald-50 px-3 py-2 text-xs text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
                 {infoMsg}
               </p>
             )}
@@ -156,7 +156,7 @@ export function AuthModal({
               <button
                 type="button"
                 onClick={handleResendVerification}
-                className="w-full rounded-md border border-zinc-300 bg-white py-2 text-xs font-semibold text-zinc-800 hover:bg-zinc-50"
+                className="w-full rounded-md border border-zinc-300 bg-white py-2 text-xs font-semibold text-zinc-800 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700"
               >
                 Resend Verification Email
               </button>
@@ -175,14 +175,14 @@ export function AuthModal({
         ) : (
           <>
             <div className="mb-5">
-              <h2 className="text-lg font-bold text-zinc-950">
+              <h2 className="text-lg font-bold text-zinc-950 dark:text-zinc-50">
                 {mode === "login"
                   ? "Log in to The Portal"
                   : mode === "register"
                     ? "Join The Portal"
                     : "Reset your password"}
               </h2>
-              <p className="mt-1 text-xs text-zinc-500">
+              <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
                 {mode === "login"
                   ? "Sign in to post, vote, comment, and chat."
                   : mode === "register"
@@ -190,8 +190,8 @@ export function AuthModal({
                     : "Enter your account email and we will send a reset link."}
               </p>
               {allowedDomain && mode !== "forgot" && (
-                <div className="mt-3 flex items-center gap-2 rounded-md border border-[#d1b0b3] bg-[#d1b0b3]/15 px-3 py-2 text-xs text-zinc-800">
-                  <ShieldCheck className="h-4 w-4 shrink-0 text-[#5c8a73]" />
+                <div className="mt-3 flex items-center gap-2 rounded-md border border-[#d1b0b3] bg-[#d1b0b3]/15 px-3 py-2 text-xs text-zinc-800 dark:border-[#d1b0b3]/30 dark:bg-[#d1b0b3]/10 dark:text-zinc-200">
+                  <ShieldCheck className="h-4 w-4 shrink-0 text-[#5c8a73] dark:text-[#7fb399]" />
                   <span>
                     Restricted to <strong>@{allowedDomain}</strong> addresses.
                   </span>
@@ -204,7 +204,7 @@ export function AuthModal({
                 <button
                   type="button"
                   onClick={() => signIn("google")}
-                  className="flex w-full items-center justify-center gap-2.5 rounded-md border border-zinc-300 bg-white px-4 py-2 text-xs font-semibold text-zinc-800 transition hover:bg-zinc-50"
+                  className="flex w-full items-center justify-center gap-2.5 rounded-md border border-zinc-300 bg-white px-4 py-2 text-xs font-semibold text-zinc-800 transition hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700"
                 >
                   <svg className="h-4 w-4" viewBox="0 0 24 24">
                     <path
@@ -227,10 +227,10 @@ export function AuthModal({
                   Continue with Google
                 </button>
 
-                <div className="my-4 flex items-center gap-3 text-[11px] font-medium text-zinc-400">
-                  <div className="h-px flex-1 bg-zinc-200" />
+                <div className="my-4 flex items-center gap-3 text-[11px] font-medium text-zinc-400 dark:text-zinc-500">
+                  <div className="h-px flex-1 bg-zinc-200 dark:bg-zinc-800" />
                   <span>OR</span>
-                  <div className="h-px flex-1 bg-zinc-200" />
+                  <div className="h-px flex-1 bg-zinc-200 dark:bg-zinc-800" />
                 </div>
               </>
             )}
@@ -239,30 +239,30 @@ export function AuthModal({
               {mode === "register" && (
                 <>
                   <div>
-                    <label className="mb-1 block text-xs font-medium text-zinc-700">
+                    <label className="mb-1 block text-xs font-medium text-zinc-700 dark:text-zinc-300">
                       Full Name
                     </label>
                     <div className="relative">
-                      <UserIcon className="absolute left-3 top-2.5 h-4 w-4 text-zinc-400" />
+                      <UserIcon className="absolute left-3 top-2.5 h-4 w-4 text-zinc-400 dark:text-zinc-500" />
                       <input
                         type="text"
                         required
                         value={name}
                         onChange={(e) => setName(e.target.value)}
                         placeholder="Ankit Sharma"
-                        className="w-full rounded-md border border-zinc-300 bg-white py-1.5 pl-9 pr-3 text-sm text-zinc-900 placeholder-zinc-400 focus:border-[#5c8a73] focus:outline-none"
+                        className="w-full rounded-md border border-zinc-300 bg-white py-1.5 pl-9 pr-3 text-sm text-zinc-900 placeholder-zinc-400 focus:border-[#5c8a73] focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:placeholder-zinc-500"
                       />
                     </div>
                   </div>
 
                   <div>
-                    <label className="mb-1 block text-xs font-medium text-zinc-700">
+                    <label className="mb-1 block text-xs font-medium text-zinc-700 dark:text-zinc-300">
                       Department
                     </label>
                     <select
                       value={department}
                       onChange={(e) => setDepartment(e.target.value)}
-                      className="w-full rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-sm text-zinc-900 focus:border-[#5c8a73] focus:outline-none"
+                      className="w-full rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-sm text-zinc-900 focus:border-[#5c8a73] focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
                     >
                       {DEPARTMENTS.map((d) => (
                         <option key={d} value={d}>
@@ -270,7 +270,7 @@ export function AuthModal({
                         </option>
                       ))}
                     </select>
-                    <p className="mt-1 text-[11px] text-zinc-400">
+                    <p className="mt-1 text-[11px] text-zinc-400 dark:text-zinc-500">
                       Your batch year is detected automatically from your JMIT
                       email.
                     </p>
@@ -279,11 +279,11 @@ export function AuthModal({
               )}
 
               <div>
-                <label className="mb-1 block text-xs font-medium text-zinc-700">
+                <label className="mb-1 block text-xs font-medium text-zinc-700 dark:text-zinc-300">
                   Email Address
                 </label>
                 <div className="relative">
-                  <Mail className="absolute left-3 top-2.5 h-4 w-4 text-zinc-400" />
+                  <Mail className="absolute left-3 top-2.5 h-4 w-4 text-zinc-400 dark:text-zinc-500" />
                   <input
                     type="email"
                     required
@@ -292,7 +292,7 @@ export function AuthModal({
                     placeholder={
                       allowedDomain ? `you@${allowedDomain}` : "you@jmit.ac.in"
                     }
-                    className="w-full rounded-md border border-zinc-300 bg-white py-1.5 pl-9 pr-3 text-sm text-zinc-900 placeholder-zinc-400 focus:border-[#5c8a73] focus:outline-none"
+                    className="w-full rounded-md border border-zinc-300 bg-white py-1.5 pl-9 pr-3 text-sm text-zinc-900 placeholder-zinc-400 focus:border-[#5c8a73] focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:placeholder-zinc-500"
                   />
                 </div>
               </div>
@@ -300,7 +300,7 @@ export function AuthModal({
               {mode !== "forgot" && (
                 <div>
                   <div className="mb-1 flex items-center justify-between">
-                    <label className="block text-xs font-medium text-zinc-700">
+                    <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300">
                       Password
                     </label>
                     {mode === "login" && (
@@ -311,14 +311,14 @@ export function AuthModal({
                           setInfoMsg("");
                           setMode("forgot");
                         }}
-                        className="text-[11px] font-medium text-[#5c8a73] hover:underline"
+                        className="text-[11px] font-medium text-[#5c8a73] hover:underline dark:text-[#7fb399]"
                       >
                         Forgot password?
                       </button>
                     )}
                   </div>
                   <div className="relative">
-                    <Lock className="absolute left-3 top-2.5 h-4 w-4 text-zinc-400" />
+                    <Lock className="absolute left-3 top-2.5 h-4 w-4 text-zinc-400 dark:text-zinc-500" />
                     <input
                       type="password"
                       required
@@ -326,20 +326,20 @@ export function AuthModal({
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="Minimum 6 characters"
-                      className="w-full rounded-md border border-zinc-300 bg-white py-1.5 pl-9 pr-3 text-sm text-zinc-900 placeholder-zinc-400 focus:border-[#5c8a73] focus:outline-none"
+                      className="w-full rounded-md border border-zinc-300 bg-white py-1.5 pl-9 pr-3 text-sm text-zinc-900 placeholder-zinc-400 focus:border-[#5c8a73] focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:placeholder-zinc-500"
                     />
                   </div>
                 </div>
               )}
 
               {error && (
-                <p className="rounded bg-red-50 px-3 py-2 text-xs text-red-700">
+                <p className="rounded bg-red-50 px-3 py-2 text-xs text-red-700 dark:bg-red-950/40 dark:text-red-300">
                   {error}
                 </p>
               )}
 
               {infoMsg && (
-                <p className="rounded bg-emerald-50 px-3 py-2 text-xs text-emerald-700">
+                <p className="rounded bg-emerald-50 px-3 py-2 text-xs text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
                   {infoMsg}
                 </p>
               )}
@@ -359,15 +359,15 @@ export function AuthModal({
               </button>
 
               {mode === "register" && (
-                <p className="text-center text-[11px] leading-relaxed text-zinc-400">
+                <p className="text-center text-[11px] leading-relaxed text-zinc-400 dark:text-zinc-500">
                   By creating an account, you agree to the{" "}
-                  <Link href="/terms" className="underline hover:text-zinc-600">
+                  <Link href="/terms" className="underline hover:text-zinc-600 dark:hover:text-zinc-300">
                     Terms &amp; Conditions
                   </Link>{" "}
                   and{" "}
                   <Link
                     href="/privacy"
-                    className="underline hover:text-zinc-600"
+                    className="underline hover:text-zinc-600 dark:hover:text-zinc-300"
                   >
                     Privacy Policy
                   </Link>
@@ -376,7 +376,7 @@ export function AuthModal({
               )}
             </form>
 
-            <p className="mt-4 text-center text-xs text-zinc-500">
+            <p className="mt-4 text-center text-xs text-zinc-500 dark:text-zinc-400">
               {mode === "login"
                 ? "New to The Portal?"
                 : "Already have an account?"}{" "}
@@ -387,7 +387,7 @@ export function AuthModal({
                   setInfoMsg("");
                   setMode(mode === "login" ? "register" : "login");
                 }}
-                className="font-semibold text-[#5c8a73] hover:underline"
+                className="font-semibold text-[#5c8a73] hover:underline dark:text-[#7fb399]"
               >
                 {mode === "login" ? "Sign Up" : "Log In"}
               </button>

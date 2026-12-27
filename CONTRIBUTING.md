@@ -40,7 +40,10 @@ Thank you for helping improve The Portal. This guide covers local setup, branchi
    npm run check
    ```
    This runs `npm run typecheck`, `npm run lint`, and `npm run build`.
-3. Fill out the PR template checklist completely, including screenshots or recordings for any UI changes (both desktop and mobile when relevant).
+3. Fill out the [PR template](.github/PULL_REQUEST_TEMPLATE.md) completely, including:
+   - What changed, why, and how you tested it.
+   - Any breaking changes or screenshots for UI updates (both light/dark and desktop/mobile when relevant).
+   - The **AI Usage Disclosure** section (state whether AI was used, which tool/model, and which files or sections it helped with). Using AI is completely fine as long as you review, understand, and test every change you submit.
 4. Ensure all GitHub Actions CI checks pass (`Typecheck, Lint, Build, Hygiene` and `PR Metadata Check`).
 5. A maintainer (`CODEOWNERS`) will review and merge once checks pass.
 
@@ -54,7 +57,7 @@ Thank you for helping improve The Portal. This guide covers local setup, branchi
   - Always enforce permissions server-side inside API route handlers, never only in the UI.
   - Never weaken protections for built-in super admins or bypass `canManageUser` rank checks.
   - Log all administrative mutations via `logAdminAction`.
-- **UI & Copy**: Match the existing light palette (`#f5f5f5`, `#ffffff`, `#111111`, `#5c8a73`, `#d1b0b3`), keep mobile inputs at `>=16px`, and avoid unnecessary dependencies.
+- **UI & Copy**: Match the existing palette (`#f5f5f5`, `#ffffff`, `#111111`, `#5c8a73`, `#d1b0b3`) and always add matching `dark:` classes for dark mode (defaulting to the user's system theme, overridable in Account Settings). Keep iOS Safari zoom prevention working cleanly and avoid unnecessary dependencies.
 
 ## Reporting Bugs or Suggesting Features
 

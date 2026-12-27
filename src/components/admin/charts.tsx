@@ -11,7 +11,7 @@ interface SeriesDef {
 
 const ALL_SERIES: SeriesDef[] = [
   { key: "chats", label: "Live Chats", color: "#5c8a73" },
-  { key: "posts", label: "Posts", color: "#18181b" },
+  { key: "posts", label: "Posts", color: "#71717a" },
   { key: "comments", label: "Comments", color: "#b57c82" },
   { key: "users", label: "New Users", color: "#64748b" },
 ];
@@ -30,7 +30,7 @@ export function ActivityAreaChart({
 
   if (!data || data.length === 0) {
     return (
-      <div className="flex h-48 items-center justify-center text-xs text-zinc-400">
+      <div className="flex h-48 items-center justify-center text-xs text-zinc-400 dark:text-zinc-500">
         No activity data yet.
       </div>
     );
@@ -79,13 +79,13 @@ export function ActivityAreaChart({
                 onClick={() => toggleSeries(s.key)}
                 className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-[11px] font-medium transition ${
                   on
-                    ? "border-zinc-300 bg-white text-zinc-900"
-                    : "border-zinc-200 bg-zinc-50 text-zinc-400 hover:text-zinc-700"
+                    ? "border-zinc-300 bg-white text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
+                    : "border-zinc-200 bg-zinc-50 text-zinc-400 hover:text-zinc-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-500 dark:hover:text-zinc-300"
                 }`}
               >
                 <span
-                  className="h-2 w-2 rounded-full"
-                  style={{ backgroundColor: on ? s.color : "#d4d4d8" }}
+                  className={`h-2 w-2 rounded-full ${on ? "" : "bg-zinc-300 dark:bg-zinc-700"}`}
+                  style={on ? { backgroundColor: s.color } : undefined}
                 />
                 {s.label}
               </button>
@@ -93,8 +93,8 @@ export function ActivityAreaChart({
           })}
         </div>
         {hoverIdx !== null && data[hoverIdx] && (
-          <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-zinc-600">
-            <span className="font-semibold text-zinc-900">
+          <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-zinc-600 dark:text-zinc-400">
+            <span className="font-semibold text-zinc-900 dark:text-zinc-100">
               {data[hoverIdx].label}:
             </span>
             {visibleSeries.map((s) => (
@@ -125,7 +125,7 @@ export function ActivityAreaChart({
                   y1={y}
                   x2={width - padRight}
                   y2={y}
-                  stroke="#e4e4e7"
+                  className="stroke-zinc-200 dark:stroke-zinc-800"
                   strokeDasharray="3 3"
                   strokeWidth={1}
                 />
@@ -134,7 +134,7 @@ export function ActivityAreaChart({
                   y={y + 3}
                   textAnchor="end"
                   fontSize={10}
-                  fill="#a1a1aa"
+                  className="fill-zinc-400 dark:fill-zinc-500"
                   fontFamily="var(--font-mono), monospace"
                 >
                   {tick}
@@ -207,7 +207,7 @@ export function ActivityAreaChart({
                       cy={getY(d[s.key])}
                       r={3.5}
                       fill={s.color}
-                      stroke="#ffffff"
+                      className="stroke-white dark:stroke-zinc-900"
                       strokeWidth={1.5}
                     />
                   ))}
@@ -231,14 +231,16 @@ export function ActivityAreaChart({
 export function HorizontalBarList({
   items,
   accentColor = "#5c8a73",
+  barClassName,
   emptyText = "No data available.",
 }: {
   items: { label: string; value: number; meta?: string }[];
   accentColor?: string;
+  barClassName?: string;
   emptyText?: string;
 }) {
   if (items.length === 0) {
-    return <p className="py-4 text-center text-xs text-zinc-400">{emptyText}</p>;
+    return <p className="py-4 text-center text-xs text-zinc-400 dark:text-zinc-500">{emptyText}</p>;
   }
   const maxVal = Math.max(1, ...items.map((i) => i.value));
   const total = Math.max(
@@ -254,18 +256,21 @@ export function HorizontalBarList({
         return (
           <div key={item.label}>
             <div className="mb-1 flex items-center justify-between gap-2 text-xs">
-              <span className="truncate font-medium text-zinc-800">
+              <span className="truncate font-medium text-zinc-800 dark:text-zinc-200">
                 {item.label}
               </span>
-              <span className="shrink-0 font-mono text-[11px] tabular-nums text-zinc-500">
+              <span className="shrink-0 font-mono text-[11px] tabular-nums text-zinc-500 dark:text-zinc-400">
                 {item.value}
                 {item.meta ? ` ${item.meta}` : ` (${share}%)`}
               </span>
             </div>
-            <div className="h-1.5 w-full overflow-hidden rounded-full bg-zinc-100">
+            <div className="h-1.5 w-full overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800">
               <div
-                className="h-full rounded-full transition-all duration-300"
-                style={{ width: `${Math.max(2, pct)}%`, backgroundColor: accentColor }}
+                className={`h-full rounded-full transition-all duration-300 ${barClassName ?? ""}`}
+                style={{
+                  width: `${Math.max(2, pct)}%`,
+                  backgroundColor: barClassName ? undefined : accentColor,
+                }}
               />
             </div>
           </div>
@@ -296,7 +301,7 @@ export function VerificationRing({
             cy={42}
             r={r}
             fill="none"
-            stroke="#e4e4e7"
+            className="stroke-zinc-200 dark:stroke-zinc-800"
             strokeWidth={8}
           />
           <circle
@@ -312,19 +317,19 @@ export function VerificationRing({
             className="transition-all duration-500"
           />
         </svg>
-        <div className="absolute inset-0 flex items-center justify-center font-mono text-sm font-bold tabular-nums text-zinc-900">
+        <div className="absolute inset-0 flex items-center justify-center font-mono text-sm font-bold tabular-nums text-zinc-900 dark:text-zinc-100">
           {pct}%
         </div>
       </div>
       <div className="min-w-0 text-xs">
-        <p className="font-semibold text-zinc-900">Email Verification Rate</p>
-        <p className="mt-0.5 text-zinc-500">
-          <span className="font-mono tabular-nums text-zinc-800">{verified}</span>{" "}
+        <p className="font-semibold text-zinc-900 dark:text-zinc-100">Email Verification Rate</p>
+        <p className="mt-0.5 text-zinc-500 dark:text-zinc-400">
+          <span className="font-mono tabular-nums text-zinc-800 dark:text-zinc-200">{verified}</span>{" "}
           verified of{" "}
-          <span className="font-mono tabular-nums text-zinc-800">{total}</span>{" "}
+          <span className="font-mono tabular-nums text-zinc-800 dark:text-zinc-200">{total}</span>{" "}
           accounts
         </p>
-        <p className="mt-1 font-mono text-[11px] text-zinc-400">
+        <p className="mt-1 font-mono text-[11px] text-zinc-400 dark:text-zinc-500">
           {Math.max(0, total - verified)} pending verification
         </p>
       </div>

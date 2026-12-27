@@ -17,6 +17,7 @@ export interface IUser extends Document {
   resetTokenHash?: string;
   resetExpires?: Date;
   bio?: string;
+  themePreference?: "system" | "light" | "dark";
   lastActiveAt?: Date | null;
   createdAt: Date;
   updatedAt: Date;
@@ -51,6 +52,11 @@ const UserSchema = new Schema<IUser>(
     resetTokenHash: { type: String, select: false },
     resetExpires: { type: Date, select: false },
     bio: { type: String, default: "", maxlength: 300 },
+    themePreference: {
+      type: String,
+      enum: ["system", "light", "dark"],
+      default: "system",
+    },
   },
   { timestamps: true }
 );

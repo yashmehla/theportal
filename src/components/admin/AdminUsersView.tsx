@@ -197,15 +197,15 @@ export function AdminUsersView({
 
   return (
     <div className="space-y-4">
-      <div className="rounded-lg border border-zinc-200 bg-white">
+      <div className="rounded-lg border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
         {/* Header & Filter Bar */}
-        <div className="border-b border-zinc-200 p-4">
+        <div className="border-b border-zinc-200 p-4 dark:border-zinc-800">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="text-sm font-bold text-zinc-900">
+              <h2 className="text-sm font-bold text-zinc-900 dark:text-zinc-100">
                 User Directory ({total.toLocaleString()})
               </h2>
-              <p className="text-[11px] text-zinc-500">
+              <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
                 Click any user row to open their full dossier, activity history,
                 verification controls, and moderation actions.
               </p>
@@ -214,7 +214,7 @@ export function AdminUsersView({
               <button
                 type="button"
                 onClick={loadUsers}
-                className="inline-flex items-center gap-1.5 rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50"
+                className="inline-flex items-center gap-1.5 rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700"
               >
                 <RefreshCw className="h-3.5 w-3.5" />
                 Refresh
@@ -223,7 +223,7 @@ export function AdminUsersView({
                 <button
                   type="button"
                   onClick={handleExportCsv}
-                  className="inline-flex items-center gap-1.5 rounded-md bg-zinc-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-zinc-800"
+                  className="inline-flex items-center gap-1.5 rounded-md bg-zinc-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-zinc-200"
                 >
                   <Download className="h-3.5 w-3.5" />
                   Export CSV
@@ -234,13 +234,13 @@ export function AdminUsersView({
 
           <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
             <div className="relative sm:col-span-2 lg:col-span-2">
-              <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-zinc-400" />
+              <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-zinc-400 dark:text-zinc-500" />
               <input
                 type="text"
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
                 placeholder="Search name, email, dept, batch..."
-                className="w-full rounded-md border border-zinc-300 bg-white py-1.5 pl-8 pr-3 text-xs focus:border-[#5c8a73] focus:outline-none"
+                className="w-full rounded-md border border-zinc-300 bg-white py-1.5 pl-8 pr-3 text-xs text-zinc-900 placeholder:text-zinc-400 focus:border-[#5c8a73] focus:outline-none dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100 dark:placeholder:text-zinc-500"
               />
             </div>
 
@@ -250,7 +250,7 @@ export function AdminUsersView({
                 setRoleFilter(e.target.value);
                 setPage(1);
               }}
-              className="rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 text-xs focus:border-[#5c8a73] focus:outline-none"
+              className="rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 text-xs text-zinc-900 focus:border-[#5c8a73] focus:outline-none dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
             >
               <option value="all">All Roles</option>
               <option value="student">Student</option>
@@ -265,7 +265,7 @@ export function AdminUsersView({
                 setStatusFilter(e.target.value);
                 setPage(1);
               }}
-              className="rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 text-xs focus:border-[#5c8a73] focus:outline-none"
+              className="rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 text-xs text-zinc-900 focus:border-[#5c8a73] focus:outline-none dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
             >
               <option value="all">All Statuses</option>
               <option value="online">Online Now</option>
@@ -282,7 +282,7 @@ export function AdminUsersView({
                   setDeptFilter(e.target.value);
                   setPage(1);
                 }}
-                className="min-w-0 flex-1 rounded-md border border-zinc-300 bg-white px-2 py-1.5 text-xs focus:border-[#5c8a73] focus:outline-none"
+                className="min-w-0 flex-1 rounded-md border border-zinc-300 bg-white px-2 py-1.5 text-xs text-zinc-900 focus:border-[#5c8a73] focus:outline-none dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
               >
                 <option value="all">Dept</option>
                 {departments.map((d) => (
@@ -297,7 +297,7 @@ export function AdminUsersView({
                   setBatchFilter(e.target.value);
                   setPage(1);
                 }}
-                className="w-20 rounded-md border border-zinc-300 bg-white px-2 py-1.5 text-xs focus:border-[#5c8a73] focus:outline-none"
+                className="w-20 rounded-md border border-zinc-300 bg-white px-2 py-1.5 text-xs text-zinc-900 focus:border-[#5c8a73] focus:outline-none dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
               >
                 <option value="all">Batch</option>
                 {batches.map((b) => (
@@ -313,7 +313,7 @@ export function AdminUsersView({
         {/* Table */}
         <div className="overflow-x-auto">
           <table className="w-full min-w-[740px] text-left text-xs">
-            <thead className="border-b border-zinc-200 bg-zinc-50 text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
+            <thead className="border-b border-zinc-200 bg-zinc-50 text-[10px] font-semibold uppercase tracking-wider text-zinc-500 dark:border-zinc-800 dark:bg-zinc-950/60 dark:text-zinc-400">
               <tr>
                 <th className="px-4 py-2.5">User</th>
                 <th className="px-3 py-2.5">Dept / Batch</th>
@@ -323,12 +323,12 @@ export function AdminUsersView({
                 <th className="px-4 py-2.5 text-right">Quick Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-zinc-100">
+            <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
               {loading && users.length === 0 ? (
                 <tr>
                   <td
                     colSpan={6}
-                    className="px-4 py-10 text-center text-zinc-400 animate-pulse"
+                    className="animate-pulse px-4 py-10 text-center text-zinc-400 dark:text-zinc-500"
                   >
                     Loading users...
                   </td>
@@ -337,7 +337,7 @@ export function AdminUsersView({
                 <tr>
                   <td
                     colSpan={6}
-                    className="px-4 py-10 text-center text-zinc-400"
+                    className="px-4 py-10 text-center text-zinc-400 dark:text-zinc-500"
                   >
                     No users match these filters.
                   </td>
@@ -352,42 +352,42 @@ export function AdminUsersView({
                     <tr
                       key={u._id}
                       onClick={() => openDossier(u._id)}
-                      className="cursor-pointer transition hover:bg-zinc-50"
+                      className="cursor-pointer transition hover:bg-zinc-50 dark:hover:bg-zinc-800/50"
                     >
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-2.5">
-                          <div className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-zinc-100 font-mono text-xs font-semibold text-zinc-700">
+                          <div className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-zinc-100 font-mono text-xs font-semibold text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200">
                             {(u.name?.[0] || "U").toUpperCase()}
                             <span
-                              className={`absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full ring-2 ring-white ${
-                                u.isOnline ? "bg-emerald-500" : "bg-zinc-300"
+                              className={`absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full ring-2 ring-white dark:ring-zinc-900 ${
+                                u.isOnline ? "bg-emerald-500" : "bg-zinc-300 dark:bg-zinc-600"
                               }`}
                             />
                           </div>
                           <div className="min-w-0">
-                            <div className="flex items-center gap-1 font-semibold text-zinc-900">
+                            <div className="flex items-center gap-1 font-semibold text-zinc-900 dark:text-zinc-100">
                               <span className="truncate">{u.name}</span>
                               <VerifiedBadge verified={u.emailVerified} />
                             </div>
-                            <p className="truncate font-mono text-[11px] text-zinc-500">
+                            <p className="truncate font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
                               {u.email}
                             </p>
                           </div>
                         </div>
                       </td>
-                      <td className="px-3 py-3 font-mono text-[11px] text-zinc-600">
+                      <td className="px-3 py-3 font-mono text-[11px] text-zinc-600 dark:text-zinc-400">
                         {u.department} &apos;{u.batchYear?.slice(-2) || "--"}
                       </td>
                       <td className="px-3 py-3">
                         <span
                           className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase ${
                             u.isSuperAdmin
-                              ? "border-zinc-900 bg-zinc-900 text-white"
+                              ? "border-zinc-900 bg-zinc-900 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-950"
                               : u.role === "admin"
-                                ? "border-[#5c8a73] bg-[#5c8a73]/15 text-[#3d5e4d]"
+                                ? "border-[#5c8a73] bg-[#5c8a73]/15 text-[#3d5e4d] dark:border-[#5c8a73]/60 dark:bg-[#5c8a73]/25 dark:text-[#9ed0b6]"
                                 : u.role === "mod"
-                                  ? "border-[#d1b0b3] bg-[#d1b0b3]/25 text-[#6b4347]"
-                                  : "border-zinc-200 bg-zinc-50 text-zinc-600"
+                                  ? "border-[#d1b0b3] bg-[#d1b0b3]/25 text-[#6b4347] dark:border-[#d1b0b3]/40 dark:bg-[#d1b0b3]/20 dark:text-[#e6cacc]"
+                                  : "border-zinc-200 bg-zinc-50 text-zinc-600 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300"
                           }`}
                         >
                           {(u.isSuperAdmin || u.role === "admin") && (
@@ -399,28 +399,28 @@ export function AdminUsersView({
                       <td className="px-3 py-3">
                         <div className="flex flex-wrap items-center gap-1">
                           {u.isBanned && (
-                            <span className="rounded bg-red-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-red-700">
+                            <span className="rounded bg-red-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-red-700 dark:bg-red-950/60 dark:text-red-300">
                               BANNED
                             </span>
                           )}
                           {isTimedOut && (
-                            <span className="rounded bg-amber-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-amber-800">
+                            <span className="rounded bg-amber-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
                               TIMEOUT
                             </span>
                           )}
                           {!u.emailVerified && !u.isBanned && (
-                            <span className="rounded bg-zinc-100 px-1.5 py-0.5 font-mono text-[10px] font-medium text-zinc-500">
+                            <span className="rounded bg-zinc-100 px-1.5 py-0.5 font-mono text-[10px] font-medium text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400">
                               UNVERIFIED
                             </span>
                           )}
                           {u.emailVerified && !u.isBanned && !isTimedOut && (
-                            <span className="rounded bg-emerald-50 px-1.5 py-0.5 font-mono text-[10px] font-medium text-emerald-700">
+                            <span className="rounded bg-emerald-50 px-1.5 py-0.5 font-mono text-[10px] font-medium text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
                               ACTIVE
                             </span>
                           )}
                         </div>
                       </td>
-                      <td className="px-3 py-3 font-mono text-[11px] tabular-nums text-zinc-600">
+                      <td className="px-3 py-3 font-mono text-[11px] tabular-nums text-zinc-600 dark:text-zinc-400">
                         {u.moderationStrikes}
                       </td>
                       <td
@@ -431,7 +431,7 @@ export function AdminUsersView({
                           <button
                             type="button"
                             onClick={() => openDossier(u._id)}
-                            className="rounded border border-zinc-200 bg-white px-2 py-1 text-[11px] font-medium text-zinc-700 hover:bg-zinc-100"
+                            className="rounded border border-zinc-200 bg-white px-2 py-1 text-[11px] font-medium text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700"
                           >
                             Inspect
                           </button>
@@ -461,8 +461,8 @@ export function AdminUsersView({
                               }
                               className={`rounded border px-2 py-1 text-[11px] font-semibold ${
                                 u.isBanned
-                                  ? "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
-                                  : "border-red-200 bg-red-50 text-red-700 hover:bg-red-100"
+                                  ? "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300 dark:hover:bg-emerald-950/70"
+                                  : "border-red-200 bg-red-50 text-red-700 hover:bg-red-100 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300 dark:hover:bg-red-950/70"
                               }`}
                             >
                               {u.isBanned ? "Unban" : "Ban"}
@@ -479,7 +479,7 @@ export function AdminUsersView({
         </div>
 
         {/* Pagination */}
-        <div className="flex items-center justify-between border-t border-zinc-200 px-4 py-2.5 text-xs text-zinc-600">
+        <div className="flex items-center justify-between border-t border-zinc-200 px-4 py-2.5 text-xs text-zinc-600 dark:border-zinc-800 dark:text-zinc-400">
           <span className="font-mono text-[11px]">
             Page {page} of {totalPages} ({total} total)
           </span>
@@ -488,7 +488,7 @@ export function AdminUsersView({
               type="button"
               disabled={page <= 1}
               onClick={() => setPage((p) => Math.max(1, p - 1))}
-              className="inline-flex items-center gap-1 rounded border border-zinc-300 bg-white px-2.5 py-1 text-xs font-medium hover:bg-zinc-50 disabled:opacity-40"
+              className="inline-flex items-center gap-1 rounded border border-zinc-300 bg-white px-2.5 py-1 text-xs font-medium hover:bg-zinc-50 disabled:opacity-40 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700"
             >
               <ChevronLeft className="h-3.5 w-3.5" /> Prev
             </button>
@@ -496,7 +496,7 @@ export function AdminUsersView({
               type="button"
               disabled={page >= totalPages}
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              className="inline-flex items-center gap-1 rounded border border-zinc-300 bg-white px-2.5 py-1 text-xs font-medium hover:bg-zinc-50 disabled:opacity-40"
+              className="inline-flex items-center gap-1 rounded border border-zinc-300 bg-white px-2.5 py-1 text-xs font-medium hover:bg-zinc-50 disabled:opacity-40 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700"
             >
               Next <ChevronRight className="h-3.5 w-3.5" />
             </button>
@@ -507,24 +507,24 @@ export function AdminUsersView({
       {/* User Dossier Slide-Over Drawer */}
       {selectedId && (
         <div
-          className="fixed inset-0 z-50 flex justify-end bg-black/40 animate-[fade-in_0.15s_ease-out]"
+          className="fixed inset-0 z-50 flex justify-end bg-black/40 animate-[fade-in_0.15s_ease-out] dark:bg-black/70"
           onClick={() => setSelectedId(null)}
         >
           <div
-            className="flex h-full w-full max-w-lg flex-col border-l border-zinc-200 bg-white shadow-2xl"
+            className="flex h-full w-full max-w-lg flex-col border-l border-zinc-200 bg-white shadow-2xl dark:border-zinc-800 dark:bg-zinc-900"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between border-b border-zinc-200 px-5 py-3.5">
+            <div className="flex items-center justify-between border-b border-zinc-200 px-5 py-3.5 dark:border-zinc-800">
               <div>
-                <h3 className="text-sm font-bold text-zinc-950">User Dossier</h3>
-                <p className="font-mono text-[11px] text-zinc-500">
+                <h3 className="text-sm font-bold text-zinc-950 dark:text-zinc-50">User Dossier</h3>
+                <p className="font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
                   ID: {selectedId}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setSelectedId(null)}
-                className="rounded p-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-900"
+                className="rounded p-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-500 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -533,35 +533,35 @@ export function AdminUsersView({
             <div className="flex-1 overflow-y-auto p-5">
               {loadingDossier || !dossier ? (
                 <div className="space-y-3 py-8">
-                  <div className="h-14 rounded-lg bg-zinc-100 animate-pulse" />
-                  <div className="h-24 rounded-lg bg-zinc-100 animate-pulse" />
-                  <div className="h-40 rounded-lg bg-zinc-100 animate-pulse" />
+                  <div className="h-14 animate-pulse rounded-lg bg-zinc-100 dark:bg-zinc-800" />
+                  <div className="h-24 animate-pulse rounded-lg bg-zinc-100 dark:bg-zinc-800" />
+                  <div className="h-40 animate-pulse rounded-lg bg-zinc-100 dark:bg-zinc-800" />
                 </div>
               ) : (
                 <div className="space-y-5">
                   {/* Profile Summary */}
                   <div className="flex items-start gap-3">
-                    <div className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-[#5c8a73]/15 font-mono text-lg font-bold text-[#3d5e4d]">
+                    <div className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-[#5c8a73]/15 font-mono text-lg font-bold text-[#3d5e4d] dark:bg-[#5c8a73]/25 dark:text-[#9ed0b6]">
                       {(dossier.user.name?.[0] || "U").toUpperCase()}
                       <span
-                        className={`absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full ring-2 ring-white ${
+                        className={`absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full ring-2 ring-white dark:ring-zinc-900 ${
                           dossier.user.isOnline
                             ? "bg-emerald-500"
-                            : "bg-zinc-300"
+                            : "bg-zinc-300 dark:bg-zinc-600"
                         }`}
                       />
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <h4 className="text-base font-bold text-zinc-950">
+                        <h4 className="text-base font-bold text-zinc-950 dark:text-zinc-50">
                           {dossier.user.name}
                         </h4>
                         <VerifiedBadge verified={dossier.user.emailVerified} />
                       </div>
-                      <p className="font-mono text-xs text-zinc-500">
+                      <p className="font-mono text-xs text-zinc-500 dark:text-zinc-400">
                         {dossier.user.email}
                       </p>
-                      <p className="mt-1 font-mono text-[11px] text-zinc-500">
+                      <p className="mt-1 font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
                         {dossier.user.department} · Batch{" "}
                         {dossier.user.batchYear || "N/A"} · Joined{" "}
                         {new Date(dossier.user.createdAt).toLocaleDateString()}
@@ -583,24 +583,24 @@ export function AdminUsersView({
                     ].map((s) => (
                       <div
                         key={s.label}
-                        className="rounded-md border border-zinc-200 bg-zinc-50 p-2"
+                        className="rounded-md border border-zinc-200 bg-zinc-50 p-2 dark:border-zinc-800 dark:bg-zinc-950/60"
                       >
                         <div
                           className={`font-mono text-base font-bold tabular-nums ${
-                            s.warn ? "text-amber-700" : "text-zinc-900"
+                            s.warn ? "text-amber-700 dark:text-amber-400" : "text-zinc-900 dark:text-zinc-100"
                           }`}
                         >
                           {s.v}
                         </div>
-                        <div className="text-[10px] text-zinc-500">{s.label}</div>
+                        <div className="text-[10px] text-zinc-500 dark:text-zinc-400">{s.label}</div>
                       </div>
                     ))}
                   </div>
 
                   {/* Controls */}
                   {canManageRow(dossier.user) ? (
-                    <div className="space-y-3 rounded-lg border border-zinc-200 bg-zinc-50/70 p-4">
-                      <h5 className="text-xs font-bold uppercase tracking-wider text-zinc-500">
+                    <div className="space-y-3 rounded-lg border border-zinc-200 bg-zinc-50/70 p-4 dark:border-zinc-800 dark:bg-zinc-950/60">
+                      <h5 className="text-xs font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
                         Administrative Controls
                       </h5>
 
@@ -608,24 +608,24 @@ export function AdminUsersView({
                         <>
                           <div className="grid gap-2 sm:grid-cols-2">
                             <div>
-                              <label className="mb-1 block text-[11px] font-medium text-zinc-600">
+                              <label className="mb-1 block text-[11px] font-medium text-zinc-600 dark:text-zinc-400">
                                 Direct Rename
                               </label>
                               <input
                                 type="text"
                                 value={editName}
                                 onChange={(e) => setEditName(e.target.value)}
-                                className="w-full rounded border border-zinc-300 bg-white px-2.5 py-1.5 text-xs focus:border-[#5c8a73] focus:outline-none"
+                                className="w-full rounded border border-zinc-300 bg-white px-2.5 py-1.5 text-xs text-zinc-900 focus:border-[#5c8a73] focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
                               />
                             </div>
                             <div>
-                              <label className="mb-1 block text-[11px] font-medium text-zinc-600">
+                              <label className="mb-1 block text-[11px] font-medium text-zinc-600 dark:text-zinc-400">
                                 Department
                               </label>
                               <select
                                 value={editDept}
                                 onChange={(e) => setEditDept(e.target.value)}
-                                className="w-full rounded border border-zinc-300 bg-white px-2.5 py-1.5 text-xs focus:border-[#5c8a73] focus:outline-none"
+                                className="w-full rounded border border-zinc-300 bg-white px-2.5 py-1.5 text-xs text-zinc-900 focus:border-[#5c8a73] focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
                               >
                                 {DEPARTMENTS.map((d) => (
                                   <option key={d} value={d}>
@@ -638,7 +638,7 @@ export function AdminUsersView({
 
                           <div className="grid gap-2 sm:grid-cols-2">
                             <div>
-                              <label className="mb-1 block text-[11px] font-medium text-zinc-600">
+                              <label className="mb-1 block text-[11px] font-medium text-zinc-600 dark:text-zinc-400">
                                 Role
                               </label>
                               <select
@@ -651,7 +651,7 @@ export function AdminUsersView({
                                     `Role updated to ${e.target.value}.`
                                   )
                                 }
-                                className="w-full rounded border border-zinc-300 bg-white px-2.5 py-1.5 text-xs focus:border-[#5c8a73] focus:outline-none"
+                                className="w-full rounded border border-zinc-300 bg-white px-2.5 py-1.5 text-xs text-zinc-900 focus:border-[#5c8a73] focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
                               >
                                 <option value="student">Student</option>
                                 <option value="faculty">Faculty</option>
@@ -699,9 +699,9 @@ export function AdminUsersView({
                                     : "Email manually verified."
                                 )
                               }
-                              className="inline-flex items-center gap-1 rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-800 hover:bg-zinc-100"
+                              className="inline-flex items-center gap-1 rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-800 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700"
                             >
-                              <CheckCircle2 className="h-3.5 w-3.5 text-[#5c8a73]" />
+                              <CheckCircle2 className="h-3.5 w-3.5 text-[#5c8a73] dark:text-[#7fb399]" />
                               {dossier.user.emailVerified
                                 ? "Mark Unverified"
                                 : "Verify Email"}
@@ -711,7 +711,7 @@ export function AdminUsersView({
                       )}
 
                       <div>
-                        <label className="mb-1 block text-[11px] font-medium text-zinc-600">
+                        <label className="mb-1 block text-[11px] font-medium text-zinc-600 dark:text-zinc-400">
                           Moderation Note (logged in Audit Log)
                         </label>
                         <input
@@ -719,7 +719,7 @@ export function AdminUsersView({
                           value={actionNote}
                           onChange={(e) => setActionNote(e.target.value)}
                           placeholder="Reason for action..."
-                          className="w-full rounded border border-zinc-300 bg-white px-2.5 py-1.5 text-xs focus:border-[#5c8a73] focus:outline-none"
+                          className="w-full rounded border border-zinc-300 bg-white px-2.5 py-1.5 text-xs text-zinc-900 placeholder:text-zinc-400 focus:border-[#5c8a73] focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:placeholder:text-zinc-500"
                         />
                       </div>
 
@@ -735,7 +735,7 @@ export function AdminUsersView({
                                 Math.max(1, Number(e.target.value) || 10)
                               )
                             }
-                            className="w-16 rounded border border-zinc-300 bg-white px-2 py-1 font-mono text-xs"
+                            className="w-16 rounded border border-zinc-300 bg-white px-2 py-1 font-mono text-xs text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
                           />
                           <button
                             type="button"
@@ -750,7 +750,7 @@ export function AdminUsersView({
                                 `User timed out for ${customTimeoutMins} minutes.`
                               )
                             }
-                            className="inline-flex items-center gap-1 rounded-md border border-amber-300 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 hover:bg-amber-100"
+                            className="inline-flex items-center gap-1 rounded-md border border-amber-300 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 hover:bg-amber-100 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300 dark:hover:bg-amber-950/70"
                           >
                             <Clock className="h-3.5 w-3.5" /> Timeout (min)
                           </button>
@@ -766,14 +766,14 @@ export function AdminUsersView({
                               "Timeout and strikes cleared."
                             )
                           }
-                          className="rounded-md border border-zinc-300 bg-white px-2.5 py-1 text-xs font-medium text-zinc-700 hover:bg-zinc-100"
+                          className="rounded-md border border-zinc-300 bg-white px-2.5 py-1 text-xs font-medium text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700"
                         >
                           Clear Timeout &amp; Strikes ({dossier.user.moderationStrikes})
                         </button>
                       </div>
 
                       {isAdmin && (
-                        <div className="flex flex-wrap items-center gap-2 border-t border-zinc-200 pt-3">
+                        <div className="flex flex-wrap items-center gap-2 border-t border-zinc-200 pt-3 dark:border-zinc-800">
                           <button
                             type="button"
                             onClick={() =>
@@ -841,7 +841,7 @@ export function AdminUsersView({
                                 },
                               })
                             }
-                            className="inline-flex items-center gap-1.5 rounded-md border border-red-200 bg-white px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50"
+                            className="inline-flex items-center gap-1.5 rounded-md border border-red-200 bg-white px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50 dark:border-red-900/60 dark:bg-zinc-900 dark:text-red-300 dark:hover:bg-red-950/60"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                             Delete
@@ -850,7 +850,7 @@ export function AdminUsersView({
                       )}
                     </div>
                   ) : (
-                    <div className="rounded-md border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs text-zinc-500">
+                    <div className="rounded-md border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs text-zinc-500 dark:border-zinc-800 dark:bg-zinc-950/60 dark:text-zinc-400">
                       Protected account. You cannot modify yourself or users of
                       equal or higher rank.
                     </div>
@@ -859,7 +859,7 @@ export function AdminUsersView({
                   {/* Memberships */}
                   {dossier.memberships.length > 0 && (
                     <div>
-                      <h5 className="mb-2 text-xs font-bold uppercase tracking-wider text-zinc-500">
+                      <h5 className="mb-2 text-xs font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
                         Spaces ({dossier.memberships.length})
                       </h5>
                       <div className="flex flex-wrap gap-1.5">
@@ -868,8 +868,8 @@ export function AdminUsersView({
                             key={m.slug}
                             className={`rounded border px-2 py-0.5 font-mono text-[11px] ${
                               m.role === "mod" || m.role === "admin"
-                                ? "border-[#5c8a73] bg-[#5c8a73]/10 font-semibold text-[#3d5e4d]"
-                                : "border-zinc-200 bg-zinc-50 text-zinc-600"
+                                ? "border-[#5c8a73] bg-[#5c8a73]/10 font-semibold text-[#3d5e4d] dark:border-[#5c8a73]/60 dark:bg-[#5c8a73]/25 dark:text-[#9ed0b6]"
+                                : "border-zinc-200 bg-zinc-50 text-zinc-600 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300"
                             }`}
                           >
                             ::{m.slug}
@@ -883,28 +883,28 @@ export function AdminUsersView({
                   {/* Recent Posts */}
                   {dossier.recentPosts.length > 0 && (
                     <div>
-                      <h5 className="mb-2 text-xs font-bold uppercase tracking-wider text-zinc-500">
+                      <h5 className="mb-2 text-xs font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
                         Recent Posts
                       </h5>
-                      <div className="divide-y divide-zinc-100 rounded-lg border border-zinc-200">
+                      <div className="divide-y divide-zinc-100 rounded-lg border border-zinc-200 dark:divide-zinc-800 dark:border-zinc-800">
                         {dossier.recentPosts.map((p) => (
                           <a
                             key={p._id}
                             href={`/post/${p._id}`}
                             target="_blank"
                             rel="noreferrer"
-                            className="flex items-center justify-between gap-2 px-3 py-2 text-xs hover:bg-zinc-50"
+                            className="flex items-center justify-between gap-2 px-3 py-2 text-xs hover:bg-zinc-50 dark:hover:bg-zinc-800/50"
                           >
                             <div className="min-w-0">
-                              <p className="truncate font-medium text-zinc-900">
+                              <p className="truncate font-medium text-zinc-900 dark:text-zinc-100">
                                 {p.title}
                               </p>
-                              <p className="font-mono text-[10px] text-zinc-400">
+                              <p className="font-mono text-[10px] text-zinc-400 dark:text-zinc-500">
                                 ::{p.communitySlug} · {p.score} pts ·{" "}
                                 {new Date(p.createdAt).toLocaleDateString()}
                               </p>
                             </div>
-                            <ExternalLink className="h-3.5 w-3.5 shrink-0 text-zinc-400" />
+                            <ExternalLink className="h-3.5 w-3.5 shrink-0 text-zinc-400 dark:text-zinc-500" />
                           </a>
                         ))}
                       </div>
@@ -914,16 +914,16 @@ export function AdminUsersView({
                   {/* Recent Chat Messages */}
                   {dossier.recentChats.length > 0 && (
                     <div>
-                      <h5 className="mb-2 text-xs font-bold uppercase tracking-wider text-zinc-500">
+                      <h5 className="mb-2 text-xs font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
                         Recent Chat Messages
                       </h5>
-                      <div className="divide-y divide-zinc-100 rounded-lg border border-zinc-200">
+                      <div className="divide-y divide-zinc-100 rounded-lg border border-zinc-200 dark:divide-zinc-800 dark:border-zinc-800">
                         {dossier.recentChats.map((c) => (
                           <div key={c._id} className="px-3 py-2 text-xs">
-                            <p className="break-words text-zinc-800">
+                            <p className="break-words text-zinc-800 dark:text-zinc-200">
                               {c.content}
                             </p>
-                            <p className="mt-0.5 font-mono text-[10px] text-zinc-400">
+                            <p className="mt-0.5 font-mono text-[10px] text-zinc-400 dark:text-zinc-500">
                               ::{c.communitySlug} ·{" "}
                               {new Date(c.createdAt).toLocaleString()}
                             </p>
@@ -936,26 +936,26 @@ export function AdminUsersView({
                   {/* Name History */}
                   {dossier.nameHistory.length > 0 && (
                     <div>
-                      <h5 className="mb-2 text-xs font-bold uppercase tracking-wider text-zinc-500">
+                      <h5 className="mb-2 text-xs font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
                         Name Change History
                       </h5>
-                      <div className="divide-y divide-zinc-100 rounded-lg border border-zinc-200">
+                      <div className="divide-y divide-zinc-100 rounded-lg border border-zinc-200 dark:divide-zinc-800 dark:border-zinc-800">
                         {dossier.nameHistory.map((n) => (
                           <div
                             key={n._id}
                             className="flex items-center justify-between gap-2 px-3 py-2 text-xs"
                           >
-                            <span className="truncate text-zinc-700">
+                            <span className="truncate text-zinc-700 dark:text-zinc-300">
                               {n.currentName} -&gt;{" "}
                               <strong>{n.requestedName}</strong>
                             </span>
                             <span
                               className={`rounded px-1.5 py-0.5 font-mono text-[10px] uppercase ${
                                 n.status === "approved"
-                                  ? "bg-emerald-100 text-emerald-700"
+                                  ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300"
                                   : n.status === "rejected"
-                                    ? "bg-red-100 text-red-700"
-                                    : "bg-amber-100 text-amber-800"
+                                    ? "bg-red-100 text-red-700 dark:bg-red-950/60 dark:text-red-300"
+                                    : "bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300"
                               }`}
                             >
                               {n.status}

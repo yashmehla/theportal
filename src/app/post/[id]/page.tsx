@@ -48,7 +48,7 @@ export default function PostPage({
   return (
     <Suspense
       fallback={
-        <div className="flex h-screen items-center justify-center bg-[#f5f5f5] text-sm text-zinc-500">
+        <div className="flex h-screen items-center justify-center bg-[#f5f5f5] text-sm text-zinc-500 dark:bg-zinc-950 dark:text-zinc-400">
           Loading post...
         </div>
       }
