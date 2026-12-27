@@ -5,10 +5,12 @@ import { auth } from "@/lib/auth";
 import {
   isAdminSession,
   isModOrAdminSession,
-  isSuperAdminEmail,
+  isPrimarySuperAdminEmail,
+  isSuperAdminUser,
 } from "@/lib/admin";
 import { connectDB } from "@/lib/db";
 import { Membership } from "@/models/Membership";
+import { User } from "@/models/User";
 import { AdminDashboardClient } from "@/components/AdminDashboardClient";
 
 async function AdminContent() {
@@ -16,15 +18,29 @@ async function AdminContent() {
   const session = await auth();
 
   let isChannelMod = false;
-  if (session?.user?.id && !isModOrAdminSession(session)) {
+  let actorRole = (session?.user as unknown as { role?: string })?.role;
+  let actorIsSuperAdminFlag = Boolean(
+    (session?.user as unknown as { isSuperAdmin?: boolean })?.isSuperAdmin
+  );
+
+  if (session?.user?.id) {
     await connectDB();
-    const m = await Membership.findOne({
-      userId: session.user.id,
-      role: { $in: ["mod", "admin"] },
-    })
-      .select("_id")
+    const dbActor = await User.findById(session.user.id)
+      .select("role isSuperAdmin isBanned")
       .lean();
-    isChannelMod = Boolean(m);
+    if (dbActor && !dbActor.isBanned) {
+      actorRole = dbActor.role;
+      actorIsSuperAdminFlag = Boolean(dbActor.isSuperAdmin);
+    }
+    if (!isModOrAdminSession(session)) {
+      const m = await Membership.findOne({
+        userId: session.user.id,
+        role: { $in: ["mod", "admin"] },
+      })
+        .select("_id")
+        .lean();
+      isChannelMod = Boolean(m);
+    }
   }
 
   if ((!isModOrAdminSession(session) && !isChannelMod) || !session?.user?.id) {
@@ -49,13 +65,21 @@ async function AdminContent() {
     );
   }
 
+  const isPrimarySuperAdmin = isPrimarySuperAdminEmail(session.user.email);
+  const isSuperAdmin = isSuperAdminUser({
+    email: session.user.email,
+    role: actorRole,
+    isSuperAdmin: actorIsSuperAdminFlag,
+  });
+
   return (
     <AdminDashboardClient
       actorId={session.user.id}
       adminEmail={session.user.email || ""}
       isGlobalMod={isModOrAdminSession(session)}
       isAdmin={isAdminSession(session)}
-      isSuperAdmin={isSuperAdminEmail(session.user.email)}
+      isSuperAdmin={isSuperAdmin}
+      isPrimarySuperAdmin={isPrimarySuperAdmin}
     />
   );
 }

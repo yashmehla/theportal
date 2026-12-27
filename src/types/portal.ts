@@ -121,6 +121,25 @@ export interface SessionUser {
   department?: string;
   batchYear?: string;
   role?: string;
+  isSuperAdmin?: boolean;
+  isPrimarySuperAdmin?: boolean;
   emailVerified?: boolean;
   themePreference?: "system" | "light" | "dark";
+}
+
+export type NotificationType =
+  | "post_comment"
+  | "comment_reply"
+  | "chat_reply"
+  | "name_review";
+
+export interface NotificationDTO {
+  _id: string;
+  actorName: string;
+  type: NotificationType;
+  title: string;
+  body: string;
+  link: string;
+  isRead: boolean;
+  createdAt: string;
 }

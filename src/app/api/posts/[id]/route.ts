@@ -1,10 +1,15 @@
 import { NextResponse } from "next/server";
 import mongoose from "mongoose";
 import { auth } from "@/lib/auth";
-import { isModOrAdminSession, logAdminAction } from "@/lib/admin";
+import {
+  getRoleRank,
+  isModOrAdminSession,
+  logAdminAction,
+} from "@/lib/admin";
 import { connectDB } from "@/lib/db";
 import { Comment } from "@/models/Comment";
 import { Post } from "@/models/Post";
+import { User } from "@/models/User";
 import { Vote } from "@/models/Vote";
 
 export async function GET(
@@ -211,6 +216,33 @@ export async function DELETE(
       return NextResponse.json({ error: "Forbidden." }, { status: 403 });
     }
 
+    if (!isOwner) {
+      const [postAuthor, actorDb] = await Promise.all([
+        User.findById(post.authorId).select("email role isSuperAdmin").lean(),
+        User.findById(session.user.id)
+          .select("email role isSuperAdmin")
+          .lean(),
+      ]);
+      if (postAuthor) {
+        const actorRank = getRoleRank(
+          actorDb?.role ?? (session.user as unknown as { role?: string }).role,
+          actorDb?.email ?? session.user.email,
+          Boolean(actorDb?.isSuperAdmin)
+        );
+        const authorRank = getRoleRank(
+          postAuthor.role,
+          postAuthor.email,
+          Boolean(postAuthor.isSuperAdmin)
+        );
+        if (actorRank < authorRank) {
+          return NextResponse.json(
+            { error: "Cannot delete a post from a higher-ranked staff member." },
+            { status: 403 }
+          );
+        }
+      }
+    }
+
     const commentIds = await Comment.find({ postId: post._id })
       .select("_id")
       .lean();
@@ -225,7 +257,7 @@ export async function DELETE(
       Post.deleteOne({ _id: post._id }),
     ]);
 
-    if (isModOrAdmin) {
+    if (!isOwner && isModOrAdmin) {
       await logAdminAction({
         actorId: session.user.id,
         actorEmail: session.user.email || "",

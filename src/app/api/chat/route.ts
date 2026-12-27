@@ -1,10 +1,11 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import mongoose from "mongoose";
 import { auth } from "@/lib/auth";
 import { isAdminSession, isModOrAdminSession } from "@/lib/admin";
 import { checkVerifiedSession } from "@/lib/verify-guard";
 import { connectDB } from "@/lib/db";
 import { enforceModeration } from "@/lib/moderation";
+import { createNotification } from "@/lib/notifications";
 import { getPublicSiteConfig } from "@/lib/site-config";
 import { getPusherServer } from "@/lib/pusher";
 import { ChatMessage } from "@/models/ChatMessage";
@@ -246,7 +247,7 @@ export async function POST(req: Request) {
       .populate({
         path: "replyTo",
         select: "content isDeleted authorId",
-        populate: { path: "authorId", select: "name" },
+        populate: { path: "authorId", select: "_id name" },
       })
       .lean();
 
@@ -254,8 +255,30 @@ export async function POST(req: Request) {
       _id?: mongoose.Types.ObjectId;
       content?: string;
       isDeleted?: boolean;
-      authorId?: { name?: string };
+      authorId?: { _id?: mongoose.Types.ObjectId; name?: string };
     } | null;
+
+    if (
+      replyDoc?.authorId?._id &&
+      replyDoc.authorId._id.toString() !== session.user.id
+    ) {
+      const recipientId = replyDoc.authorId._id.toString();
+      const actorId = session.user.id;
+      const actorName = session.user.name || "JMIT Student";
+      const snippet = msg.content.slice(0, 120);
+      const link = `/?space=${encodeURIComponent(slug)}&tab=chat`;
+      after(async () => {
+        await createNotification({
+          recipientId,
+          actorId,
+          actorName,
+          type: "chat_reply",
+          title: `${actorName} replied in ::${slug}`,
+          body: snippet,
+          link,
+        });
+      });
+    }
 
     const payload = {
       _id: msg._id.toString(),

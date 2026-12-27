@@ -4,7 +4,6 @@ import { auth } from "@/lib/auth";
 import {
   getRoleRank,
   isModOrAdminSession,
-  isSuperAdminEmail,
   logAdminAction,
 } from "@/lib/admin";
 import { connectDB } from "@/lib/db";
@@ -46,20 +45,26 @@ export async function DELETE(
     }
 
     if (!isOwner) {
-      const commentAuthor = await User.findById(comment.authorId)
-        .select("email role")
-        .lean();
+      const [commentAuthor, actorDb] = await Promise.all([
+        User.findById(comment.authorId)
+          .select("email role isSuperAdmin")
+          .lean(),
+        User.findById(session.user.id)
+          .select("email role isSuperAdmin")
+          .lean(),
+      ]);
       if (commentAuthor) {
         const actorRank = getRoleRank(
-          (session.user as unknown as { role?: string }).role,
-          session.user.email
+          actorDb?.role ?? (session.user as unknown as { role?: string }).role,
+          actorDb?.email ?? session.user.email,
+          Boolean(actorDb?.isSuperAdmin)
         );
-        const authorRank = getRoleRank(commentAuthor.role, commentAuthor.email);
-        if (
-          (isSuperAdminEmail(commentAuthor.email) &&
-            !isSuperAdminEmail(session.user.email)) ||
-          actorRank < authorRank
-        ) {
+        const authorRank = getRoleRank(
+          commentAuthor.role,
+          commentAuthor.email,
+          Boolean(commentAuthor.isSuperAdmin)
+        );
+        if (actorRank < authorRank) {
           return NextResponse.json(
             { error: "Cannot delete a comment from a higher-ranked staff member." },
             { status: 403 }

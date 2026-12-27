@@ -24,6 +24,7 @@ import {
 import type { CommentDTO, PostDTO, SessionUser } from "@/types/portal";
 import { getTagStyle } from "@/lib/tag-colors";
 import { AuthModal } from "./AuthModal";
+import { NotificationsBell } from "./NotificationsBell";
 import { ProfileModal } from "./ProfileModal";
 import { VerifiedBadge } from "./VerifiedBadge";
 
@@ -421,6 +422,13 @@ export function ThreadPageClient({
         </Link>
 
         <div className="flex items-center gap-2">
+          {user && (
+            <NotificationsBell
+              userId={user.id}
+              activeLink={`/post/${postId}`}
+              initialMarkReadLink={`/post/${postId}`}
+            />
+          )}
           {isModOrAdmin && (
             <Link
               href="/admin"

@@ -8,6 +8,7 @@ export interface IUser extends Document {
   department: string;
   batchYear: string;
   role: "student" | "faculty" | "mod" | "admin";
+  isSuperAdmin?: boolean;
   isBanned: boolean;
   timeoutUntil?: Date | null;
   moderationStrikes: number;
@@ -42,6 +43,7 @@ const UserSchema = new Schema<IUser>(
       enum: ["student", "faculty", "mod", "admin"],
       default: "student",
     },
+    isSuperAdmin: { type: Boolean, default: false },
     isBanned: { type: Boolean, default: false },
     timeoutUntil: { type: Date, default: null },
     moderationStrikes: { type: Number, default: 0 },

@@ -1,10 +1,11 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import mongoose from "mongoose";
 import { auth } from "@/lib/auth";
 import { isAdminSession } from "@/lib/admin";
 import { checkVerifiedSession } from "@/lib/verify-guard";
 import { connectDB } from "@/lib/db";
 import { enforceModeration } from "@/lib/moderation";
+import { createNotification } from "@/lib/notifications";
 import { getPublicSiteConfig } from "@/lib/site-config";
 import { Comment } from "@/models/Comment";
 import { Post } from "@/models/Post";
@@ -28,7 +29,11 @@ export async function POST(
     }
     const body = await req.json();
     const content = String(body.content ?? "").trim();
-    const parentId = body.parentId ? String(body.parentId) : null;
+    const rawParentId = body.parentId ? String(body.parentId).trim() : null;
+    const parentId =
+      rawParentId && mongoose.isValidObjectId(rawParentId)
+        ? rawParentId
+        : null;
 
     if (!content) {
       return NextResponse.json(
@@ -95,6 +100,63 @@ export async function POST(
         "name department batchYear role image emailVerified"
       )
       .lean();
+
+    const actorName =
+      (populated?.authorId as unknown as { name?: string } | null)?.name ||
+      session.user.name ||
+      "JMIT Student";
+    const snippet = cleanContent.slice(0, 120);
+    const postLink = `/post/${post._id.toString()}`;
+    const postAuthorId = post.authorId.toString();
+
+    let parentAuthorId: string | null = null;
+    if (parentId) {
+      const parentComment = await Comment.findOne({
+        _id: parentId,
+        postId: post._id,
+      })
+        .select("authorId")
+        .lean();
+      if (parentComment?.authorId) {
+        parentAuthorId = parentComment.authorId.toString();
+      }
+    }
+
+    const notifyTasks: Promise<void>[] = [];
+    if (parentAuthorId && parentAuthorId !== session.user.id) {
+      notifyTasks.push(
+        createNotification({
+          recipientId: parentAuthorId,
+          actorId: session.user.id,
+          actorName,
+          type: "comment_reply",
+          title: `${actorName} replied to your comment`,
+          body: snippet,
+          link: postLink,
+        })
+      );
+    }
+    if (
+      postAuthorId !== session.user.id &&
+      postAuthorId !== parentAuthorId
+    ) {
+      notifyTasks.push(
+        createNotification({
+          recipientId: postAuthorId,
+          actorId: session.user.id,
+          actorName,
+          type: "post_comment",
+          title: `${actorName} commented on "${post.title.slice(0, 50)}"`,
+          body: snippet,
+          link: postLink,
+        })
+      );
+    }
+    if (notifyTasks.length > 0) {
+      after(async () => {
+        await Promise.all(notifyTasks);
+      });
+    }
 
     return NextResponse.json(
       {

@@ -4,7 +4,6 @@ import { auth } from "@/lib/auth";
 import {
   getRoleRank,
   isModOrAdminSession,
-  isSuperAdminEmail,
   logAdminAction,
 } from "@/lib/admin";
 import { connectDB } from "@/lib/db";
@@ -47,24 +46,23 @@ export async function DELETE(
     }
 
     if (!isOwner) {
-      const msgAuthor = await User.findById(msg.authorId)
-        .select("email role")
-        .lean();
+      const [msgAuthor, actorDb] = await Promise.all([
+        User.findById(msg.authorId).select("email role isSuperAdmin").lean(),
+        User.findById(session.user.id)
+          .select("email role isSuperAdmin")
+          .lean(),
+      ]);
       if (msgAuthor) {
         const actorRank = getRoleRank(
-          (session.user as unknown as { role?: string }).role,
-          session.user.email
+          actorDb?.role ?? (session.user as unknown as { role?: string }).role,
+          actorDb?.email ?? session.user.email,
+          Boolean(actorDb?.isSuperAdmin)
         );
-        const authorRank = getRoleRank(msgAuthor.role, msgAuthor.email);
-        if (
-          isSuperAdminEmail(msgAuthor.email) &&
-          !isSuperAdminEmail(session.user.email)
-        ) {
-          return NextResponse.json(
-            { error: "Cannot delete a super admin message." },
-            { status: 403 }
-          );
-        }
+        const authorRank = getRoleRank(
+          msgAuthor.role,
+          msgAuthor.email,
+          Boolean(msgAuthor.isSuperAdmin)
+        );
         if (actorRank < authorRank) {
           return NextResponse.json(
             { error: "Cannot delete messages from a higher-ranked staff member." },
@@ -89,14 +87,16 @@ export async function DELETE(
     msg.deletedBy = deletedByLabel;
     await msg.save();
 
-    await logAdminAction({
-      actorId: session.user.id,
-      actorEmail: session.user.email || "",
-      action: "DELETE_CHAT_MESSAGE",
-      targetType: "chat",
-      targetLabel: community?.slug ? `::${community.slug}` : "chat",
-      details: `${isAdmin && !isOwner ? "by admin" : "by author"}: ${originalSnippet}`,
-    });
+    if (!isOwner && isAdmin) {
+      await logAdminAction({
+        actorId: session.user.id,
+        actorEmail: session.user.email || "",
+        action: "DELETE_CHAT_MESSAGE",
+        targetType: "chat",
+        targetLabel: community?.slug ? `::${community.slug}` : "chat",
+        details: `by admin: ${originalSnippet}`,
+      });
+    }
 
     const pusher = getPusherServer();
     if (pusher && community?.slug) {

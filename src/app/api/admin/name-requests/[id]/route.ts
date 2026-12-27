@@ -1,12 +1,14 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import mongoose from "mongoose";
 import { auth } from "@/lib/auth";
 import {
   isAdminSession,
-  isSuperAdminEmail,
+  isPrimarySuperAdminEmail,
+  isSuperAdminUser,
   logAdminAction,
 } from "@/lib/admin";
 import { connectDB } from "@/lib/db";
+import { createNotification } from "@/lib/notifications";
 import { NameChangeRequest } from "@/models/NameChangeRequest";
 import { User } from "@/models/User";
 
@@ -53,13 +55,26 @@ export async function PATCH(
       );
     }
 
-    const targetUser = await User.findById(reqDoc.userId)
-      .select("name email")
-      .lean();
+    const [targetUser, actorDb] = await Promise.all([
+      User.findById(reqDoc.userId)
+        .select("name email role isSuperAdmin")
+        .lean(),
+      User.findById(actorId).select("email role isSuperAdmin").lean(),
+    ]);
     if (!targetUser) {
       return NextResponse.json({ error: "User not found." }, { status: 404 });
     }
-    if (isSuperAdminEmail(targetUser.email) && !isSuperAdminEmail(actorEmail)) {
+    const targetIsSuper = isSuperAdminUser(targetUser);
+    const actorIsPrimary = isPrimarySuperAdminEmail(actorEmail);
+    const actorIsSuper = isSuperAdminUser({
+      email: actorEmail,
+      role: actorDb?.role,
+      isSuperAdmin: actorDb?.isSuperAdmin,
+    });
+    if (
+      (isPrimarySuperAdminEmail(targetUser.email) && !actorIsPrimary) ||
+      (targetIsSuper && !actorIsSuper)
+    ) {
       return NextResponse.json(
         { error: "Only a super admin can review a super admin name request." },
         { status: 403 }
@@ -82,10 +97,33 @@ export async function PATCH(
     await logAdminAction({
       actorId,
       actorEmail,
-      action: action === "approve" ? "approve_name_change" : "reject_name_change",
+      action:
+        action === "approve" ? "approve_name_change" : "reject_name_change",
       targetType: "user",
       targetLabel: targetUser.email || targetUser.name,
       details: `${reqDoc.currentName} -> ${reqDoc.requestedName}${reviewNote ? ` (${reviewNote})` : ""}`,
+    });
+
+    const recipientId = reqDoc.userId.toString();
+    const actorName = session.user.name || "Admin";
+    const notifTitle =
+      action === "approve"
+        ? "Display name change approved"
+        : "Display name change rejected";
+    const notifBody =
+      action === "approve"
+        ? `Your display name is now ${reqDoc.requestedName}.`
+        : reviewNote || `Requested name: ${reqDoc.requestedName}`;
+    after(async () => {
+      await createNotification({
+        recipientId,
+        actorId,
+        actorName,
+        type: "name_review",
+        title: notifTitle,
+        body: notifBody,
+        link: "/",
+      });
     });
 
     return NextResponse.json({

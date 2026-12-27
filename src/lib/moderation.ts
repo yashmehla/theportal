@@ -1,4 +1,4 @@
-import { isSuperAdminEmail, logAdminAction } from "@/lib/admin";
+import { isSuperAdminUser, logAdminAction } from "@/lib/admin";
 import {
   ModerationConfig,
   type IModerationConfig,
@@ -212,7 +212,7 @@ export async function enforceModeration(params: {
   censoredTexts: string[];
 }> {
   const user = await User.findById(params.userId).select(
-    "isBanned timeoutUntil moderationStrikes"
+    "role isSuperAdmin isBanned timeoutUntil moderationStrikes"
   );
   if (!user) {
     return {
@@ -260,7 +260,13 @@ export async function enforceModeration(params: {
     return { allowed: true, censoredTexts: params.texts };
   }
 
-  if (isSuperAdminEmail(params.userEmail)) {
+  if (
+    isSuperAdminUser({
+      email: params.userEmail,
+      role: user.role,
+      isSuperAdmin: user.isSuperAdmin,
+    })
+  ) {
     return {
       allowed: true,
       censoredTexts:

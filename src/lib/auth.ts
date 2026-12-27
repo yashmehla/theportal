@@ -3,11 +3,27 @@ import Google from "next-auth/providers/google";
 import Credentials from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
 import { connectDB } from "@/lib/db";
-import { isAdminEmail } from "@/lib/admin";
+import { isAdminEmail, isPrimarySuperAdminEmail } from "@/lib/admin";
 import { inferBatchYearFromEmail } from "@/lib/batch-year";
 import { isEmailAllowed } from "@/lib/domain";
 import { isResendConfigured, sendWelcomeEmail } from "@/lib/email";
 import { User } from "@/models/User";
+
+interface CachedUserAuthState {
+  role: string;
+  isSuperAdmin: boolean;
+  isBanned: boolean;
+  emailVerified: boolean;
+  expiresAt: number;
+}
+
+const USER_AUTH_CACHE_TTL_MS = 15_000;
+const userAuthCache = new Map<string, CachedUserAuthState>();
+
+export function invalidateUserAuthCache(userId?: string | null): void {
+  if (!userId) return;
+  userAuthCache.delete(userId);
+}
 
 const providers = [];
 
@@ -41,10 +57,19 @@ providers.push(
       const valid = await bcrypt.compare(password, user.passwordHash);
       if (!valid) return null;
 
-      if (isAdminEmail(email) && user.role !== "admin") {
+      const isPrimarySuper = isPrimarySuperAdminEmail(email);
+      if (isPrimarySuper && (user.role !== "admin" || !user.isSuperAdmin)) {
+        user.role = "admin";
+        user.isSuperAdmin = true;
+        await user.save();
+      } else if (isAdminEmail(email) && user.role !== "admin") {
         user.role = "admin";
         await user.save();
       }
+
+      const resolvedRole = isAdminEmail(email) ? "admin" : user.role;
+      const resolvedSuperAdmin =
+        isPrimarySuper || (resolvedRole === "admin" && Boolean(user.isSuperAdmin));
 
       return {
         id: user._id.toString(),
@@ -53,7 +78,9 @@ providers.push(
         image: user.image,
         department: user.department,
         batchYear: user.batchYear,
-        role: isAdminEmail(email) ? "admin" : user.role,
+        role: resolvedRole,
+        isSuperAdmin: resolvedSuperAdmin,
+        isPrimarySuperAdmin: isPrimarySuper,
         emailVerified: !isResendConfigured() || Boolean(user.emailVerified),
         themePreference:
           user.themePreference === "light" || user.themePreference === "dark"
@@ -89,6 +116,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         if (dbUser?.isBanned) {
           return false;
         }
+        const isPrimarySuper = isPrimarySuperAdminEmail(email);
         const shouldBeAdmin = isAdminEmail(email);
         if (!dbUser) {
           dbUser = await User.create({
@@ -98,6 +126,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             department: "General",
             batchYear: inferBatchYearFromEmail(email),
             role: shouldBeAdmin ? "admin" : "student",
+            isSuperAdmin: isPrimarySuper,
             emailVerified: true,
           });
           if (isResendConfigured()) {
@@ -106,6 +135,14 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
               name: dbUser.name,
             }).catch(() => {});
           }
+        } else if (
+          isPrimarySuper &&
+          (dbUser.role !== "admin" || !dbUser.isSuperAdmin || !dbUser.emailVerified)
+        ) {
+          dbUser.role = "admin";
+          dbUser.isSuperAdmin = true;
+          dbUser.emailVerified = true;
+          await dbUser.save();
         } else if (shouldBeAdmin && dbUser.role !== "admin") {
           dbUser.role = "admin";
           dbUser.emailVerified = true;
@@ -120,6 +157,11 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         (user as unknown as Record<string, unknown>).batchYear =
           dbUser.batchYear;
         (user as unknown as Record<string, unknown>).role = dbUser.role;
+        (user as unknown as Record<string, unknown>).isSuperAdmin =
+          isPrimarySuper ||
+          (dbUser.role === "admin" && Boolean(dbUser.isSuperAdmin));
+        (user as unknown as Record<string, unknown>).isPrimarySuperAdmin =
+          isPrimarySuper;
         (user as unknown as Record<string, unknown>).emailVerified = true;
         (user as unknown as Record<string, unknown>).themePreference =
           dbUser.themePreference === "light" ||
@@ -142,6 +184,12 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         token.role =
           ((user as unknown as Record<string, unknown>).role as string) ??
           "student";
+        token.isSuperAdmin = Boolean(
+          (user as unknown as Record<string, unknown>).isSuperAdmin
+        );
+        token.isPrimarySuperAdmin = Boolean(
+          (user as unknown as Record<string, unknown>).isPrimarySuperAdmin
+        );
         token.emailVerified =
           ((user as unknown as Record<string, unknown>)
             .emailVerified as boolean) ?? true;
@@ -174,18 +222,61 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           token.department ?? "General";
         (session.user as unknown as Record<string, unknown>).batchYear =
           token.batchYear ?? "2027";
-        (session.user as unknown as Record<string, unknown>).role =
-          token.role ?? "student";
-
+        const isPrimarySuper = isPrimarySuperAdminEmail(session.user.email);
+        let role = String(token.role ?? "student");
+        let isSuperAdmin =
+          isPrimarySuper || (role === "admin" && Boolean(token.isSuperAdmin));
         let verified =
           !isResendConfigured() || Boolean(token.emailVerified);
-        if (!verified && token.id) {
-          await connectDB();
-          const dbUser = await User.findById(token.id)
-            .select("emailVerified")
-            .lean();
-          verified = Boolean(dbUser?.emailVerified);
+
+        const isStaffToken =
+          role === "admin" || role === "mod" || isSuperAdmin || isPrimarySuper;
+        if (token.id && (!verified || isStaffToken)) {
+          const uid = String(token.id);
+          const cached = userAuthCache.get(uid);
+          let state: CachedUserAuthState | null =
+            cached && cached.expiresAt > Date.now() ? cached : null;
+
+          if (!state) {
+            await connectDB();
+            const dbUser = await User.findById(uid)
+              .select("role isSuperAdmin isBanned emailVerified")
+              .lean();
+            if (dbUser) {
+              state = {
+                role: dbUser.role,
+                isSuperAdmin: Boolean(dbUser.isSuperAdmin),
+                isBanned: Boolean(dbUser.isBanned),
+                emailVerified: Boolean(dbUser.emailVerified),
+                expiresAt: Date.now() + USER_AUTH_CACHE_TTL_MS,
+              };
+              if (userAuthCache.size > 500) {
+                userAuthCache.clear();
+              }
+              userAuthCache.set(uid, state);
+            }
+          }
+
+          if (state) {
+            if (!verified) {
+              verified = state.emailVerified;
+            }
+            if (state.isBanned) {
+              role = "student";
+              isSuperAdmin = false;
+            } else {
+              role = isAdminEmail(session.user.email) ? "admin" : state.role;
+              isSuperAdmin =
+                isPrimarySuper || (role === "admin" && state.isSuperAdmin);
+            }
+          }
         }
+
+        (session.user as unknown as Record<string, unknown>).role = role;
+        (session.user as unknown as Record<string, unknown>).isSuperAdmin =
+          isSuperAdmin;
+        (session.user as unknown as Record<string, unknown>).isPrimarySuperAdmin =
+          isPrimarySuper;
         (session.user as unknown as Record<string, unknown>).emailVerified =
           verified;
         if (

@@ -30,11 +30,12 @@ The portal enforces strict rank checks on the server (`src/lib/admin.ts`):
 
 | Rank | Role | Permissions |
 | --- | --- | --- |
-| 4 | Built-in Super Admin | Full access; protected from modification, demotion, ban, rename, deletion, or auto-timeout by lower ranks. |
+| 5 | Primary Super Admin | Built-in founder account; immutable and can promote or remove delegated Super Admins, Admins, and all lower roles. |
+| 4 | Super Admin | Delegated by Primary Super Admin; can manage Admins, Moderators, Faculty, and Students, and bypasses auto-timeout strikes. |
 | 3 | Admin | Spaces, custom emojis, site controls, name reviews, user bans/roles (strictly below rank 3), CSV exports, full moderation. |
 | 2 | Moderator | Global reports, content moderation, AutoMod filter settings, timeouts, user dossier (read + timeout/reset strikes), audit log. |
-| 1 | Channel Moderator | Scoped access to reports in assigned spaces only. |
-| 0 | Student / Faculty | Forum posts, comments, voting, live chat, direct messages, name change requests. |
+| 1 | Channel Moderator / Faculty | Scoped report access in assigned spaces (channel mod) or faculty badge. |
+| 0 | Student | Forum posts, comments, voting, live chat, direct messages, name change requests. |
 
 ## Local Development
 
