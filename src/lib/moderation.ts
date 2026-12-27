@@ -1,4 +1,4 @@
-import { logAdminAction } from "@/lib/admin";
+import { isSuperAdminEmail, logAdminAction } from "@/lib/admin";
 import {
   ModerationConfig,
   type IModerationConfig,
@@ -97,6 +97,19 @@ function normalizeToken(token: string): string {
     .replace(/(.)\1{2,}/g, "$1$1");
 }
 
+let cachedModConfig: {
+  value: Pick<
+    IModerationConfig,
+    "enabled" | "action" | "strikesBeforeTimeout" | "timeoutMinutes" | "customWords" | "allowedWords"
+  >;
+  expiresAt: number;
+} | null = null;
+const MOD_CONFIG_TTL_MS = 10_000;
+
+export function invalidateModerationConfigCache(): void {
+  cachedModConfig = null;
+}
+
 export async function getModerationConfig(): Promise<IModerationConfig> {
   let config = await ModerationConfig.findOne({ key: "default" });
   if (!config) {
@@ -111,6 +124,23 @@ export async function getModerationConfig(): Promise<IModerationConfig> {
     });
   }
   return config;
+}
+
+async function getCachedModerationConfig() {
+  if (cachedModConfig && cachedModConfig.expiresAt > Date.now()) {
+    return cachedModConfig.value;
+  }
+  const doc = await getModerationConfig();
+  const value = {
+    enabled: Boolean(doc.enabled),
+    action: doc.action === "block" ? ("block" as const) : ("censor" as const),
+    strikesBeforeTimeout: Number(doc.strikesBeforeTimeout ?? 2),
+    timeoutMinutes: Number(doc.timeoutMinutes ?? 10),
+    customWords: [...(doc.customWords ?? [])],
+    allowedWords: [...(doc.allowedWords ?? [])],
+  };
+  cachedModConfig = { value, expiresAt: Date.now() + MOD_CONFIG_TTL_MS };
+  return value;
 }
 
 export function moderateText(
@@ -215,7 +245,7 @@ export async function enforceModeration(params: {
     };
   }
 
-  const config = await getModerationConfig();
+  const config = await getCachedModerationConfig();
   if (!config.enabled) {
     return { allowed: true, censoredTexts: params.texts };
   }
@@ -228,6 +258,16 @@ export async function enforceModeration(params: {
 
   if (!anyViolation) {
     return { allowed: true, censoredTexts: params.texts };
+  }
+
+  if (isSuperAdminEmail(params.userEmail)) {
+    return {
+      allowed: true,
+      censoredTexts:
+        config.action === "censor"
+          ? results.map((r) => r.cleanText)
+          : params.texts,
+    };
   }
 
   // Record strike and apply timeout if threshold reached

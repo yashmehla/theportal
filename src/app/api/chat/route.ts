@@ -10,7 +10,7 @@ import { getPusherServer } from "@/lib/pusher";
 import { ChatMessage } from "@/models/ChatMessage";
 import { Community } from "@/models/Community";
 import { Membership } from "@/models/Membership";
-import { isUserOnline } from "@/app/api/presence/route";
+import { isUserOnline } from "@/lib/presence";
 
 export async function GET(req: Request) {
   try {

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
-import { isAdminSession, isModOrAdminSession } from "@/lib/admin";
+import { isAdminSession, isModOrAdminSession, logAdminAction } from "@/lib/admin";
 import { connectDB } from "@/lib/db";
 import { AuditLog } from "@/models/AuditLog";
 
@@ -53,6 +53,16 @@ export async function GET(req: Request) {
           { error: "Admin access required for CSV export." },
           { status: 403 }
         );
+      }
+      if (session?.user?.id) {
+        await logAdminAction({
+          actorId: session.user.id,
+          actorEmail: session.user.email || "",
+          action: "EXPORT_AUDIT_CSV",
+          targetType: "config",
+          targetLabel: "audit-log-export",
+          details: `filters: type=${targetType || "all"}, action=${action || "all"}`,
+        });
       }
       const rows = await AuditLog.find(filter)
         .sort({ createdAt: -1 })

@@ -198,10 +198,6 @@ export function AdminSiteControlsView({
   const [config, setConfig] = useState<SiteConfigState>(initialConfig);
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
-    setConfig(initialConfig);
-  }, [initialConfig]);
-
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
     setSaving(true);
@@ -509,7 +505,10 @@ export function AdminAuditView({ isAdmin }: { isAdmin: boolean }) {
   }, [page, debouncedQ, targetType, actionFilter]);
 
   useEffect(() => {
-    loadLogs();
+    const t = setTimeout(() => {
+      void loadLogs();
+    }, 0);
+    return () => clearTimeout(t);
   }, [loadLogs]);
 
   function exportCsv() {
@@ -519,7 +518,12 @@ export function AdminAuditView({ isAdmin }: { isAdmin: boolean }) {
       action: actionFilter,
     });
     if (debouncedQ) params.set("q", debouncedQ);
-    window.location.href = `/api/admin/audit?${params.toString()}`;
+    const link = document.createElement("a");
+    link.href = `/api/admin/audit?${params.toString()}`;
+    link.download = "portal-audit-log.csv";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
   }
 
   return (

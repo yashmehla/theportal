@@ -1,7 +1,10 @@
 import { NextResponse } from "next/server";
+import mongoose from "mongoose";
 import { auth } from "@/lib/auth";
+import { isAdminSession } from "@/lib/admin";
 import { checkVerifiedSession } from "@/lib/verify-guard";
 import { connectDB } from "@/lib/db";
+import { getPublicSiteConfig } from "@/lib/site-config";
 import { Comment } from "@/models/Comment";
 import { Post } from "@/models/Post";
 import { Vote } from "@/models/Vote";
@@ -20,14 +23,21 @@ export async function POST(req: Request) {
     const targetType = body.targetType === "comment" ? "comment" : "post";
     const value = body.value === -1 ? -1 : 1;
 
-    if (!targetId) {
+    if (!targetId || !mongoose.isValidObjectId(targetId)) {
       return NextResponse.json(
-        { error: "targetId is required." },
+        { error: "Valid targetId is required." },
         { status: 400 }
       );
     }
 
     await connectDB();
+    const siteConfig = await getPublicSiteConfig();
+    if (siteConfig.readOnlyMode && !isAdminSession(session)) {
+      return NextResponse.json(
+        { error: siteConfig.readOnlyMessage || "Portal is in read-only mode." },
+        { status: 503 }
+      );
+    }
 
     const existing = await Vote.findOne({
       userId: session.user.id,

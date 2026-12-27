@@ -2,7 +2,10 @@ import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { isModOrAdminSession, logAdminAction } from "@/lib/admin";
 import { connectDB } from "@/lib/db";
-import { getModerationConfig } from "@/lib/moderation";
+import {
+  getModerationConfig,
+  invalidateModerationConfigCache,
+} from "@/lib/moderation";
 
 export async function GET() {
   const session = await auth();
@@ -74,6 +77,7 @@ export async function PUT(req: Request) {
     }
     config.updatedBy = session.user.email || "";
     await config.save();
+    invalidateModerationConfigCache();
 
     await logAdminAction({
       actorId: session.user.id,

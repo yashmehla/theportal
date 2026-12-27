@@ -1,0 +1,29 @@
+name: Feature request
+description: Propose a new feature or enhancement for The Portal
+title: "[feat]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or motivation
+      description: What problem does this solve for students, mods, or admins?
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed solution
+      description: Describe how the feature should work.
+    validations:
+      required: true
+  - type: dropdown
+    id: scope
+    attributes:
+      label: Requires external service?
+      options:
+        - No external setup needed
+        - Needs free-tier external service
+        - Not sure
+    validations:
+      required: true

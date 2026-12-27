@@ -4,10 +4,11 @@ import {
   isAdminSession,
   isModOrAdminSession,
   isSuperAdminEmail,
+  logAdminAction,
 } from "@/lib/admin";
 import { connectDB } from "@/lib/db";
 import { User } from "@/models/User";
-import { ONLINE_WINDOW_MS } from "@/app/api/presence/route";
+import { ONLINE_WINDOW_MS } from "@/lib/presence";
 
 function csvCell(val: unknown): string {
   const s = String(val ?? "");
@@ -72,6 +73,16 @@ export async function GET(req: Request) {
           { error: "Admin access required for CSV export." },
           { status: 403 }
         );
+      }
+      if (session?.user?.id) {
+        await logAdminAction({
+          actorId: session.user.id,
+          actorEmail: session.user.email || "",
+          action: "EXPORT_USERS_CSV",
+          targetType: "user",
+          targetLabel: "users-export",
+          details: `filters: role=${role}, status=${status}, dept=${dept}, batch=${batch}`,
+        });
       }
       const rows = await User.find(filter)
         .sort({ createdAt: -1 })

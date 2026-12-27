@@ -46,7 +46,8 @@ export function NewPostModal({
     : ["Discussion", "Question", "Resource", "Showcase"];
 
   useEffect(() => {
-    if (open) {
+    if (!open) return;
+    const t = setTimeout(() => {
       const slug =
         defaultCommunitySlug === "all" || defaultCommunitySlug === "home"
           ? postableCommunities[0]?.slug || ""
@@ -56,8 +57,9 @@ export function NewPostModal({
       setCommunitySlug(slug);
       const comm = postableCommunities.find((c) => c.slug === slug);
       setFlair(comm?.flairs?.[0] || "Discussion");
-    }
-  }, [open, defaultCommunitySlug, communities, isAdmin]);
+    }, 0);
+    return () => clearTimeout(t);
+  }, [open, defaultCommunitySlug, postableCommunities]);
 
   if (!open) return null;
 

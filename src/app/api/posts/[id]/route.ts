@@ -54,7 +54,7 @@ export async function GET(
     ]);
 
     const session = await auth();
-    let commentVotes = new Map<string, 1 | -1>();
+    const commentVotes = new Map<string, 1 | -1>();
     let postVote = 0;
 
     if (session?.user?.id) {

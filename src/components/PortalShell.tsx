@@ -149,32 +149,34 @@ export function PortalShell({
   const [commError, setCommError] = useState("");
 
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const spaceParam = params.get("space");
-    const tabParam = params.get("tab");
-    const dmParam = params.get("dm");
-    const sortParam = params.get("sort");
-    const flairParam = params.get("flair");
-    const queryParam = params.get("q");
+    const t = setTimeout(() => {
+      const params = new URLSearchParams(window.location.search);
+      const spaceParam = params.get("space");
+      const tabParam = params.get("tab");
+      const dmParam = params.get("dm");
+      const sortParam = params.get("sort");
+      const flairParam = params.get("flair");
+      const queryParam = params.get("q");
 
-    if (spaceParam) {
-      setActiveSlug(spaceParam);
-      if (spaceParam === "__dm__" && dmParam) {
-        setDmPartnerId(dmParam);
-      } else if (tabParam === "chat" && spaceParam !== "all") {
-        setActiveTab("chat");
+      if (spaceParam) {
+        setActiveSlug(spaceParam);
+        if (spaceParam === "__dm__" && dmParam) {
+          setDmPartnerId(dmParam);
+        } else if (tabParam === "chat" && spaceParam !== "all") {
+          setActiveTab("chat");
+        }
       }
-    }
-    if (sortParam === "hot" || sortParam === "new" || sortParam === "top") {
-      setSort(sortParam);
-    }
-    if (flairParam) {
-      setFlairFilter(flairParam);
-    }
-    if (queryParam) {
-      setSearchQuery(queryParam);
-    }
-    urlInitializedRef.current = true;
+      if (sortParam === "hot" || sortParam === "new" || sortParam === "top") {
+        setSort(sortParam);
+      }
+      if (flairParam) {
+        setFlairFilter(flairParam);
+      }
+      if (queryParam) {
+        setSearchQuery(queryParam);
+      }
+      urlInitializedRef.current = true;
+    }, 0);
 
     fetch("/api/communities")
       .then((r) => r.json())
@@ -207,6 +209,8 @@ export function PortalShell({
         })
         .catch(() => {});
     }
+
+    return () => clearTimeout(t);
   }, [user]);
 
   useEffect(() => {
@@ -280,7 +284,10 @@ export function PortalShell({
 
   useEffect(() => {
     if (activeTab === "chat" && activeSlug && activeSlug !== "__dm__") {
-      markChannelRead(activeSlug);
+      const t = setTimeout(() => {
+        markChannelRead(activeSlug);
+      }, 0);
+      return () => clearTimeout(t);
     }
   }, [activeSlug, activeTab]);
 
@@ -357,8 +364,13 @@ export function PortalShell({
 
   useEffect(() => {
     if (activeSlug === "__dm__") return;
-    setLoadingPosts(true);
-    setPostsPage(1);
+    let active = true;
+    const t = setTimeout(() => {
+      if (active) {
+        setLoadingPosts(true);
+        setPostsPage(1);
+      }
+    }, 0);
     const params = new URLSearchParams({
       community: activeSlug,
       sort,
@@ -370,10 +382,18 @@ export function PortalShell({
     fetch(`/api/posts?${params.toString()}`)
       .then((r) => r.json())
       .then((d) => {
+        if (!active) return;
         setPosts(d.posts ?? []);
         setPostsHasMore(Boolean(d.hasMore));
       })
-      .finally(() => setLoadingPosts(false));
+      .finally(() => {
+        if (active) setLoadingPosts(false);
+      });
+
+    return () => {
+      active = false;
+      clearTimeout(t);
+    };
   }, [activeSlug, sort, flairFilter, debouncedSearch]);
 
   async function loadMorePosts() {
@@ -1525,6 +1545,7 @@ export function PortalShell({
 
       {/* Modals */}
       <AuthModal
+        key={`${authOpen}-${authMode}`}
         open={authOpen}
         onClose={() => setAuthOpen(false)}
         googleEnabled={googleEnabled}

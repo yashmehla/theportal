@@ -1,11 +1,17 @@
 import { NextResponse } from "next/server";
 import mongoose from "mongoose";
 import { auth } from "@/lib/auth";
-import { isModOrAdminSession, logAdminAction } from "@/lib/admin";
+import {
+  getRoleRank,
+  isModOrAdminSession,
+  isSuperAdminEmail,
+  logAdminAction,
+} from "@/lib/admin";
 import { connectDB } from "@/lib/db";
 import { getPusherServer } from "@/lib/pusher";
 import { ChatMessage } from "@/models/ChatMessage";
 import { Community } from "@/models/Community";
+import { User } from "@/models/User";
 
 export async function DELETE(
   _req: Request,
@@ -38,6 +44,34 @@ export async function DELETE(
     const isAdmin = isModOrAdminSession(session);
     if (!isOwner && !isAdmin) {
       return NextResponse.json({ error: "Forbidden." }, { status: 403 });
+    }
+
+    if (!isOwner) {
+      const msgAuthor = await User.findById(msg.authorId)
+        .select("email role")
+        .lean();
+      if (msgAuthor) {
+        const actorRank = getRoleRank(
+          (session.user as unknown as { role?: string }).role,
+          session.user.email
+        );
+        const authorRank = getRoleRank(msgAuthor.role, msgAuthor.email);
+        if (
+          isSuperAdminEmail(msgAuthor.email) &&
+          !isSuperAdminEmail(session.user.email)
+        ) {
+          return NextResponse.json(
+            { error: "Cannot delete a super admin message." },
+            { status: 403 }
+          );
+        }
+        if (actorRank < authorRank) {
+          return NextResponse.json(
+            { error: "Cannot delete messages from a higher-ranked staff member." },
+            { status: 403 }
+          );
+        }
+      }
     }
 
     const community = await Community.findById(msg.communityId)

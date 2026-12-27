@@ -18,7 +18,7 @@ import { NameChangeRequest } from "@/models/NameChangeRequest";
 import { Post } from "@/models/Post";
 import { User } from "@/models/User";
 import { Vote } from "@/models/Vote";
-import { ONLINE_WINDOW_MS } from "@/app/api/presence/route";
+import { ONLINE_WINDOW_MS } from "@/lib/presence";
 
 export async function GET(
   _req: Request,

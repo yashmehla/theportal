@@ -47,6 +47,8 @@ const ChatMessageSchema = new Schema<IChatMessage>(
 );
 
 ChatMessageSchema.index({ communityId: 1, createdAt: -1 });
+ChatMessageSchema.index({ authorId: 1, createdAt: -1 });
+ChatMessageSchema.index({ communityId: 1, _id: -1 });
 
 export const ChatMessage: Model<IChatMessage> =
   mongoose.models.ChatMessage ||

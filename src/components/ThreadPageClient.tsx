@@ -224,20 +224,30 @@ export function ThreadPageClient({
   const isModOrAdmin = user?.role === "admin" || user?.role === "mod";
 
   useEffect(() => {
-    setLoading(true);
+    let active = true;
+    const timer = setTimeout(() => {
+      if (active) setLoading(true);
+    }, 0);
     fetch(`/api/posts/${postId}`)
       .then(async (r) => {
         if (!r.ok) {
-          setNotFound(true);
+          if (active) setNotFound(true);
           return;
         }
         const data = await r.json();
+        if (!active) return;
         setPost(data.post ?? null);
         setComments(data.comments ?? []);
         setRelatedPosts(data.relatedPosts ?? []);
         setLatestPosts(data.latestPosts ?? []);
       })
-      .finally(() => setLoading(false));
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
   }, [postId]);
 
   const { topLevel, childrenMap } = useMemo(() => {

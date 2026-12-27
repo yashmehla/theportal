@@ -116,7 +116,10 @@ export function AdminUsersView({
   }, [page, debouncedQ, roleFilter, statusFilter, deptFilter, batchFilter]);
 
   useEffect(() => {
-    loadUsers();
+    const t = setTimeout(() => {
+      void loadUsers();
+    }, 0);
+    return () => clearTimeout(t);
   }, [loadUsers]);
 
   const openDossier = useCallback(async (userId: string) => {
@@ -178,7 +181,12 @@ export function AdminUsersView({
       batch: batchFilter,
     });
     if (debouncedQ) params.set("q", debouncedQ);
-    window.location.href = `/api/admin/users?${params.toString()}`;
+    const link = document.createElement("a");
+    link.href = `/api/admin/users?${params.toString()}`;
+    link.download = "portal-users.csv";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
   }
 
   function canManageRow(u: AdminUserRow): boolean {

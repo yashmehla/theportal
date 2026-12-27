@@ -281,7 +281,10 @@ export function AdminDashboardClient({
   }, [isGlobalMod, isAdmin]);
 
   useEffect(() => {
-    loadAll();
+    const t = setTimeout(() => {
+      void loadAll();
+    }, 0);
+    return () => clearTimeout(t);
   }, [loadAll]);
 
   useEffect(() => {
@@ -1232,6 +1235,7 @@ export function AdminDashboardClient({
 
             {activeTab === "settings" && isAdmin && overview && (
               <AdminSiteControlsView
+                key={overview.siteConfig.updatedAt ?? "default"}
                 initialConfig={overview.siteConfig}
                 onToast={pushToast}
                 onRefreshOverview={loadAll}
@@ -1251,6 +1255,7 @@ export function AdminDashboardClient({
 
       {/* Command Palette */}
       <AdminCommandPalette
+        key={String(paletteOpen)}
         open={paletteOpen}
         onClose={() => setPaletteOpen(false)}
         commands={paletteCommands}

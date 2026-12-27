@@ -19,7 +19,7 @@ import { Membership } from "@/models/Membership";
 import { NameChangeRequest } from "@/models/NameChangeRequest";
 import { Post } from "@/models/Post";
 import { User } from "@/models/User";
-import { ONLINE_WINDOW_MS } from "@/app/api/presence/route";
+import { ONLINE_WINDOW_MS } from "@/lib/presence";
 
 function buildLast14DayKeys(): { date: string; label: string }[] {
   const out: { date: string; label: string }[] = [];

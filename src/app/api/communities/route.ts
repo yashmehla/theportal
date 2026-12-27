@@ -41,7 +41,16 @@ export async function GET() {
       joined: joinedIds.has(c._id.toString()),
     }));
 
-    return NextResponse.json({ communities: result });
+    return NextResponse.json(
+      { communities: result },
+      {
+        headers: {
+          "Cache-Control": session?.user?.id
+            ? "private, max-age=15, stale-while-revalidate=30"
+            : "public, s-maxage=30, stale-while-revalidate=60",
+        },
+      }
+    );
   } catch (err) {
     console.error("GET /api/communities error:", err);
     return NextResponse.json(

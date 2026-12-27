@@ -31,6 +31,11 @@ export function isAdminSession(session: Session | null): boolean {
   return role === "admin" || isAdminEmail(session.user.email);
 }
 
+export function isSuperAdminSession(session: Session | null): boolean {
+  if (!session?.user) return false;
+  return isSuperAdminEmail(session.user.email);
+}
+
 export function isModOrAdminSession(session: Session | null): boolean {
   if (!session?.user) return false;
   const role = (session.user as unknown as { role?: string }).role;

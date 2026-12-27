@@ -1,10 +1,16 @@
 import { NextResponse } from "next/server";
 import mongoose from "mongoose";
 import { auth } from "@/lib/auth";
-import { isModOrAdminSession } from "@/lib/admin";
+import {
+  getRoleRank,
+  isModOrAdminSession,
+  isSuperAdminEmail,
+  logAdminAction,
+} from "@/lib/admin";
 import { connectDB } from "@/lib/db";
 import { Comment } from "@/models/Comment";
 import { Post } from "@/models/Post";
+import { User } from "@/models/User";
 import { Vote } from "@/models/Vote";
 
 export async function DELETE(
@@ -39,6 +45,29 @@ export async function DELETE(
       return NextResponse.json({ error: "Forbidden." }, { status: 403 });
     }
 
+    if (!isOwner) {
+      const commentAuthor = await User.findById(comment.authorId)
+        .select("email role")
+        .lean();
+      if (commentAuthor) {
+        const actorRank = getRoleRank(
+          (session.user as unknown as { role?: string }).role,
+          session.user.email
+        );
+        const authorRank = getRoleRank(commentAuthor.role, commentAuthor.email);
+        if (
+          (isSuperAdminEmail(commentAuthor.email) &&
+            !isSuperAdminEmail(session.user.email)) ||
+          actorRank < authorRank
+        ) {
+          return NextResponse.json(
+            { error: "Cannot delete a comment from a higher-ranked staff member." },
+            { status: 403 }
+          );
+        }
+      }
+    }
+
     const replies = await Comment.find({ parentId: comment._id })
       .select("_id")
       .lean();
@@ -52,6 +81,17 @@ export async function DELETE(
         { $inc: { commentsCount: -deleteIds.length } }
       ),
     ]);
+
+    if (!isOwner) {
+      await logAdminAction({
+        actorId: session.user.id,
+        actorEmail: session.user.email || "",
+        action: "DELETE_COMMENT",
+        targetType: "comment",
+        targetLabel: comment.postId.toString(),
+        details: comment.content.slice(0, 60),
+      });
+    }
 
     return NextResponse.json({ deletedIds: deleteIds.map((d) => d.toString()) });
   } catch (err) {

@@ -159,14 +159,24 @@ export function ThreadModal({
 
   useEffect(() => {
     if (!postId) return;
-    setLoading(true);
+    let active = true;
+    const timer = setTimeout(() => {
+      if (active) setLoading(true);
+    }, 0);
     fetch(`/api/posts/${postId}`)
       .then((r) => r.json())
       .then((data) => {
+        if (!active) return;
         setPost(data.post ?? null);
         setComments(data.comments ?? []);
       })
-      .finally(() => setLoading(false));
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
   }, [postId]);
 
   const { topLevel, childrenMap } = useMemo(() => {

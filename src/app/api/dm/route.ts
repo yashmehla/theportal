@@ -4,7 +4,7 @@ import { auth } from "@/lib/auth";
 import { connectDB } from "@/lib/db";
 import { DirectMessage } from "@/models/DirectMessage";
 import { User } from "@/models/User";
-import { isUserOnline } from "@/app/api/presence/route";
+import { isUserOnline } from "@/lib/presence";
 
 export async function GET(req: Request) {
   const session = await auth();

@@ -1,0 +1,87 @@
+name: CI
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Typecheck, Lint, Build, Hygiene
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      AUTH_SECRET: "ci-placeholder-secret-not-used-in-production"
+      MONGODB_URI: "mongodb://127.0.0.1:27017/ci-placeholder"
+      NEXT_PUBLIC_SITE_URL: "https://portal.mxhl.in"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Verify no secret env files are tracked
+        run: |
+          BAD_FILES=$(git ls-files '.env*' | grep -v '^\.env\.example$' || true)
+          if [ -n "$BAD_FILES" ]; then
+            echo "ERROR: Secret env files tracked in git:"
+            echo "$BAD_FILES"
+            exit 1
+          fi
+
+      - name: Verify no non-handler exports in API route files
+        run: |
+          if grep -rnE '^export (const|let|var|function|async function) ' src/app/api --include='route.ts' | grep -vE ':[0-9]+:export ((async )?function (GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\b|const (dynamic|revalidate|runtime|preferredRegion|maxDuration|fetchCache|GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\b|const [{] *(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)( *, *(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS))* *[}] *=)'; then
+            echo "ERROR: Non-route-handler export detected in route.ts. Move shared helpers to src/lib/."
+            exit 1
+          fi
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: TypeScript typecheck
+        run: npm run typecheck
+
+      - name: ESLint check
+        run: npm run lint
+
+      - name: Next.js production build
+        run: npm run build
+
+  pr-checks:
+    name: PR Metadata Check
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Validate PR title follows Conventional Commits
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          echo "Checking PR title: $PR_TITLE"
+          if ! echo "$PR_TITLE" | grep -qE '^(feat|fix|perf|docs|chore|refactor|test|ci)(\([^)]+\))?!?: .+'; then
+            echo "ERROR: PR title must follow Conventional Commits (e.g. 'feat: add space search')."
+            exit 1
+          fi
+
+      - name: Verify PR description is not empty
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          if [ -z "${PR_BODY// /}" ]; then
+            echo "ERROR: Please include a summary in the pull request description."
+            exit 1
+          fi

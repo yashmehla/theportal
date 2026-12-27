@@ -215,9 +215,11 @@ export function LiveChatPanel({
   const [activeMobileMsgId, setActiveMobileMsgId] = useState<string | null>(
     null
   );
-  const [realtimeMode, setRealtimeMode] = useState<"pusher" | "polling">(
-    "polling"
-  );
+  const realtimeMode: "pusher" | "polling" =
+    process.env.NEXT_PUBLIC_PUSHER_KEY &&
+    process.env.NEXT_PUBLIC_PUSHER_CLUSTER
+      ? "pusher"
+      : "polling";
   const bottomRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const emojiFileRef = useRef<HTMLInputElement | null>(null);
@@ -303,7 +305,9 @@ export function LiveChatPanel({
 
   useEffect(() => {
     let active = true;
-    setLoadingMessages(true);
+    const initT = setTimeout(() => {
+      if (active) setLoadingMessages(true);
+    }, 0);
 
     async function fetchMessages() {
       try {
@@ -329,7 +333,6 @@ export function LiveChatPanel({
     const pusher = acquirePusherClient();
 
     if (pusher) {
-      setRealtimeMode("pusher");
       const channel = pusher.subscribe(`chat-${communitySlug}`);
       channel.bind("new-message", (incoming: ChatMessageDTO) => {
         setMessages((prev) =>
@@ -395,18 +398,19 @@ export function LiveChatPanel({
 
       return () => {
         active = false;
+        clearTimeout(initT);
         channel.unbind_all();
         pusher.unsubscribe(`chat-${communitySlug}`);
         releasePusherClient();
       };
     }
 
-    setRealtimeMode("polling");
     const timer = setInterval(() => {
       if (document.visibilityState === "visible") fetchMessages();
     }, 4000);
     return () => {
       active = false;
+      clearTimeout(initT);
       clearInterval(timer);
     };
   }, [communitySlug, user?.id]);

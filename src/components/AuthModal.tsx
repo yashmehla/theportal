@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { signIn } from "next-auth/react";
 import {
@@ -30,14 +30,6 @@ export function AuthModal({
   initialMode = "login",
 }: AuthModalProps) {
   const [mode, setMode] = useState<"login" | "register" | "forgot">(initialMode);
-
-  useEffect(() => {
-    if (open) {
-      setMode(initialMode);
-      setError("");
-      setInfoMsg("");
-    }
-  }, [open, initialMode]);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");

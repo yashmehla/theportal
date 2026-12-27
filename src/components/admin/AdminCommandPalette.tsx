@@ -38,17 +38,6 @@ export function AdminCommandPalette({
   }, [commands, query]);
 
   useEffect(() => {
-    if (open) {
-      setQuery("");
-      setSelectedIdx(0);
-    }
-  }, [open]);
-
-  useEffect(() => {
-    setSelectedIdx(0);
-  }, [query]);
-
-  useEffect(() => {
     if (!open) return;
     function onKey(e: KeyboardEvent) {
       if (e.key === "Escape") {
@@ -89,7 +78,10 @@ export function AdminCommandPalette({
             autoFocus
             type="text"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setSelectedIdx(0);
+            }}
             placeholder="Jump to a console section or run a quick action..."
             className="w-full bg-transparent text-sm text-zinc-900 placeholder-zinc-400 focus:outline-none"
           />

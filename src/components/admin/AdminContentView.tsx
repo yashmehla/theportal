@@ -86,7 +86,10 @@ export function AdminContentView({
   }, [contentType, commSlug, page, debouncedQ]);
 
   useEffect(() => {
-    loadContent();
+    const t = setTimeout(() => {
+      void loadContent();
+    }, 0);
+    return () => clearTimeout(t);
   }, [loadContent]);
 
   function toggleOne(id: string) {

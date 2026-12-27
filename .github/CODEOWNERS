@@ -1,0 +1,8 @@
+# Default owner for reviews across The Portal
+* @yashmehla
+
+# Extra attention on auth, RBAC, moderation, and CI
+/src/lib/admin.ts @yashmehla
+/src/lib/auth.ts @yashmehla
+/src/app/api/admin/ @yashmehla
+/.github/ @yashmehla

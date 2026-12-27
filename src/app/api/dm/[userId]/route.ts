@@ -9,7 +9,7 @@ import { getPublicSiteConfig } from "@/lib/site-config";
 import { getPusherServer } from "@/lib/pusher";
 import { DirectMessage, getDmConversationKey } from "@/models/DirectMessage";
 import { User } from "@/models/User";
-import { isUserOnline } from "@/app/api/presence/route";
+import { isUserOnline } from "@/lib/presence";
 
 function serializeDm(
   m: {

@@ -43,6 +43,9 @@ const PostSchema = new Schema<IPost>(
 
 PostSchema.index({ communityId: 1, createdAt: -1 });
 PostSchema.index({ score: -1, createdAt: -1 });
+PostSchema.index({ isPinned: -1, createdAt: -1 });
+PostSchema.index({ isPinned: -1, score: -1, createdAt: -1 });
+PostSchema.index({ flair: 1, createdAt: -1 });
 
 export const Post: Model<IPost> =
   mongoose.models.Post || mongoose.model<IPost>("Post", PostSchema);

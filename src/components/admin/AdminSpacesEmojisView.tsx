@@ -566,7 +566,10 @@ export function AdminEmojisView({
   }
 
   useEffect(() => {
-    loadEmojis();
+    const t = setTimeout(() => {
+      void loadEmojis();
+    }, 0);
+    return () => clearTimeout(t);
   }, []);
 
   async function handleCreate(e: React.FormEvent) {

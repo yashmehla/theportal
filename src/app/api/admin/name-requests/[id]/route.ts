@@ -1,7 +1,11 @@
 import { NextResponse } from "next/server";
 import mongoose from "mongoose";
 import { auth } from "@/lib/auth";
-import { isAdminSession, logAdminAction } from "@/lib/admin";
+import {
+  isAdminSession,
+  isSuperAdminEmail,
+  logAdminAction,
+} from "@/lib/admin";
 import { connectDB } from "@/lib/db";
 import { NameChangeRequest } from "@/models/NameChangeRequest";
 import { User } from "@/models/User";
@@ -54,6 +58,12 @@ export async function PATCH(
       .lean();
     if (!targetUser) {
       return NextResponse.json({ error: "User not found." }, { status: 404 });
+    }
+    if (isSuperAdminEmail(targetUser.email) && !isSuperAdminEmail(actorEmail)) {
+      return NextResponse.json(
+        { error: "Only a super admin can review a super admin name request." },
+        { status: 403 }
+      );
     }
 
     if (action === "approve") {

@@ -9,6 +9,10 @@ import "@/models/ChatMessage";
 import "@/models/AuditLog";
 import "@/models/ModerationConfig";
 import "@/models/ChatReport";
+import "@/models/CustomEmoji";
+import "@/models/DirectMessage";
+import "@/models/NameChangeRequest";
+import "@/models/SiteConfig";
 
 interface MongooseCache {
   conn: typeof mongoose | null;

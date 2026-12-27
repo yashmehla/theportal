@@ -13,8 +13,8 @@ export function FirstVisitPreloader() {
       document.documentElement.getAttribute("data-first-visit") === "1";
 
     if (!isFirst) {
-      setRemoved(true);
-      return;
+      const hideImmediately = setTimeout(() => setRemoved(true), 0);
+      return () => clearTimeout(hideImmediately);
     }
 
     try {

@@ -1,6 +1,11 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
-import { isAdminSession, logAdminAction } from "@/lib/admin";
+import {
+  canManageUser,
+  isAdminSession,
+  isSuperAdminEmail,
+  logAdminAction,
+} from "@/lib/admin";
 import { connectDB } from "@/lib/db";
 import { Community } from "@/models/Community";
 import { Membership } from "@/models/Membership";
@@ -41,6 +46,26 @@ export async function POST(
       return NextResponse.json(
         { error: "No user found with that email." },
         { status: 404 }
+      );
+    }
+
+    const actorEmail = session.user.email || "";
+    const actorRole = (session.user as unknown as { role?: string }).role;
+    if (
+      action === "revoke" &&
+      (isSuperAdminEmail(targetUser.email) ||
+        !canManageUser({
+          actorId: session.user.id,
+          actorRole,
+          actorEmail,
+          targetId: targetUser._id.toString(),
+          targetRole: targetUser.role,
+          targetEmail: targetUser.email,
+        }).allowed)
+    ) {
+      return NextResponse.json(
+        { error: "You cannot revoke channel moderator status for this account." },
+        { status: 403 }
       );
     }
 

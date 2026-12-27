@@ -55,5 +55,10 @@ const UserSchema = new Schema<IUser>(
   { timestamps: true }
 );
 
+UserSchema.index({ lastActiveAt: -1 });
+UserSchema.index({ department: 1, batchYear: 1 });
+UserSchema.index({ role: 1, isBanned: 1 });
+UserSchema.index({ createdAt: -1 });
+
 export const User: Model<IUser> =
   mongoose.models.User || mongoose.model<IUser>("User", UserSchema);

@@ -178,9 +178,11 @@ export function DirectMessagesPanel({
     x: number;
     y: number;
   } | null>(null);
-  const [realtimeMode, setRealtimeMode] = useState<"pusher" | "polling">(
-    "polling"
-  );
+  const realtimeMode: "pusher" | "polling" =
+    process.env.NEXT_PUBLIC_PUSHER_KEY &&
+    process.env.NEXT_PUBLIC_PUSHER_CLUSTER
+      ? "pusher"
+      : "polling";
 
   const bottomRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -231,7 +233,8 @@ export function DirectMessagesPanel({
 
   useEffect(() => {
     if (initialPartnerId !== undefined && initialPartnerId !== activePartnerId) {
-      setActivePartnerId(initialPartnerId);
+      const t = setTimeout(() => setActivePartnerId(initialPartnerId), 0);
+      return () => clearTimeout(t);
     }
   }, [initialPartnerId, activePartnerId]);
 
@@ -298,15 +301,21 @@ export function DirectMessagesPanel({
 
   useEffect(() => {
     if (!user || !activePartnerId) {
-      setPartner(null);
-      setMessages([]);
-      return;
+      const clearT = setTimeout(() => {
+        setPartner(null);
+        setMessages([]);
+      }, 0);
+      return () => clearTimeout(clearT);
     }
 
     let active = true;
-    setMessages([]);
-    setPartner(null);
-    setLoadingThread(true);
+    const initT = setTimeout(() => {
+      if (active) {
+        setMessages([]);
+        setPartner(null);
+        setLoadingThread(true);
+      }
+    }, 0);
 
     async function loadThread() {
       try {
@@ -334,7 +343,6 @@ export function DirectMessagesPanel({
     const pusher = acquirePusherClient();
 
     if (pusher) {
-      setRealtimeMode("pusher");
       const convKey = [user.id, activePartnerId].sort().join("_");
       const channel = pusher.subscribe(`dm-${convKey}`);
 
@@ -400,18 +408,19 @@ export function DirectMessagesPanel({
 
       return () => {
         active = false;
+        clearTimeout(initT);
         channel.unbind_all();
         pusher.unsubscribe(`dm-${convKey}`);
         releasePusherClient();
       };
     }
 
-    setRealtimeMode("polling");
     const timer = setInterval(() => {
       if (document.visibilityState === "visible") loadThread();
     }, 4000);
     return () => {
       active = false;
+      clearTimeout(initT);
       clearInterval(timer);
     };
   }, [user, activePartnerId]);
