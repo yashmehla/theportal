@@ -122,4 +122,5 @@ export interface SessionUser {
   batchYear?: string;
   role?: string;
   emailVerified?: boolean;
+  themePreference?: "system" | "light" | "dark";
 }

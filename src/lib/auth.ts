@@ -55,6 +55,10 @@ providers.push(
         batchYear: user.batchYear,
         role: isAdminEmail(email) ? "admin" : user.role,
         emailVerified: !isResendConfigured() || Boolean(user.emailVerified),
+        themePreference:
+          user.themePreference === "light" || user.themePreference === "dark"
+            ? user.themePreference
+            : "system",
       };
     },
   })
@@ -117,6 +121,11 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           dbUser.batchYear;
         (user as unknown as Record<string, unknown>).role = dbUser.role;
         (user as unknown as Record<string, unknown>).emailVerified = true;
+        (user as unknown as Record<string, unknown>).themePreference =
+          dbUser.themePreference === "light" ||
+          dbUser.themePreference === "dark"
+            ? dbUser.themePreference
+            : "system";
       }
 
       return true;
@@ -136,6 +145,10 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         token.emailVerified =
           ((user as unknown as Record<string, unknown>)
             .emailVerified as boolean) ?? true;
+        const userTheme = (user as unknown as Record<string, unknown>)
+          .themePreference;
+        token.themePreference =
+          userTheme === "light" || userTheme === "dark" ? userTheme : "system";
       }
       if (trigger === "update" && session) {
         if (session.department) token.department = session.department;
@@ -143,6 +156,13 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         if (session.name) token.name = session.name;
         if (typeof session.emailVerified === "boolean") {
           token.emailVerified = session.emailVerified;
+        }
+        if (
+          session.themePreference === "system" ||
+          session.themePreference === "light" ||
+          session.themePreference === "dark"
+        ) {
+          token.themePreference = session.themePreference;
         }
       }
       return token;
@@ -168,6 +188,14 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         }
         (session.user as unknown as Record<string, unknown>).emailVerified =
           verified;
+        if (
+          token.themePreference === "light" ||
+          token.themePreference === "dark" ||
+          token.themePreference === "system"
+        ) {
+          (session.user as unknown as Record<string, unknown>).themePreference =
+            token.themePreference;
+        }
       }
       return session;
     },

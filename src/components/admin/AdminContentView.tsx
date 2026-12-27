@@ -159,10 +159,10 @@ export function AdminContentView({
   const selectedIds = Array.from(selected);
 
   return (
-    <div className="rounded-lg border border-zinc-200 bg-white">
-      <div className="border-b border-zinc-200 p-4">
+    <div className="rounded-lg border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
+      <div className="border-b border-zinc-200 p-4 dark:border-zinc-800">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="inline-flex rounded-md border border-zinc-200 bg-zinc-50 p-0.5 text-xs font-semibold">
+          <div className="inline-flex rounded-md border border-zinc-200 bg-zinc-50 p-0.5 text-xs font-semibold dark:border-zinc-700 dark:bg-zinc-800">
             {(
               [
                 { id: "posts", label: "Posts" },
@@ -179,8 +179,8 @@ export function AdminContentView({
                 }}
                 className={`rounded px-3 py-1 transition ${
                   contentType === t.id
-                    ? "bg-white text-zinc-950 shadow-sm"
-                    : "text-zinc-500 hover:text-zinc-800"
+                    ? "bg-white text-zinc-950 shadow-sm dark:bg-zinc-900 dark:text-zinc-50"
+                    : "text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200"
                 }`}
               >
                 {t.label}
@@ -190,13 +190,13 @@ export function AdminContentView({
 
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative w-56">
-              <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-zinc-400" />
+              <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-zinc-400 dark:text-zinc-500" />
               <input
                 type="text"
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
                 placeholder={`Search ${contentType}...`}
-                className="w-full rounded-md border border-zinc-300 bg-white py-1.5 pl-8 pr-3 text-xs focus:border-[#5c8a73] focus:outline-none"
+                className="w-full rounded-md border border-zinc-300 bg-white py-1.5 pl-8 pr-3 text-xs text-zinc-900 placeholder:text-zinc-400 focus:border-[#5c8a73] focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:placeholder:text-zinc-500"
               />
             </div>
 
@@ -206,7 +206,7 @@ export function AdminContentView({
                 setCommSlug(e.target.value);
                 setPage(1);
               }}
-              className="rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 text-xs focus:border-[#5c8a73] focus:outline-none"
+              className="rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 text-xs text-zinc-900 focus:border-[#5c8a73] focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
             >
               <option value="all">All Spaces</option>
               {communities.map((c) => (
@@ -219,7 +219,7 @@ export function AdminContentView({
             <button
               type="button"
               onClick={loadContent}
-              className="rounded-md border border-zinc-300 bg-white p-1.5 text-zinc-600 hover:bg-zinc-50"
+              className="rounded-md border border-zinc-300 bg-white p-1.5 text-zinc-600 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700"
               title="Refresh"
             >
               <RefreshCw className="h-3.5 w-3.5" />
@@ -229,8 +229,8 @@ export function AdminContentView({
 
         {/* Bulk Action Bar */}
         {selectedIds.length > 0 && (
-          <div className="mt-3 flex flex-wrap items-center gap-2 rounded-md border border-[#5c8a73]/40 bg-[#5c8a73]/10 px-3 py-2 text-xs">
-            <span className="font-semibold text-[#3d5e4d]">
+          <div className="mt-3 flex flex-wrap items-center gap-2 rounded-md border border-[#5c8a73]/40 bg-[#5c8a73]/10 px-3 py-2 text-xs dark:bg-[#5c8a73]/15">
+            <span className="font-semibold text-[#3d5e4d] dark:text-[#9ed0b6]">
               {selectedIds.length} selected
             </span>
             {contentType === "posts" && (
@@ -238,28 +238,28 @@ export function AdminContentView({
                 <button
                   type="button"
                   onClick={() => runBulkPostAction("pin", selectedIds)}
-                  className="rounded bg-white px-2 py-1 text-[11px] font-medium text-zinc-800 hover:bg-zinc-100"
+                  className="rounded bg-white px-2 py-1 text-[11px] font-medium text-zinc-800 hover:bg-zinc-100 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700"
                 >
                   Pin
                 </button>
                 <button
                   type="button"
                   onClick={() => runBulkPostAction("unpin", selectedIds)}
-                  className="rounded bg-white px-2 py-1 text-[11px] font-medium text-zinc-800 hover:bg-zinc-100"
+                  className="rounded bg-white px-2 py-1 text-[11px] font-medium text-zinc-800 hover:bg-zinc-100 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700"
                 >
                   Unpin
                 </button>
                 <button
                   type="button"
                   onClick={() => runBulkPostAction("lock", selectedIds)}
-                  className="rounded bg-white px-2 py-1 text-[11px] font-medium text-zinc-800 hover:bg-zinc-100"
+                  className="rounded bg-white px-2 py-1 text-[11px] font-medium text-zinc-800 hover:bg-zinc-100 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700"
                 >
                   Lock
                 </button>
                 <button
                   type="button"
                   onClick={() => runBulkPostAction("unlock", selectedIds)}
-                  className="rounded bg-white px-2 py-1 text-[11px] font-medium text-zinc-800 hover:bg-zinc-100"
+                  className="rounded bg-white px-2 py-1 text-[11px] font-medium text-zinc-800 hover:bg-zinc-100 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700"
                 >
                   Unlock
                 </button>
@@ -267,7 +267,7 @@ export function AdminContentView({
                   <select
                     value={moveSlug}
                     onChange={(e) => setMoveSlug(e.target.value)}
-                    className="rounded border border-zinc-300 bg-white px-2 py-1 text-[11px]"
+                    className="rounded border border-zinc-300 bg-white px-2 py-1 text-[11px] text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
                   >
                     <option value="">Move to...</option>
                     {communities.map((c) => (
@@ -301,9 +301,9 @@ export function AdminContentView({
       </div>
 
       {/* Items List */}
-      <div className="divide-y divide-zinc-100">
+      <div className="divide-y divide-zinc-100 dark:divide-zinc-800">
         {items.length > 0 && (
-          <div className="flex items-center gap-3 bg-zinc-50 px-4 py-2 text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
+          <div className="flex items-center gap-3 bg-zinc-50 px-4 py-2 text-[10px] font-semibold uppercase tracking-wider text-zinc-500 dark:bg-zinc-950/50 dark:text-zinc-400">
             <input
               type="checkbox"
               checked={selected.size === items.length && items.length > 0}
@@ -317,11 +317,11 @@ export function AdminContentView({
         )}
 
         {loading && items.length === 0 ? (
-          <div className="p-10 text-center text-xs text-zinc-400 animate-pulse">
+          <div className="p-10 text-center text-xs text-zinc-400 animate-pulse dark:text-zinc-500">
             Loading {contentType}...
           </div>
         ) : items.length === 0 ? (
-          <div className="p-10 text-center text-xs text-zinc-400">
+          <div className="p-10 text-center text-xs text-zinc-400 dark:text-zinc-500">
             No {contentType} match these filters.
           </div>
         ) : (
@@ -331,7 +331,7 @@ export function AdminContentView({
               <div
                 key={item._id}
                 className={`flex flex-wrap items-start gap-3 px-4 py-3 transition ${
-                  checked ? "bg-[#5c8a73]/5" : "hover:bg-zinc-50"
+                  checked ? "bg-[#5c8a73]/5 dark:bg-[#5c8a73]/15" : "hover:bg-zinc-50 dark:hover:bg-zinc-800/40"
                 }`}
               >
                 <input
@@ -351,7 +351,7 @@ export function AdminContentView({
                           </span>
                         )}
                         {item.isLocked && (
-                          <span className="inline-flex items-center gap-0.5 rounded bg-zinc-700 px-1.5 py-0.5 font-mono text-[9px] font-semibold text-white">
+                          <span className="inline-flex items-center gap-0.5 rounded bg-zinc-700 px-1.5 py-0.5 font-mono text-[9px] font-semibold text-white dark:bg-zinc-600">
                             <Lock className="h-2.5 w-2.5" /> LOCK
                           </span>
                         )}
@@ -359,13 +359,13 @@ export function AdminContentView({
                           href={`/post/${item._id}`}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex items-center gap-1 text-sm font-semibold text-zinc-900 hover:text-[#5c8a73]"
+                          className="inline-flex items-center gap-1 text-sm font-semibold text-zinc-900 hover:text-[#5c8a73] dark:text-zinc-100 dark:hover:text-[#7fb399]"
                         >
                           {item.title}
-                          <ExternalLink className="h-3 w-3 text-zinc-400" />
+                          <ExternalLink className="h-3 w-3 text-zinc-400 dark:text-zinc-500" />
                         </a>
                       </div>
-                      <p className="mt-0.5 font-mono text-[11px] text-zinc-500">
+                      <p className="mt-0.5 font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
                         ::{item.community?.slug} · {item.author.name} (
                         {item.author.email}) · {item.flair} · {item.score} pts ·{" "}
                         {item.commentsCount} comments
@@ -373,10 +373,10 @@ export function AdminContentView({
                     </>
                   ) : (
                     <>
-                      <p className="break-words text-sm text-zinc-900">
+                      <p className="break-words text-sm text-zinc-900 dark:text-zinc-100">
                         {item.content}
                       </p>
-                      <p className="mt-1 font-mono text-[11px] text-zinc-500">
+                      <p className="mt-1 font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
                         {contentType === "comments"
                           ? `on "${item.post?.title || "Post"}"`
                           : `::${item.community?.slug}`}{" "}
@@ -401,7 +401,7 @@ export function AdminContentView({
                         className={`rounded border p-1.5 ${
                           item.isPinned
                             ? "border-[#5c8a73] bg-[#5c8a73] text-white"
-                            : "border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-100"
+                            : "border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700"
                         }`}
                         title={item.isPinned ? "Unpin" : "Pin"}
                       >
@@ -417,8 +417,8 @@ export function AdminContentView({
                         }
                         className={`rounded border p-1.5 ${
                           item.isLocked
-                            ? "border-zinc-800 bg-zinc-800 text-white"
-                            : "border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-100"
+                            ? "border-zinc-800 bg-zinc-800 text-white dark:border-zinc-500 dark:bg-zinc-600"
+                            : "border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700"
                         }`}
                         title={item.isLocked ? "Unlock" : "Lock"}
                       >
@@ -433,7 +433,7 @@ export function AdminContentView({
                   <button
                     type="button"
                     onClick={() => confirmDelete([item._id])}
-                    className="rounded border border-red-200 bg-red-50 p-1.5 text-red-700 hover:bg-red-100"
+                    className="rounded border border-red-200 bg-red-50 p-1.5 text-red-700 hover:bg-red-100 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300 dark:hover:bg-red-950/70"
                     title="Delete"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
@@ -446,7 +446,7 @@ export function AdminContentView({
       </div>
 
       {/* Pagination */}
-      <div className="flex items-center justify-between border-t border-zinc-200 px-4 py-2.5 text-xs text-zinc-600">
+      <div className="flex items-center justify-between border-t border-zinc-200 px-4 py-2.5 text-xs text-zinc-600 dark:border-zinc-800 dark:text-zinc-400">
         <span className="font-mono text-[11px]">
           Page {page} of {totalPages}
         </span>
@@ -455,7 +455,7 @@ export function AdminContentView({
             type="button"
             disabled={page <= 1}
             onClick={() => setPage((p) => Math.max(1, p - 1))}
-            className="inline-flex items-center gap-1 rounded border border-zinc-300 bg-white px-2.5 py-1 hover:bg-zinc-50 disabled:opacity-40"
+            className="inline-flex items-center gap-1 rounded border border-zinc-300 bg-white px-2.5 py-1 hover:bg-zinc-50 disabled:opacity-40 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700"
           >
             <ChevronLeft className="h-3.5 w-3.5" /> Prev
           </button>
@@ -463,7 +463,7 @@ export function AdminContentView({
             type="button"
             disabled={page >= totalPages}
             onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-            className="inline-flex items-center gap-1 rounded border border-zinc-300 bg-white px-2.5 py-1 hover:bg-zinc-50 disabled:opacity-40"
+            className="inline-flex items-center gap-1 rounded border border-zinc-300 bg-white px-2.5 py-1 hover:bg-zinc-50 disabled:opacity-40 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700"
           >
             Next <ChevronRight className="h-3.5 w-3.5" />
           </button>

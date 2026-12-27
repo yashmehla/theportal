@@ -37,7 +37,7 @@ async function PortalContent() {
 
 export default function HomePage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-[#f5f5f5]" />}>
+    <Suspense fallback={<div className="min-h-screen bg-[#f5f5f5] dark:bg-zinc-950" />}>
       <PortalContent />
     </Suspense>
   );

@@ -20,7 +20,10 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,
-  themeColor: "#ffffff",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#09090b" },
+  ],
 };
 
 export const metadata: Metadata = {
@@ -68,11 +71,11 @@ export default function RootLayout({
         />
         <script
           dangerouslySetInnerHTML={{
-            __html: `try{if(!sessionStorage.getItem("the-portal-visited")){document.documentElement.setAttribute("data-first-visit","1")}}catch(e){}`,
+            __html: `try{if(!sessionStorage.getItem("the-portal-visited")){document.documentElement.setAttribute("data-first-visit","1")}var t=localStorage.getItem("the-portal-theme");var p=t==="light"||t==="dark"?t:"system";var d=p==="dark"||(p==="system"&&window.matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.classList.toggle("dark",d);document.documentElement.setAttribute("data-theme-pref",p);document.documentElement.style.colorScheme=d?"dark":"light";var c=d?"#09090b":"#ffffff";var ms=document.querySelectorAll('meta[name="theme-color"]');for(var i=0;i<ms.length;i++){ms[i].setAttribute("content",c)}}catch(e){}`,
           }}
         />
       </head>
-      <body className="min-h-full bg-white font-sans text-[#111111] selection:bg-[#d1b0b3]/35 selection:text-[#111111]">
+      <body className="min-h-full bg-white font-sans text-[#111111] selection:bg-[#d1b0b3]/35 selection:text-[#111111] dark:bg-zinc-950 dark:text-zinc-100 dark:selection:bg-[#5c8a73]/40 dark:selection:text-zinc-50">
         <Providers>
           <FirstVisitPreloader />
           {children}

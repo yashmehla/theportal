@@ -39,12 +39,34 @@ export async function PATCH(req: Request) {
     if (typeof body.bio === "string") {
       updates.bio = body.bio.trim().slice(0, 300);
     }
+    if (body.themePreference !== undefined) {
+      if (
+        body.themePreference !== "system" &&
+        body.themePreference !== "light" &&
+        body.themePreference !== "dark"
+      ) {
+        return NextResponse.json(
+          { error: "Invalid theme preference." },
+          { status: 400 }
+        );
+      }
+      updates.themePreference = body.themePreference;
+    }
+
+    if (Object.keys(updates).length === 0) {
+      return NextResponse.json(
+        { error: "No valid profile updates provided." },
+        { status: 400 }
+      );
+    }
 
     const user = await User.findByIdAndUpdate(
       session.user.id,
       { $set: updates },
       { new: true }
-    ).lean();
+    )
+      .select("-passwordHash -verificationTokenHash -verificationExpires -resetTokenHash -resetExpires")
+      .lean();
 
     return NextResponse.json({ user });
   } catch (err) {

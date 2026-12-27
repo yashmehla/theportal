@@ -40,7 +40,7 @@ export function FirstVisitPreloader() {
   return (
     <div
       id="portal-preloader"
-      className={`fixed inset-0 z-[100] flex-col items-center justify-center bg-white transition-opacity duration-500 ${
+      className={`fixed inset-0 z-[100] flex-col items-center justify-center bg-white transition-opacity duration-500 dark:bg-zinc-950 ${
         fading ? "pointer-events-none opacity-0" : "opacity-100"
       }`}
       aria-label="Loading The Portal"
@@ -49,12 +49,12 @@ export function FirstVisitPreloader() {
         <img
           src="/portal-logo.png"
           alt="The Portal"
-          className="h-48 w-48 animate-[logo-reveal_1.1s_ease-out_forwards] object-contain sm:h-64 sm:w-64"
+          className="h-48 w-48 animate-[logo-reveal_1.1s_ease-out_forwards] object-contain dark:invert sm:h-64 sm:w-64"
         />
-        <span className="mt-4 text-xl font-bold tracking-tight text-zinc-900">
+        <span className="mt-4 text-xl font-bold tracking-tight text-zinc-900 dark:text-zinc-100">
           The Portal
         </span>
-        <div className="mt-4 h-1 w-36 overflow-hidden rounded-full bg-zinc-200">
+        <div className="mt-4 h-1 w-36 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800">
           <div className="h-full w-full origin-left animate-[preloader_1.2s_ease-out_forwards] bg-[#5c8a73]" />
         </div>
       </div>

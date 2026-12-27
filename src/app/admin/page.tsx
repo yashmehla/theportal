@@ -29,12 +29,12 @@ async function AdminContent() {
 
   if ((!isModOrAdminSession(session) && !isChannelMod) || !session?.user?.id) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#f5f5f5] p-4">
-        <div className="max-w-md rounded-lg border border-zinc-200 bg-white p-6 text-center">
-          <h1 className="text-lg font-bold text-zinc-900">
+      <div className="flex min-h-screen items-center justify-center bg-[#f5f5f5] p-4 dark:bg-zinc-950">
+        <div className="max-w-md rounded-lg border border-zinc-200 bg-white p-6 text-center dark:border-zinc-800 dark:bg-zinc-900">
+          <h1 className="text-lg font-bold text-zinc-900 dark:text-zinc-100">
             Moderator & Admin Access Only
           </h1>
-          <p className="mt-1.5 text-sm text-zinc-600">
+          <p className="mt-1.5 text-sm text-zinc-600 dark:text-zinc-400">
             Sign in with an authorized moderator or admin account to access this
             console.
           </p>
@@ -64,7 +64,7 @@ export default function AdminPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex h-screen items-center justify-center bg-[#f5f5f5] text-sm text-zinc-500">
+        <div className="flex h-screen items-center justify-center bg-[#f5f5f5] text-sm text-zinc-500 dark:bg-zinc-950 dark:text-zinc-400">
           Loading admin console...
         </div>
       }

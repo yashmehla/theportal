@@ -561,27 +561,27 @@ export function LiveChatPanel({
   const canInteract = Boolean(user && user.emailVerified !== false);
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-zinc-200 bg-white">
-      <div className="flex items-center justify-between border-b border-zinc-200 bg-zinc-50 px-4 py-2.5 text-xs text-zinc-600">
+    <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
+      <div className="flex items-center justify-between border-b border-zinc-200 bg-zinc-50 px-4 py-2.5 text-xs text-zinc-600 dark:border-zinc-800 dark:bg-zinc-950/60 dark:text-zinc-400">
         <span>
-          Room: <strong className="text-zinc-900">{communityName}</strong>{" "}
-          <span className="font-mono text-[11px] text-zinc-400">
+          Room: <strong className="text-zinc-900 dark:text-zinc-100">{communityName}</strong>{" "}
+          <span className="font-mono text-[11px] text-zinc-400 dark:text-zinc-500">
             ::{communitySlug}
           </span>
         </span>
-        <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-semibold text-emerald-700">
+        <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-semibold text-emerald-700 dark:text-emerald-400">
           <Radio className="h-3 w-3" />
           {realtimeMode === "pusher" ? "WEBSOCKET" : "LIVE"}
         </span>
       </div>
 
-      <div className="flex-1 overflow-y-auto bg-white p-4">
+      <div className="flex-1 overflow-y-auto bg-white p-4 dark:bg-zinc-900">
         {loadingMessages && messages.length === 0 ? (
-          <div className="flex h-full items-center justify-center text-sm text-zinc-400 animate-pulse">
+          <div className="flex h-full items-center justify-center text-sm text-zinc-400 animate-pulse dark:text-zinc-500">
             Loading messages...
           </div>
         ) : messages.length === 0 ? (
-          <div className="flex h-full items-center justify-center text-sm text-zinc-400">
+          <div className="flex h-full items-center justify-center text-sm text-zinc-400 dark:text-zinc-500">
             No messages in {communityName} yet. Start the conversation.
           </div>
         ) : (
@@ -592,7 +592,7 @@ export function LiveChatPanel({
                   type="button"
                   disabled={loadingOlder}
                   onClick={loadOlderMessages}
-                  className="rounded-md border border-zinc-200 bg-zinc-50 px-3 py-1 text-xs font-medium text-zinc-600 transition hover:bg-zinc-100 disabled:opacity-50"
+                  className="rounded-md border border-zinc-200 bg-zinc-50 px-3 py-1 text-xs font-medium text-zinc-600 transition hover:bg-zinc-100 disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700"
                 >
                   {loadingOlder ? "Loading..." : "Load older messages"}
                 </button>
@@ -603,10 +603,10 @@ export function LiveChatPanel({
                 return (
                   <div
                     key={m._id}
-                    className="flex items-center gap-2 border-t border-zinc-100 bg-zinc-50/70 px-3 py-1.5 text-xs italic text-zinc-400 first:border-t-0"
+                    className="flex items-center gap-2 border-t border-zinc-100 bg-zinc-50/70 px-3 py-1.5 text-xs italic text-zinc-400 first:border-t-0 dark:border-zinc-800 dark:bg-zinc-800/40 dark:text-zinc-500"
                   >
                     <span>Message deleted by {m.deletedBy || "a user"}</span>
-                    <span className="ml-auto font-mono text-[10px] not-italic text-zinc-400">
+                    <span className="ml-auto font-mono text-[10px] not-italic text-zinc-400 dark:text-zinc-500">
                       {new Date(m.createdAt).toLocaleTimeString([], {
                         hour: "2-digit",
                         minute: "2-digit",
@@ -663,23 +663,23 @@ export function LiveChatPanel({
                   }}
                   className={`group relative px-2 transition max-sm:select-none max-sm:[-webkit-touch-callout:none] ${
                     isGrouped
-                      ? "border-t border-zinc-100 py-1.5"
-                      : "border-t border-zinc-200/90 pb-2 pt-2.5 first:border-t-0 first:pt-1"
+                      ? "border-t border-zinc-100 py-1.5 dark:border-zinc-800/60"
+                      : "border-t border-zinc-200/90 pb-2 pt-2.5 first:border-t-0 first:pt-1 dark:border-zinc-800"
                   } ${
                     isContextSelected
-                      ? "border-l-2 border-l-[#5c8a73] bg-[#5c8a73]/10"
+                      ? "border-l-2 border-l-[#5c8a73] bg-[#5c8a73]/10 dark:bg-[#5c8a73]/20"
                       : isReplyTarget
-                        ? "border-l-2 border-l-[#5c8a73]/60 bg-[#5c8a73]/5"
+                        ? "border-l-2 border-l-[#5c8a73]/60 bg-[#5c8a73]/5 dark:bg-[#5c8a73]/15"
                         : activeMobileMsgId === m._id
-                          ? "bg-zinc-50"
-                          : "hover:bg-zinc-50"
+                          ? "bg-zinc-50 dark:bg-zinc-800/60"
+                          : "hover:bg-zinc-50 dark:hover:bg-zinc-800/40"
                   }`}
                 >
                   {/* Quick action bar (React + Reply + More) */}
                   {canInteract && (
                     <div
                       onClick={(e) => e.stopPropagation()}
-                      className={`absolute -top-3 right-2 z-10 flex items-center gap-0.5 rounded-md border border-zinc-200 bg-white p-0.5 shadow-sm transition ${
+                      className={`absolute -top-3 right-2 z-10 flex items-center gap-0.5 rounded-md border border-zinc-200 bg-white p-0.5 shadow-sm transition dark:border-zinc-700 dark:bg-zinc-800 ${
                         activeMobileMsgId === m._id || openPickerId === m._id
                           ? "opacity-100"
                           : "opacity-0 group-hover:opacity-100"
@@ -692,7 +692,7 @@ export function LiveChatPanel({
                             openPickerId === m._id ? null : m._id
                           )
                         }
-                        className="rounded p-1 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900"
+                        className="rounded p-1 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-700 dark:hover:text-zinc-100"
                         title="Add reaction"
                         aria-label="Add reaction"
                       >
@@ -707,7 +707,7 @@ export function LiveChatPanel({
                           setActiveMobileMsgId(null);
                           setTimeout(() => inputRef.current?.focus(), 0);
                         }}
-                        className="rounded p-1 text-zinc-500 hover:bg-zinc-100 hover:text-[#5c8a73]"
+                        className="rounded p-1 text-zinc-500 hover:bg-zinc-100 hover:text-[#5c8a73] dark:text-zinc-400 dark:hover:bg-zinc-700 dark:hover:text-[#7fb399]"
                         title="Reply"
                         aria-label="Reply"
                       >
@@ -720,7 +720,7 @@ export function LiveChatPanel({
                           const rect = e.currentTarget.getBoundingClientRect();
                           openMessageMenuAt(m, rect.left, rect.bottom + 4);
                         }}
-                        className="rounded p-1 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900"
+                        className="rounded p-1 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-700 dark:hover:text-zinc-100"
                         title="More actions"
                         aria-label="More actions"
                       >
@@ -731,13 +731,13 @@ export function LiveChatPanel({
 
                   {/* Discord-style Reply Preview */}
                   {m.replyTo && (
-                    <div className="mb-1 flex items-center gap-1.5 pl-3 text-[11px] text-zinc-500">
-                      <div className="h-2.5 w-3 rounded-tl border-l-2 border-t-2 border-zinc-300" />
-                      <CornerUpLeft className="h-3 w-3 shrink-0 text-zinc-400" />
-                      <span className="shrink-0 font-semibold text-zinc-700">
+                    <div className="mb-1 flex items-center gap-1.5 pl-3 text-[11px] text-zinc-500 dark:text-zinc-400">
+                      <div className="h-2.5 w-3 rounded-tl border-l-2 border-t-2 border-zinc-300 dark:border-zinc-700" />
+                      <CornerUpLeft className="h-3 w-3 shrink-0 text-zinc-400 dark:text-zinc-500" />
+                      <span className="shrink-0 font-semibold text-zinc-700 dark:text-zinc-300">
                         {m.replyTo.author?.name || "JMIT Student"}
                       </span>
-                      <span className="truncate text-zinc-500">
+                      <span className="truncate text-zinc-500 dark:text-zinc-400">
                         {m.replyTo.isDeleted
                           ? "Original message was deleted"
                           : m.replyTo.content}
@@ -747,13 +747,13 @@ export function LiveChatPanel({
 
                   {/* Quick Reaction Picker */}
                   {openPickerId === m._id && (
-                    <div className="absolute right-2 top-5 z-20 flex max-w-[260px] flex-wrap items-center gap-1 rounded-lg border border-zinc-200 bg-white p-1.5 shadow-md animate-[pop-in_0.14s_ease-out]">
+                    <div className="absolute right-2 top-5 z-20 flex max-w-[260px] flex-wrap items-center gap-1 rounded-lg border border-zinc-200 bg-white p-1.5 shadow-md animate-[pop-in_0.14s_ease-out] dark:border-zinc-700 dark:bg-zinc-800">
                       {REACTION_OPTIONS.map(({ key, label, code, fallback }) => (
                         <button
                           key={key}
                           type="button"
                           onClick={() => handleReact(m._id, key)}
-                          className="rounded p-1.5 transition hover:scale-110 hover:bg-zinc-100"
+                          className="rounded p-1.5 transition hover:scale-110 hover:bg-zinc-100 dark:hover:bg-zinc-700"
                           title={label}
                         >
                           <AppleEmojiImg
@@ -769,7 +769,7 @@ export function LiveChatPanel({
                           key={ce._id}
                           type="button"
                           onClick={() => handleReact(m._id, `custom:${ce.name}`)}
-                          className="rounded p-1.5 transition hover:scale-110 hover:bg-zinc-100"
+                          className="rounded p-1.5 transition hover:scale-110 hover:bg-zinc-100 dark:hover:bg-zinc-700"
                           title={`:${ce.name}:`}
                         >
                           <img
@@ -784,53 +784,53 @@ export function LiveChatPanel({
 
                   {isGrouped ? (
                     <div className="flex items-start gap-2.5">
-                      <span className="w-7 shrink-0 pt-0.5 text-right font-mono text-[9px] text-zinc-400 opacity-0 group-hover:opacity-100">
+                      <span className="w-7 shrink-0 pt-0.5 text-right font-mono text-[9px] text-zinc-400 opacity-0 group-hover:opacity-100 dark:text-zinc-500">
                         {new Date(m.createdAt).toLocaleTimeString([], {
                           hour: "2-digit",
                           minute: "2-digit",
                         })}
                       </span>
                       <div className="min-w-0 flex-1">
-                        <p className="break-words text-sm leading-snug text-zinc-800">
+                        <p className="break-words text-sm leading-snug text-zinc-800 dark:text-zinc-200">
                           {renderMessageContent(m.content, customEmojis)}
                         </p>
                       </div>
                     </div>
                   ) : (
                     <div className="flex items-start gap-2.5">
-                      <div className="relative flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-zinc-100 font-mono text-xs font-semibold text-zinc-700">
+                      <div className="relative flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-zinc-100 font-mono text-xs font-semibold text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200">
                         {(m.author?.name?.[0] || "J").toUpperCase()}
                         <span
-                          className={`absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full ring-2 ring-white ${
+                          className={`absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full ring-2 ring-white dark:ring-zinc-900 ${
                             m.author?.isOnline
                               ? "bg-emerald-500"
-                              : "bg-zinc-300"
+                              : "bg-zinc-300 dark:bg-zinc-600"
                           }`}
                           title={m.author?.isOnline ? "Online" : "Offline"}
                         />
                       </div>
                       <div className="min-w-0 flex-1">
                         <div className="flex min-h-7 flex-wrap items-center gap-1.5">
-                          <span className="inline-flex items-center gap-1 text-xs font-semibold leading-none text-zinc-900">
+                          <span className="inline-flex items-center gap-1 text-xs font-semibold leading-none text-zinc-900 dark:text-zinc-100">
                             {m.author?.name || "JMIT Student"}
                             <VerifiedBadge
                               verified={m.author?.emailVerified}
                             />
                           </span>
                           {m.author?.department && (
-                            <span className="text-[11px] leading-none text-zinc-400">
+                            <span className="text-[11px] leading-none text-zinc-400 dark:text-zinc-500">
                               ({m.author.department} &apos;
                               {m.author.batchYear?.slice(-2) || "27"})
                             </span>
                           )}
-                          <span className="font-mono text-[10px] leading-none text-zinc-400">
+                          <span className="font-mono text-[10px] leading-none text-zinc-400 dark:text-zinc-500">
                             {new Date(m.createdAt).toLocaleTimeString([], {
                               hour: "2-digit",
                               minute: "2-digit",
                             })}
                           </span>
                         </div>
-                        <p className="break-words text-sm leading-snug text-zinc-800">
+                        <p className="break-words text-sm leading-snug text-zinc-800 dark:text-zinc-200">
                           {renderMessageContent(m.content, customEmojis)}
                         </p>
                       </div>
@@ -847,8 +847,8 @@ export function LiveChatPanel({
                           onClick={() => handleReact(m._id, r.key)}
                           className={`inline-flex items-center gap-1.5 rounded-md border px-1.5 py-0.5 font-mono text-[11px] transition ${
                             r.reacted
-                              ? "border-[#5c8a73] bg-[#5c8a73]/15 font-semibold text-[#3d5e4d]"
-                              : "border-zinc-200 bg-zinc-50 text-zinc-600 hover:border-zinc-300"
+                              ? "border-[#5c8a73] bg-[#5c8a73]/15 font-semibold text-[#3d5e4d] dark:bg-[#5c8a73]/25 dark:text-[#9ed0b6]"
+                              : "border-zinc-200 bg-zinc-50 text-zinc-600 hover:border-zinc-300 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:border-zinc-600"
                           }`}
                         >
                           <ReactionEmoji
@@ -873,7 +873,7 @@ export function LiveChatPanel({
                         value={reportReason}
                         onChange={(e) => setReportReason(e.target.value)}
                         placeholder="Reason for reporting..."
-                        className="flex-1 rounded-md border border-zinc-300 bg-white px-2.5 py-1 text-xs focus:border-[#5c8a73] focus:outline-none"
+                        className="flex-1 rounded-md border border-zinc-300 bg-white px-2.5 py-1 text-xs text-zinc-900 placeholder:text-zinc-400 focus:border-[#5c8a73] focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:placeholder:text-zinc-500"
                       />
                       <button
                         type="submit"
@@ -884,7 +884,7 @@ export function LiveChatPanel({
                       <button
                         type="button"
                         onClick={() => setReportingId(null)}
-                        className="rounded-md px-2 py-1 text-xs text-zinc-500 hover:bg-zinc-100"
+                        className="rounded-md px-2 py-1 text-xs text-zinc-500 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800"
                       >
                         Cancel
                       </button>
@@ -899,7 +899,7 @@ export function LiveChatPanel({
       </div>
 
       {typingUsers.length > 0 && (
-        <div className="border-t border-zinc-100 bg-white px-3.5 py-1 text-[11px] italic text-zinc-500">
+        <div className="border-t border-zinc-100 bg-white px-3.5 py-1 text-[11px] italic text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
           {typingUsers.length === 1
             ? `${typingUsers[0].name} is typing...`
             : `${typingUsers.map((t) => t.name).slice(0, 2).join(", ")} are typing...`}
@@ -907,25 +907,25 @@ export function LiveChatPanel({
       )}
 
       {chatNotice && (
-        <div className="border-t border-emerald-200 bg-emerald-50 px-4 py-2 text-xs text-emerald-800">
+        <div className="border-t border-emerald-200 bg-emerald-50 px-4 py-2 text-xs text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300">
           {chatNotice}
         </div>
       )}
 
       {chatError && (
-        <div className="border-t border-red-200 bg-red-50 px-4 py-2 text-xs text-red-700">
+        <div className="border-t border-red-200 bg-red-50 px-4 py-2 text-xs text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300">
           {chatError}
         </div>
       )}
 
       {user && user.emailVerified === false ? (
-        <div className="border-t border-zinc-200 bg-amber-50 px-4 py-3 text-xs text-amber-900">
+        <div className="border-t border-zinc-200 bg-amber-50 px-4 py-3 text-xs text-amber-900 dark:border-zinc-800 dark:bg-amber-950/40 dark:text-amber-200">
           Verify your email address to send messages in this live room.
         </div>
       ) : user && !joined && user.role !== "admin" && user.role !== "mod" ? (
-        <div className="flex items-center justify-between gap-3 border-t border-zinc-200 bg-zinc-50 px-4 py-3">
-          <span className="text-xs text-zinc-600">
-            Join <strong>{communityName}</strong> to send messages in this live
+        <div className="flex items-center justify-between gap-3 border-t border-zinc-200 bg-zinc-50 px-4 py-3 dark:border-zinc-800 dark:bg-zinc-950/60">
+          <span className="text-xs text-zinc-600 dark:text-zinc-400">
+            Join <strong className="text-zinc-900 dark:text-zinc-100">{communityName}</strong> to send messages in this live
             room.
           </span>
           <button
@@ -937,11 +937,11 @@ export function LiveChatPanel({
           </button>
         </div>
       ) : (
-        <div className="relative border-t border-zinc-200 bg-zinc-50">
+        <div className="relative border-t border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-950/60">
           {composerEmojiOpen && (
-            <div className="absolute bottom-full right-3 mb-2 w-72 rounded-lg border border-zinc-200 bg-white p-3 shadow-lg z-30 animate-[pop-in_0.14s_ease-out]">
+            <div className="absolute bottom-full right-3 z-30 mb-2 w-72 rounded-lg border border-zinc-200 bg-white p-3 shadow-lg animate-[pop-in_0.14s_ease-out] dark:border-zinc-700 dark:bg-zinc-900">
               <div className="mb-2 flex items-center justify-between">
-                <span className="text-xs font-semibold text-zinc-700">
+                <span className="text-xs font-semibold text-zinc-700 dark:text-zinc-200">
                   Emojis
                 </span>
                 <div className="flex items-center gap-1">
@@ -949,7 +949,7 @@ export function LiveChatPanel({
                     <button
                       type="button"
                       onClick={() => setAddEmojiOpen((v) => !v)}
-                      className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-medium text-[#5c8a73] hover:bg-[#5c8a73]/10"
+                      className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-medium text-[#5c8a73] hover:bg-[#5c8a73]/10 dark:text-[#7fb399]"
                     >
                       <Plus className="h-3 w-3" />
                       Custom
@@ -958,7 +958,7 @@ export function LiveChatPanel({
                   <button
                     type="button"
                     onClick={() => setComposerEmojiOpen(false)}
-                    className="rounded p-0.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700"
+                    className="rounded p-0.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
                   >
                     <X className="h-3.5 w-3.5" />
                   </button>
@@ -966,13 +966,13 @@ export function LiveChatPanel({
               </div>
 
               {addEmojiOpen && user?.role === "admin" && (
-                  <div className="mb-2.5 space-y-2 rounded-md border border-zinc-200 bg-zinc-50 p-2">
+                  <div className="mb-2.5 space-y-2 rounded-md border border-zinc-200 bg-zinc-50 p-2 dark:border-zinc-700 dark:bg-zinc-800/60">
                     <input
                       type="text"
                       value={newEmojiName}
                       onChange={(e) => setNewEmojiName(e.target.value)}
                       placeholder="name (e.g. jmit_logo)"
-                      className="w-full rounded border border-zinc-300 bg-white px-2 py-1 text-xs focus:border-[#5c8a73] focus:outline-none"
+                      className="w-full rounded border border-zinc-300 bg-white px-2 py-1 text-xs text-zinc-900 placeholder:text-zinc-400 focus:border-[#5c8a73] focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:placeholder:text-zinc-500"
                     />
                     <div className="flex items-center gap-1.5">
                       <input
@@ -980,7 +980,7 @@ export function LiveChatPanel({
                         value={newEmojiUrl}
                         onChange={(e) => setNewEmojiUrl(e.target.value)}
                         placeholder="Image URL or upload"
-                        className="min-w-0 flex-1 rounded border border-zinc-300 bg-white px-2 py-1 text-xs focus:border-[#5c8a73] focus:outline-none"
+                        className="min-w-0 flex-1 rounded border border-zinc-300 bg-white px-2 py-1 text-xs text-zinc-900 placeholder:text-zinc-400 focus:border-[#5c8a73] focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:placeholder:text-zinc-500"
                       />
                       <input
                         ref={emojiFileRef}
@@ -1001,7 +1001,7 @@ export function LiveChatPanel({
                       <button
                         type="button"
                         onClick={() => emojiFileRef.current?.click()}
-                        className="rounded border border-zinc-300 bg-white p-1 text-zinc-600 hover:bg-zinc-100"
+                        className="rounded border border-zinc-300 bg-white p-1 text-zinc-600 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-700"
                         title="Upload image"
                       >
                         <Upload className="h-3.5 w-3.5" />
@@ -1052,7 +1052,7 @@ export function LiveChatPanel({
                       setText((prev) => `${prev}${fallback}`);
                       inputRef.current?.focus();
                     }}
-                    className="rounded p-1.5 transition hover:bg-zinc-100"
+                    className="rounded p-1.5 transition hover:bg-zinc-100 dark:hover:bg-zinc-800"
                     title={label}
                   >
                     <AppleEmojiImg
@@ -1066,8 +1066,8 @@ export function LiveChatPanel({
               </div>
 
               {customEmojis.length > 0 && (
-                <div className="border-t border-zinc-100 pt-2">
-                  <div className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
+                <div className="border-t border-zinc-100 pt-2 dark:border-zinc-800">
+                  <div className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
                     Portal Custom Emojis
                   </div>
                   <div className="flex max-h-28 flex-wrap gap-1 overflow-y-auto">
@@ -1079,7 +1079,7 @@ export function LiveChatPanel({
                             setText((prev) => `${prev}:${ce.name}: `);
                             inputRef.current?.focus();
                           }}
-                          className="rounded p-1.5 hover:bg-zinc-100"
+                          className="rounded p-1.5 hover:bg-zinc-100 dark:hover:bg-zinc-800"
                           title={`:${ce.name}:`}
                         >
                           <img
@@ -1117,23 +1117,23 @@ export function LiveChatPanel({
           )}
 
           {replyingTo && (
-            <div className="flex items-center justify-between gap-2 border-b border-zinc-200 bg-zinc-100/80 px-3.5 py-1.5 text-xs text-zinc-600">
+            <div className="flex items-center justify-between gap-2 border-b border-zinc-200 bg-zinc-100/80 px-3.5 py-1.5 text-xs text-zinc-600 dark:border-zinc-800 dark:bg-zinc-800/70 dark:text-zinc-300">
               <div className="flex min-w-0 items-center gap-1.5">
-                <CornerUpLeft className="h-3.5 w-3.5 shrink-0 text-[#5c8a73]" />
+                <CornerUpLeft className="h-3.5 w-3.5 shrink-0 text-[#5c8a73] dark:text-[#7fb399]" />
                 <span className="shrink-0">
                   Replying to{" "}
-                  <strong className="text-zinc-900">
+                  <strong className="text-zinc-900 dark:text-zinc-100">
                     {replyingTo.author?.name || "JMIT Student"}
                   </strong>
                 </span>
-                <span className="truncate text-zinc-500">
+                <span className="truncate text-zinc-500 dark:text-zinc-400">
                   : {replyingTo.content}
                 </span>
               </div>
               <button
                 type="button"
                 onClick={() => setReplyingTo(null)}
-                className="rounded p-0.5 text-zinc-400 hover:bg-zinc-200 hover:text-zinc-700"
+                className="rounded p-0.5 text-zinc-400 hover:bg-zinc-200 hover:text-zinc-700 dark:hover:bg-zinc-700 dark:hover:text-zinc-200"
                 aria-label="Cancel reply"
               >
                 <X className="h-3.5 w-3.5" />
@@ -1157,13 +1157,13 @@ export function LiveChatPanel({
                   ? `Message ${communityName}...`
                   : `Log in to chat in ${communityName}...`
               }
-              className="flex-1 rounded-md border border-zinc-300 bg-white px-3.5 py-1.5 text-sm text-zinc-900 placeholder-zinc-400 focus:border-[#5c8a73] focus:outline-none"
+              className="flex-1 rounded-md border border-zinc-300 bg-white px-3.5 py-1.5 text-sm text-zinc-900 placeholder-zinc-400 focus:border-[#5c8a73] focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:placeholder-zinc-500"
             />
             {canInteract && (
               <button
                 type="button"
                 onClick={() => setComposerEmojiOpen((v) => !v)}
-                className="rounded-md border border-zinc-300 bg-white p-1.5 text-zinc-500 transition hover:bg-zinc-100 hover:text-[#5c8a73]"
+                className="rounded-md border border-zinc-300 bg-white p-1.5 text-zinc-500 transition hover:bg-zinc-100 hover:text-[#5c8a73] dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-400 dark:hover:bg-zinc-700 dark:hover:text-[#7fb399]"
                 title="Emojis & custom emojis"
                 aria-label="Emojis & custom emojis"
               >
@@ -1186,15 +1186,15 @@ export function LiveChatPanel({
       {contextMenu && (
         <>
           <div
-            className="fixed inset-0 z-40 bg-black/20 animate-[fade-in_0.16s_ease-out] sm:hidden"
+            className="fixed inset-0 z-40 bg-black/30 animate-[fade-in_0.16s_ease-out] dark:bg-black/60 sm:hidden"
             onClick={() => setContextMenu(null)}
           />
           <div
             style={{ top: contextMenu.y, left: contextMenu.x }}
             onClick={(e) => e.stopPropagation()}
-            className="fixed z-50 w-56 rounded-lg border border-zinc-200 bg-white p-1.5 shadow-lg max-sm:inset-x-3 max-sm:bottom-3 max-sm:left-auto max-sm:top-auto max-sm:w-auto max-sm:rounded-xl max-sm:p-2 max-sm:animate-[slide-up-sheet_0.2s_cubic-bezier(0.16,1,0.3,1)] sm:animate-[pop-in_0.14s_ease-out]"
+            className="fixed z-50 w-56 rounded-lg border border-zinc-200 bg-white p-1.5 shadow-lg max-sm:inset-x-3 max-sm:bottom-3 max-sm:left-auto max-sm:top-auto max-sm:w-auto max-sm:rounded-xl max-sm:p-2 max-sm:animate-[slide-up-sheet_0.2s_cubic-bezier(0.16,1,0.3,1)] dark:border-zinc-700 dark:bg-zinc-900 sm:animate-[pop-in_0.14s_ease-out]"
           >
-          <div className="mb-1 flex flex-wrap items-center gap-1 border-b border-zinc-100 pb-1.5">
+          <div className="mb-1 flex flex-wrap items-center gap-1 border-b border-zinc-100 pb-1.5 dark:border-zinc-800">
             {REACTION_OPTIONS.slice(0, 5).map(({ key, label, code, fallback }) => (
               <button
                 key={key}
@@ -1203,7 +1203,7 @@ export function LiveChatPanel({
                   handleReact(contextMenu.message._id, key);
                   setContextMenu(null);
                 }}
-                className="flex flex-1 items-center justify-center rounded p-1.5 transition hover:scale-110 hover:bg-zinc-100"
+                className="flex flex-1 items-center justify-center rounded p-1.5 transition hover:scale-110 hover:bg-zinc-100 dark:hover:bg-zinc-800"
                 title={label}
               >
                 <AppleEmojiImg
@@ -1222,7 +1222,7 @@ export function LiveChatPanel({
                   handleReact(contextMenu.message._id, `custom:${ce.name}`);
                   setContextMenu(null);
                 }}
-                className="flex items-center justify-center rounded p-1.5 transition hover:scale-110 hover:bg-zinc-100"
+                className="flex items-center justify-center rounded p-1.5 transition hover:scale-110 hover:bg-zinc-100 dark:hover:bg-zinc-800"
                 title={`:${ce.name}:`}
               >
                 <img
@@ -1241,9 +1241,9 @@ export function LiveChatPanel({
               setContextMenu(null);
               setTimeout(() => inputRef.current?.focus(), 0);
             }}
-            className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs font-medium text-zinc-700 hover:bg-zinc-100 hover:text-zinc-900"
+            className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs font-medium text-zinc-700 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
           >
-            <CornerUpLeft className="h-3.5 w-3.5 text-zinc-500" />
+            <CornerUpLeft className="h-3.5 w-3.5 text-zinc-500 dark:text-zinc-400" />
             Reply
           </button>
 
@@ -1254,9 +1254,9 @@ export function LiveChatPanel({
               setChatNotice("Message copied to clipboard.");
               setContextMenu(null);
             }}
-            className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs font-medium text-zinc-700 hover:bg-zinc-100 hover:text-zinc-900"
+            className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs font-medium text-zinc-700 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
           >
-            <Copy className="h-3.5 w-3.5 text-zinc-500" />
+            <Copy className="h-3.5 w-3.5 text-zinc-500 dark:text-zinc-400" />
             Copy Message
           </button>
 
@@ -1270,9 +1270,9 @@ export function LiveChatPanel({
                   setContextMenu(null);
                   if (partnerId) onStartDM(partnerId);
                 }}
-                className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs font-medium text-[#3d5e4d] hover:bg-[#5c8a73]/10"
+                className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs font-medium text-[#3d5e4d] hover:bg-[#5c8a73]/10 dark:text-[#9ed0b6] dark:hover:bg-[#5c8a73]/20"
               >
-                <MessageSquare className="h-3.5 w-3.5 text-[#5c8a73]" />
+                <MessageSquare className="h-3.5 w-3.5 text-[#5c8a73] dark:text-[#7fb399]" />
                 Message {contextMenu.message.author.name || "User"}
               </button>
             )}
@@ -1285,7 +1285,7 @@ export function LiveChatPanel({
                 setReportReason("");
                 setContextMenu(null);
               }}
-              className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs font-medium text-amber-700 hover:bg-amber-50"
+              className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs font-medium text-amber-700 hover:bg-amber-50 dark:text-amber-400 dark:hover:bg-amber-950/40"
             >
               <Flag className="h-3.5 w-3.5" />
               Report Message
@@ -1301,7 +1301,7 @@ export function LiveChatPanel({
                 handleDeleteMessage(contextMenu.message._id);
                 setContextMenu(null);
               }}
-              className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs font-medium text-red-600 hover:bg-red-50"
+              className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-xs font-medium text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40"
             >
               <Trash2 className="h-3.5 w-3.5" />
               Delete Message

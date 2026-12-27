@@ -65,15 +65,15 @@ export function AdminCommandPalette({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-black/40 p-4 pt-[12vh] animate-[fade-in_0.12s_ease-out]"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-black/50 p-4 pt-[12vh] animate-[fade-in_0.12s_ease-out] dark:bg-black/70"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-lg overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-2xl animate-[pop-in_0.14s_ease-out]"
+        className="w-full max-w-lg overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-2xl animate-[pop-in_0.14s_ease-out] dark:border-zinc-800 dark:bg-zinc-900"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center gap-2.5 border-b border-zinc-200 px-4 py-3">
-          <Search className="h-4 w-4 shrink-0 text-zinc-400" />
+        <div className="flex items-center gap-2.5 border-b border-zinc-200 px-4 py-3 dark:border-zinc-800">
+          <Search className="h-4 w-4 shrink-0 text-zinc-400 dark:text-zinc-500" />
           <input
             autoFocus
             type="text"
@@ -83,16 +83,16 @@ export function AdminCommandPalette({
               setSelectedIdx(0);
             }}
             placeholder="Jump to a console section or run a quick action..."
-            className="w-full bg-transparent text-sm text-zinc-900 placeholder-zinc-400 focus:outline-none"
+            className="w-full bg-transparent text-sm text-zinc-900 placeholder-zinc-400 focus:outline-none dark:text-zinc-100 dark:placeholder-zinc-500"
           />
-          <kbd className="hidden rounded border border-zinc-200 bg-zinc-50 px-1.5 py-0.5 font-mono text-[10px] text-zinc-500 sm:inline">
+          <kbd className="hidden rounded border border-zinc-200 bg-zinc-50 px-1.5 py-0.5 font-mono text-[10px] text-zinc-500 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-400 sm:inline">
             ESC
           </kbd>
         </div>
 
         <div className="max-h-80 overflow-y-auto p-1.5">
           {filtered.length === 0 ? (
-            <div className="px-4 py-8 text-center text-xs text-zinc-400">
+            <div className="px-4 py-8 text-center text-xs text-zinc-400 dark:text-zinc-500">
               No matching commands found.
             </div>
           ) : (
@@ -108,7 +108,9 @@ export function AdminCommandPalette({
                     onClose();
                   }}
                   className={`flex w-full items-center justify-between gap-3 rounded-md px-3 py-2 text-left transition ${
-                    active ? "bg-[#5c8a73]/12 text-zinc-950" : "text-zinc-700"
+                    active
+                      ? "bg-[#5c8a73]/12 text-zinc-950 dark:bg-[#5c8a73]/20 dark:text-zinc-50"
+                      : "text-zinc-700 dark:text-zinc-300"
                   }`}
                 >
                   <div className="min-w-0">
@@ -116,19 +118,19 @@ export function AdminCommandPalette({
                       <span className="truncate text-xs font-semibold">
                         {cmd.label}
                       </span>
-                      <span className="rounded bg-zinc-100 px-1.5 py-0.5 font-mono text-[9px] uppercase text-zinc-500">
+                      <span className="rounded bg-zinc-100 px-1.5 py-0.5 font-mono text-[9px] uppercase text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400">
                         {cmd.group}
                       </span>
                     </div>
                     {cmd.description && (
-                      <p className="mt-0.5 truncate text-[11px] text-zinc-500">
+                      <p className="mt-0.5 truncate text-[11px] text-zinc-500 dark:text-zinc-400">
                         {cmd.description}
                       </p>
                     )}
                   </div>
                   <ArrowRight
                     className={`h-3.5 w-3.5 shrink-0 ${
-                      active ? "text-[#5c8a73]" : "text-zinc-300"
+                      active ? "text-[#5c8a73] dark:text-[#7fb399]" : "text-zinc-300 dark:text-zinc-600"
                     }`}
                   />
                 </button>
@@ -137,7 +139,7 @@ export function AdminCommandPalette({
           )}
         </div>
 
-        <div className="flex items-center justify-between border-t border-zinc-100 bg-zinc-50 px-4 py-2 text-[10px] text-zinc-500">
+        <div className="flex items-center justify-between border-t border-zinc-100 bg-zinc-50 px-4 py-2 text-[10px] text-zinc-500 dark:border-zinc-800 dark:bg-zinc-950/60 dark:text-zinc-400">
           <span className="inline-flex items-center gap-1">
             <Command className="h-3 w-3" /> Use arrow keys and Enter
           </span>

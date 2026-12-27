@@ -54,16 +54,16 @@ function CommentNode({
   return (
     <div
       className={
-        depth > 0 ? "mt-3 border-l-2 border-zinc-200 pl-3.5 sm:pl-4" : "mt-4"
+        depth > 0 ? "mt-3 border-l-2 border-zinc-200 pl-3.5 dark:border-zinc-800 sm:pl-4" : "mt-4"
       }
     >
-      <div className="rounded-lg border border-zinc-200 bg-zinc-50/70 p-3.5">
-        <div className="flex flex-wrap items-center gap-1.5 text-xs text-zinc-500">
-          <span className="font-semibold text-zinc-900">
+      <div className="rounded-lg border border-zinc-200 bg-zinc-50/70 p-3.5 dark:border-zinc-800 dark:bg-zinc-800/50">
+        <div className="flex flex-wrap items-center gap-1.5 text-xs text-zinc-500 dark:text-zinc-400">
+          <span className="font-semibold text-zinc-900 dark:text-zinc-100">
             {comment.author?.name || "JMIT Student"}
           </span>
           {comment.author?.department && (
-            <span className="text-zinc-400">
+            <span className="text-zinc-400 dark:text-zinc-500">
               ({comment.author.department} &apos;
               {comment.author.batchYear?.slice(-2) || "27"})
             </span>
@@ -72,28 +72,28 @@ function CommentNode({
           <span>{new Date(comment.createdAt).toLocaleDateString()}</span>
         </div>
 
-        <p className="mt-1.5 whitespace-pre-wrap text-[14px] leading-relaxed text-zinc-800">
+        <p className="mt-1.5 whitespace-pre-wrap text-[14px] leading-relaxed text-zinc-800 dark:text-zinc-200">
           {comment.content}
         </p>
 
-        <div className="mt-2 flex items-center gap-3 text-xs text-zinc-500">
+        <div className="mt-2 flex items-center gap-3 text-xs text-zinc-500 dark:text-zinc-400">
           <div className="inline-flex items-center gap-1">
             <button
               onClick={() => onVote(comment._id, 1)}
-              className={`rounded p-0.5 hover:bg-zinc-200/70 ${
-                comment.userVote === 1 ? "text-[#5c8a73]" : ""
+              className={`rounded p-0.5 hover:bg-zinc-200/70 dark:hover:bg-zinc-700/70 ${
+                comment.userVote === 1 ? "text-[#5c8a73] dark:text-[#7fb399]" : ""
               }`}
               aria-label="Upvote comment"
             >
               <ArrowUp className="h-3.5 w-3.5" />
             </button>
-            <span className="font-mono text-xs font-semibold tabular-nums text-zinc-800">
+            <span className="font-mono text-xs font-semibold tabular-nums text-zinc-800 dark:text-zinc-200">
               {comment.score}
             </span>
             <button
               onClick={() => onVote(comment._id, -1)}
-              className={`rounded p-0.5 hover:bg-zinc-200/70 ${
-                comment.userVote === -1 ? "text-blue-600" : ""
+              className={`rounded p-0.5 hover:bg-zinc-200/70 dark:hover:bg-zinc-700/70 ${
+                comment.userVote === -1 ? "text-blue-600 dark:text-blue-400" : ""
               }`}
               aria-label="Downvote comment"
             >
@@ -103,7 +103,7 @@ function CommentNode({
 
           <button
             onClick={() => setReplyOpen((v) => !v)}
-            className="flex items-center gap-1 rounded px-1.5 py-0.5 font-medium hover:bg-zinc-200/70 hover:text-zinc-900"
+            className="flex items-center gap-1 rounded px-1.5 py-0.5 font-medium hover:bg-zinc-200/70 hover:text-zinc-900 dark:hover:bg-zinc-700/70 dark:hover:text-zinc-100"
           >
             <CornerDownRight className="h-3.5 w-3.5" />
             Reply
@@ -117,7 +117,7 @@ function CommentNode({
               value={replyText}
               onChange={(e) => setReplyText(e.target.value)}
               placeholder="Write a reply..."
-              className="flex-1 rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-sm text-zinc-900 placeholder-zinc-400 focus:border-[#5c8a73] focus:outline-none"
+              className="flex-1 rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-sm text-zinc-900 placeholder-zinc-400 focus:border-[#5c8a73] focus:outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:placeholder-zinc-500"
             />
             <button
               type="submit"
@@ -254,23 +254,23 @@ export function ThreadModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-black/40">
+    <div className="fixed inset-0 z-50 flex justify-end bg-black/50 dark:bg-black/70">
       <div className="flex-1" onClick={onClose} />
-      <div className="relative flex h-full w-full max-w-2xl flex-col border-l border-zinc-200 bg-white text-zinc-900 shadow-xl">
-        <div className="flex items-center justify-between border-b border-zinc-200 px-6 py-3.5">
+      <div className="relative flex h-full w-full max-w-2xl flex-col border-l border-zinc-200 bg-white text-zinc-900 shadow-xl dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100">
+        <div className="flex items-center justify-between border-b border-zinc-200 px-6 py-3.5 dark:border-zinc-800">
           <div className="flex items-center gap-2">
-            <span className="text-xs font-semibold text-zinc-900">
+            <span className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
               {post?.community?.name || "Thread"}
             </span>
             {post?.community?.slug && (
-              <span className="font-mono text-[11px] text-zinc-400">
+              <span className="font-mono text-[11px] text-zinc-400 dark:text-zinc-500">
                 ::{post.community.slug}
               </span>
             )}
           </div>
           <button
             onClick={onClose}
-            className="rounded p-1.5 text-zinc-500 hover:bg-zinc-100"
+            className="rounded p-1.5 text-zinc-500 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800"
             aria-label="Close thread"
           >
             <X className="h-4 w-4" />
@@ -279,17 +279,17 @@ export function ThreadModal({
 
         <div className="flex-1 overflow-y-auto p-6">
           {loading || !post ? (
-            <p className="py-16 text-center text-sm text-zinc-500">
+            <p className="py-16 text-center text-sm text-zinc-500 dark:text-zinc-400">
               Loading post...
             </p>
           ) : (
             <>
-              <div className="flex flex-wrap items-center gap-1.5 text-xs text-zinc-500">
-                <span className="font-semibold text-zinc-900">
+              <div className="flex flex-wrap items-center gap-1.5 text-xs text-zinc-500 dark:text-zinc-400">
+                <span className="font-semibold text-zinc-900 dark:text-zinc-100">
                   {post.author?.name || "JMIT Student"}
                 </span>
                 {post.author?.department && (
-                  <span className="text-zinc-400">
+                  <span className="text-zinc-400 dark:text-zinc-500">
                     ({post.author.department} &apos;
                     {post.author.batchYear?.slice(-2) || "27"})
                   </span>
@@ -305,11 +305,11 @@ export function ThreadModal({
                 </span>
               </div>
 
-              <h2 className="mt-2.5 text-xl font-bold leading-snug tracking-tight text-zinc-950">
+              <h2 className="mt-2.5 text-xl font-bold leading-snug tracking-tight text-zinc-950 dark:text-zinc-50">
                 {post.title}
               </h2>
 
-              <p className="mt-3 whitespace-pre-wrap text-[15px] leading-relaxed text-zinc-700">
+              <p className="mt-3 whitespace-pre-wrap text-[15px] leading-relaxed text-zinc-700 dark:text-zinc-300">
                 {post.content}
               </p>
 
@@ -318,30 +318,30 @@ export function ThreadModal({
                   href={post.mediaUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="mt-4 inline-flex items-center gap-1.5 rounded-md border border-zinc-200 bg-zinc-50 px-3 py-1.5 font-mono text-xs font-medium text-[#5c8a73] hover:border-[#5c8a73]"
+                  className="mt-4 inline-flex items-center gap-1.5 rounded-md border border-zinc-200 bg-zinc-50 px-3 py-1.5 font-mono text-xs font-medium text-[#5c8a73] hover:border-[#5c8a73] dark:border-zinc-700 dark:bg-zinc-800 dark:text-[#7fb399]"
                 >
                   <ExternalLink className="h-3.5 w-3.5" />
                   {post.mediaUrl}
                 </a>
               )}
 
-              <div className="mt-4 flex items-center gap-4 text-xs text-zinc-500">
-                <div className="inline-flex items-center gap-1 rounded-md border border-zinc-200 bg-white px-1.5 py-0.5">
+              <div className="mt-4 flex items-center gap-4 text-xs text-zinc-500 dark:text-zinc-400">
+                <div className="inline-flex items-center gap-1 rounded-md border border-zinc-200 bg-white px-1.5 py-0.5 dark:border-zinc-700 dark:bg-zinc-800">
                   <button
                     onClick={() => handlePostVote(1)}
-                    className={`rounded p-1 hover:bg-zinc-100 ${
-                      post.userVote === 1 ? "text-[#5c8a73]" : "text-zinc-500"
+                    className={`rounded p-1 hover:bg-zinc-100 dark:hover:bg-zinc-700 ${
+                      post.userVote === 1 ? "text-[#5c8a73] dark:text-[#7fb399]" : "text-zinc-500 dark:text-zinc-400"
                     }`}
                   >
                     <ArrowUp className="h-4 w-4" />
                   </button>
-                  <span className="min-w-[20px] text-center font-mono text-xs font-bold tabular-nums text-zinc-900">
+                  <span className="min-w-[20px] text-center font-mono text-xs font-bold tabular-nums text-zinc-900 dark:text-zinc-100">
                     {post.score}
                   </span>
                   <button
                     onClick={() => handlePostVote(-1)}
-                    className={`rounded p-1 hover:bg-zinc-100 ${
-                      post.userVote === -1 ? "text-blue-600" : "text-zinc-500"
+                    className={`rounded p-1 hover:bg-zinc-100 dark:hover:bg-zinc-700 ${
+                      post.userVote === -1 ? "text-blue-600 dark:text-blue-400" : "text-zinc-500 dark:text-zinc-400"
                     }`}
                   >
                     <ArrowDown className="h-4 w-4" />
@@ -355,7 +355,7 @@ export function ThreadModal({
                 </span>
               </div>
 
-              <div className="mt-6 border-t border-zinc-200 pt-5">
+              <div className="mt-6 border-t border-zinc-200 pt-5 dark:border-zinc-800">
                 <form
                   onSubmit={async (e) => {
                     e.preventDefault();
@@ -376,7 +376,7 @@ export function ThreadModal({
                     placeholder={
                       user ? "Add a comment..." : "Log in to comment..."
                     }
-                    className="w-full rounded-md border border-zinc-300 bg-white px-3.5 py-2.5 text-sm text-zinc-900 placeholder-zinc-400 focus:border-[#5c8a73] focus:outline-none"
+                    className="w-full rounded-md border border-zinc-300 bg-white px-3.5 py-2.5 text-sm text-zinc-900 placeholder-zinc-400 focus:border-[#5c8a73] focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:placeholder-zinc-500"
                   />
                   <div className="flex justify-end">
                     <button
@@ -391,7 +391,7 @@ export function ThreadModal({
 
                 <div className="mt-4">
                   {topLevel.length === 0 ? (
-                    <p className="py-8 text-center text-xs text-zinc-400">
+                    <p className="py-8 text-center text-xs text-zinc-400 dark:text-zinc-500">
                       No comments yet. Be the first to reply.
                     </p>
                   ) : (
