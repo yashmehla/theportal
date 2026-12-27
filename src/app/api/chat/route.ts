@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
 import mongoose from "mongoose";
 import { auth } from "@/lib/auth";
-import { isAdminSession } from "@/lib/admin";
+import { isAdminSession, isModOrAdminSession } from "@/lib/admin";
 import { checkVerifiedSession } from "@/lib/verify-guard";
 import { connectDB } from "@/lib/db";
 import { enforceModeration } from "@/lib/moderation";
+import { getPublicSiteConfig } from "@/lib/site-config";
 import { getPusherServer } from "@/lib/pusher";
 import { ChatMessage } from "@/models/ChatMessage";
 import { Community } from "@/models/Community";
@@ -147,12 +148,53 @@ export async function POST(req: Request) {
     }
 
     await connectDB();
-    const community = await Community.findOne({ slug }).select("_id").lean();
+    const siteConfig = await getPublicSiteConfig();
+    if (siteConfig.readOnlyMode && !isAdminSession(session)) {
+      return NextResponse.json(
+        { error: siteConfig.readOnlyMessage || "Portal is in read-only mode." },
+        { status: 503 }
+      );
+    }
+
+    const community = await Community.findOne({ slug })
+      .select("_id isChatLocked slowModeSeconds")
+      .lean();
     if (!community) {
       return NextResponse.json(
         { error: "Sub-community not found." },
         { status: 404 }
       );
+    }
+
+    if (community.isChatLocked && !isModOrAdminSession(session)) {
+      return NextResponse.json(
+        { error: "Live chat is currently locked in this space." },
+        { status: 403 }
+      );
+    }
+
+    const effectiveSlowMode = Math.max(
+      siteConfig.chatSlowModeSeconds || 0,
+      community.slowModeSeconds || 0
+    );
+    if (effectiveSlowMode > 0 && !isModOrAdminSession(session)) {
+      const lastMsg = await ChatMessage.findOne({
+        communityId: community._id,
+        authorId: session.user.id,
+      })
+        .sort({ createdAt: -1 })
+        .select("createdAt")
+        .lean();
+      if (lastMsg) {
+        const elapsedSec = (Date.now() - new Date(lastMsg.createdAt).getTime()) / 1000;
+        if (elapsedSec < effectiveSlowMode) {
+          const waitSec = Math.ceil(effectiveSlowMode - elapsedSec);
+          return NextResponse.json(
+            { error: `Slow mode active. Please wait ${waitSec}s before sending again.` },
+            { status: 429 }
+          );
+        }
+      }
     }
 
     if (!isAdminSession(session)) {

@@ -8,6 +8,7 @@ import {
   getAllowedEmailDomain,
   isEmailAllowed,
 } from "@/lib/domain";
+import { getPublicSiteConfig } from "@/lib/site-config";
 import {
   generateEmailToken,
   isResendConfigured,
@@ -53,6 +54,16 @@ export async function POST(req: Request) {
     }
 
     await connectDB();
+    const siteConfig = await getPublicSiteConfig();
+    if (siteConfig.registrationLocked && !isAdminEmail(email)) {
+      return NextResponse.json(
+        {
+          error:
+            "New account registrations are temporarily paused by an administrator.",
+        },
+        { status: 403 }
+      );
+    }
     const existing = await User.findOne({ email });
     if (existing) {
       return NextResponse.json(

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import mongoose from "mongoose";
 import { auth } from "@/lib/auth";
-import { isAdminSession } from "@/lib/admin";
+import { isAdminSession, logAdminAction } from "@/lib/admin";
 import { checkVerifiedSession } from "@/lib/verify-guard";
 import { connectDB } from "@/lib/db";
 import { CustomEmoji } from "@/models/CustomEmoji";
@@ -98,6 +98,14 @@ export async function POST(req: Request) {
       createdBy: new mongoose.Types.ObjectId(session.user.id),
     });
 
+    await logAdminAction({
+      actorId: session.user.id,
+      actorEmail: session.user.email || "",
+      action: "CREATE_EMOJI",
+      targetType: "emoji",
+      targetLabel: `:${created.name}:`,
+    });
+
     return NextResponse.json(
       {
         emoji: {
@@ -117,6 +125,77 @@ export async function POST(req: Request) {
   }
 }
 
+export async function PATCH(req: Request) {
+  const session = await auth();
+  if (!session?.user?.id || !isAdminSession(session)) {
+    return NextResponse.json({ error: "Forbidden." }, { status: 403 });
+  }
+
+  try {
+    const body = await req.json();
+    const id = String(body.id ?? "").trim();
+    const name = String(body.name ?? "")
+      .trim()
+      .toLowerCase()
+      .replace(/^:+|:+$/g, "");
+
+    if (!mongoose.isValidObjectId(id)) {
+      return NextResponse.json({ error: "Emoji not found." }, { status: 404 });
+    }
+    if (!NAME_RE.test(name)) {
+      return NextResponse.json(
+        {
+          error:
+            "Emoji name must be 2 to 24 characters using lowercase letters, numbers, or underscores.",
+        },
+        { status: 400 }
+      );
+    }
+
+    await connectDB();
+    const conflict = await CustomEmoji.findOne({ name, _id: { $ne: id } })
+      .select("_id")
+      .lean();
+    if (conflict) {
+      return NextResponse.json(
+        { error: `An emoji named :${name}: already exists.` },
+        { status: 409 }
+      );
+    }
+
+    const existing = await CustomEmoji.findById(id);
+    if (!existing) {
+      return NextResponse.json({ error: "Emoji not found." }, { status: 404 });
+    }
+    const oldName = existing.name;
+    existing.name = name;
+    await existing.save();
+
+    await logAdminAction({
+      actorId: session.user.id,
+      actorEmail: session.user.email || "",
+      action: "RENAME_EMOJI",
+      targetType: "emoji",
+      targetLabel: `:${name}:`,
+      details: `:${oldName}: -> :${name}:`,
+    });
+
+    return NextResponse.json({
+      emoji: {
+        _id: existing._id.toString(),
+        name: existing.name,
+        imageUrl: existing.imageUrl,
+      },
+    });
+  } catch (err) {
+    console.error("PATCH /api/emojis error:", err);
+    return NextResponse.json(
+      { error: "Failed to rename custom emoji." },
+      { status: 500 }
+    );
+  }
+}
+
 export async function DELETE(req: Request) {
   const session = await auth();
   if (!session?.user?.id || !isAdminSession(session)) {
@@ -131,7 +210,16 @@ export async function DELETE(req: Request) {
     }
 
     await connectDB();
-    await CustomEmoji.findByIdAndDelete(id);
+    const removed = await CustomEmoji.findByIdAndDelete(id).lean();
+    if (removed) {
+      await logAdminAction({
+        actorId: session.user.id,
+        actorEmail: session.user.email || "",
+        action: "DELETE_EMOJI",
+        targetType: "emoji",
+        targetLabel: `:${removed.name}:`,
+      });
+    }
     return NextResponse.json({ deleted: true, id });
   } catch (err) {
     console.error("DELETE /api/emojis error:", err);

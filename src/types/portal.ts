@@ -21,6 +21,9 @@ export interface CommunityDTO {
   flairs: string[];
   memberCount: number;
   isPrivate: boolean;
+  isChatLocked?: boolean;
+  isPostLocked?: boolean;
+  slowModeSeconds?: number;
   joined: boolean;
 }
 

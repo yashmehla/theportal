@@ -1,116 +1,173 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
-  Plus,
-  Trash2,
-  Shield,
+  LayoutDashboard,
+  BarChart3,
+  Flag,
+  Pencil,
+  FileText,
+  Filter,
   Users,
   Layers,
-  MessageSquare,
-  FileText,
-  Search,
-  Ban,
-  CheckCircle2,
-  Pin,
-  Lock,
-  Unlock,
+  SmilePlus,
+  Sliders,
   History,
-  Pencil,
-  Clock,
-  Filter,
-  Flag,
+  Activity,
+  Search,
+  RefreshCw,
+  Shield,
+  Menu,
+  X,
+  CheckCircle2,
+  AlertTriangle,
+  Trash2,
+  FlaskConical,
+  Save,
+  Lock,
 } from "lucide-react";
-import type { CommunityType } from "@/types/portal";
+import { AdminCommandPalette, type PaletteCommand } from "./admin/AdminCommandPalette";
+import { AdminOverviewView } from "./admin/AdminOverviewView";
+import { AdminUsersView } from "./admin/AdminUsersView";
+import { AdminContentView } from "./admin/AdminContentView";
+import { AdminEmojisView, AdminSpacesView } from "./admin/AdminSpacesEmojisView";
+import {
+  AdminAnalyticsView,
+  AdminAuditView,
+  AdminHealthView,
+  AdminSiteControlsView,
+} from "./admin/AdminSettingsHealthView";
+import type {
+  AdminTabId,
+  ChatReportRow,
+  ConfirmDialogState,
+  NameChangeRequestRow,
+  OverviewResponse,
+  ToastItem,
+} from "./admin/types";
 
-interface AdminUserRow {
-  _id: string;
-  name: string;
-  email: string;
-  department: string;
-  batchYear: string;
-  role: "student" | "faculty" | "mod" | "admin";
-  isSuperAdmin: boolean;
-  isBanned: boolean;
-  timeoutUntil?: string | null;
-  createdAt: string;
+function doesEmailPrefixMatchName(name: string, email: string): boolean {
+  const local = (email || "").trim().toLowerCase().split("@")[0] || "";
+  const alphaPrefix = local.match(/^[a-z]+/)?.[0] || "";
+  if (alphaPrefix.length < 2) return true;
+  const first =
+    (name || "")
+      .trim()
+      .toLowerCase()
+      .split(/\s+/)[0]
+      ?.replace(/[^a-z]/g, "") || "";
+  if (first.length < 2) return false;
+  if (first === alphaPrefix) return true;
+  if (alphaPrefix.length === 2) return first.startsWith(alphaPrefix);
+  return (
+    first.length >= 3 &&
+    (first.startsWith(alphaPrefix) || alphaPrefix.startsWith(first))
+  );
 }
 
-interface AdminCommunityRow {
-  _id: string;
-  slug: string;
-  name: string;
-  description: string;
-  type: CommunityType;
-  icon: string;
-  flairs: string[];
-  memberCount: number;
+interface NavItemDef {
+  id: AdminTabId;
+  label: string;
+  group: "Command" | "Moderation" | "Community" | "Platform";
+  Icon: React.ComponentType<{ className?: string }>;
+  visible: (perms: { isGlobalMod: boolean; isAdmin: boolean }) => boolean;
 }
 
-interface AdminPostRow {
-  _id: string;
-  title: string;
-  flair: string;
-  score: number;
-  commentsCount: number;
-  isPinned: boolean;
-  isLocked: boolean;
-  createdAt: string;
-  author?: { name: string; email?: string; department?: string };
-  community?: { slug: string; name: string };
-}
+const NAV_ITEMS: NavItemDef[] = [
+  {
+    id: "overview",
+    label: "Overview",
+    group: "Command",
+    Icon: LayoutDashboard,
+    visible: ({ isGlobalMod }) => isGlobalMod,
+  },
+  {
+    id: "analytics",
+    label: "Analytics",
+    group: "Command",
+    Icon: BarChart3,
+    visible: ({ isGlobalMod }) => isGlobalMod,
+  },
+  {
+    id: "reports",
+    label: "Reports",
+    group: "Moderation",
+    Icon: Flag,
+    visible: () => true,
+  },
+  {
+    id: "nameRequests",
+    label: "Name Reviews",
+    group: "Moderation",
+    Icon: Pencil,
+    visible: ({ isAdmin }) => isAdmin,
+  },
+  {
+    id: "content",
+    label: "Content",
+    group: "Moderation",
+    Icon: FileText,
+    visible: ({ isGlobalMod }) => isGlobalMod,
+  },
+  {
+    id: "automod",
+    label: "AutoMod & Filter",
+    group: "Moderation",
+    Icon: Filter,
+    visible: ({ isGlobalMod }) => isGlobalMod,
+  },
+  {
+    id: "users",
+    label: "Users",
+    group: "Community",
+    Icon: Users,
+    visible: ({ isGlobalMod }) => isGlobalMod,
+  },
+  {
+    id: "spaces",
+    label: "Spaces",
+    group: "Community",
+    Icon: Layers,
+    visible: ({ isAdmin }) => isAdmin,
+  },
+  {
+    id: "emojis",
+    label: "Custom Emojis",
+    group: "Community",
+    Icon: SmilePlus,
+    visible: ({ isAdmin }) => isAdmin,
+  },
+  {
+    id: "settings",
+    label: "Site Controls",
+    group: "Platform",
+    Icon: Sliders,
+    visible: ({ isAdmin }) => isAdmin,
+  },
+  {
+    id: "audit",
+    label: "Audit Log",
+    group: "Platform",
+    Icon: History,
+    visible: ({ isGlobalMod }) => isGlobalMod,
+  },
+  {
+    id: "health",
+    label: "System Health",
+    group: "Platform",
+    Icon: Activity,
+    visible: ({ isAdmin }) => isAdmin,
+  },
+];
 
-interface AuditLogRow {
-  _id: string;
-  actorEmail: string;
-  action: string;
-  targetType: string;
-  targetLabel: string;
-  details?: string;
-  createdAt: string;
-}
-
-interface ChatReportRow {
-  _id: string;
-  messageId: string;
-  communitySlug: string;
-  reporterEmail: string;
-  reportedUserName: string;
-  messageContent: string;
-  reason: string;
-  status: "open" | "resolved" | "dismissed";
-  resolvedBy?: string;
-  createdAt: string;
-}
-
-interface NameChangeRequestRow {
-  _id: string;
-  user: {
-    _id: string;
-    name: string;
-    email: string;
-    department: string;
-    batchYear: string;
-    emailVerified: boolean;
-  };
-  currentName: string;
-  requestedName: string;
-  reason: string;
-  status: "pending" | "approved" | "rejected";
-  reviewedByEmail: string;
-  reviewNote: string;
-  createdAt: string;
-  reviewedAt?: string | null;
-}
-
-interface AdminStats {
-  usersCount: number;
-  communitiesCount: number;
-  postsCount: number;
-  commentsCount: number;
-}
+const NAV_GROUPS: NavItemDef["group"][] = [
+  "Command",
+  "Moderation",
+  "Community",
+  "Platform",
+];
 
 export function AdminDashboardClient({
   actorId,
@@ -125,97 +182,226 @@ export function AdminDashboardClient({
   isAdmin: boolean;
   isSuperAdmin: boolean;
 }) {
-  const [stats, setStats] = useState<AdminStats>({
-    usersCount: 0,
-    communitiesCount: 0,
-    postsCount: 0,
-    commentsCount: 0,
-  });
-  const [users, setUsers] = useState<AdminUserRow[]>([]);
-  const [communities, setCommunities] = useState<AdminCommunityRow[]>([]);
-  const [posts, setPosts] = useState<AdminPostRow[]>([]);
+  const [activeTab, setActiveTab] = useState<AdminTabId>(
+    isGlobalMod ? "overview" : "reports"
+  );
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+
+  const [overview, setOverview] = useState<OverviewResponse | null>(null);
   const [reports, setReports] = useState<ChatReportRow[]>([]);
   const [nameRequests, setNameRequests] = useState<NameChangeRequestRow[]>([]);
-  const [reviewNotes, setReviewNotes] = useState<Record<string, string>>({});
-  const [auditLogs, setAuditLogs] = useState<AuditLogRow[]>([]);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<
-    "spaces" | "posts" | "reports" | "nameRequests" | "filter" | "users" | "audit"
-  >(isAdmin ? "spaces" : isGlobalMod ? "posts" : "reports");
-  const [userSearch, setUserSearch] = useState("");
-  const [postSearch, setPostSearch] = useState("");
-  const [statusMsg, setStatusMsg] = useState("");
 
-  // Word filter & timeout settings
+  // Reports UI state
+  const [reportFilter, setReportFilter] = useState<
+    "all" | "open" | "resolved" | "dismissed"
+  >("open");
+  const [reportSearch, setReportSearch] = useState("");
+  const [selectedReports, setSelectedReports] = useState<Set<string>>(new Set());
+
+  // Name Reviews UI state
+  const [nameFilter, setNameFilter] = useState<
+    "all" | "pending" | "approved" | "rejected"
+  >("pending");
+  const [reviewNotes, setReviewNotes] = useState<Record<string, string>>({});
+
+  // AutoMod & Filter state
   const [filterEnabled, setFilterEnabled] = useState(true);
-  const [filterAction, setFilterAction] = useState<"censor" | "block">(
-    "censor"
-  );
+  const [filterAction, setFilterAction] = useState<"censor" | "block">("censor");
   const [strikesBeforeTimeout, setStrikesBeforeTimeout] = useState(2);
   const [timeoutMinutes, setTimeoutMinutes] = useState(10);
   const [customWordsText, setCustomWordsText] = useState("");
   const [allowedWordsText, setAllowedWordsText] = useState("");
   const [savingFilter, setSavingFilter] = useState(false);
+  const [testInput, setTestInput] = useState("");
+  const [testResult, setTestResult] = useState<{
+    hasViolation: boolean;
+    matchedWords: string[];
+    cleanText: string;
+    action: string;
+  } | null>(null);
+  const [testingFilter, setTestingFilter] = useState(false);
 
-  // Create / Edit Space form
-  const [editingSlug, setEditingSlug] = useState<string | null>(null);
-  const [name, setName] = useState("");
-  const [slug, setSlug] = useState("");
-  const [type, setType] = useState<CommunityType>("department");
-  const [description, setDescription] = useState("");
-  const [flairsInput, setFlairsInput] = useState(
-    "Notes, Doubt, Project, Resource"
+  // Toasts & Confirm dialog
+  const [toasts, setToasts] = useState<ToastItem[]>([]);
+  const toastSeqRef = useRef(1);
+  const [confirmState, setConfirmState] = useState<ConfirmDialogState | null>(
+    null
   );
-  const [savingSpace, setSavingSpace] = useState(false);
+  const [confirmBusy, setConfirmBusy] = useState(false);
 
-  async function loadOverview() {
+  const pushToast = useCallback(
+    (message: string, tone: "success" | "error" | "info" = "info") => {
+      const id = toastSeqRef.current++;
+      setToasts((prev) => [...prev, { id, message, tone }]);
+      setTimeout(() => {
+        setToasts((prev) => prev.filter((t) => t.id !== id));
+      }, 3600);
+    },
+    []
+  );
+
+  const loadAll = useCallback(async () => {
     setLoading(true);
     try {
-      const [overviewRes, modRes, reportsRes, nameReqRes] = await Promise.all([
+      const [ovRes, repRes, modRes, nrRes] = await Promise.all([
         isGlobalMod ? fetch("/api/admin/overview") : Promise.resolve(null),
-        isGlobalMod ? fetch("/api/admin/moderation") : Promise.resolve(null),
         fetch("/api/admin/reports"),
+        isGlobalMod ? fetch("/api/admin/moderation") : Promise.resolve(null),
         isAdmin ? fetch("/api/admin/name-requests") : Promise.resolve(null),
       ]);
-      if (overviewRes && overviewRes.ok) {
-        const data = await overviewRes.json();
-        setStats(data.stats);
-        setUsers(data.users ?? []);
-        setCommunities(data.communities ?? []);
-        setPosts(data.posts ?? []);
-        setAuditLogs(data.auditLogs ?? []);
+
+      if (ovRes && ovRes.ok) {
+        const d = (await ovRes.json()) as OverviewResponse;
+        setOverview(d);
+      }
+      if (repRes.ok) {
+        const d = await repRes.json();
+        setReports(d.reports ?? []);
       }
       if (modRes && modRes.ok) {
-        const modData = await modRes.json();
-        if (modData.config) {
-          setFilterEnabled(Boolean(modData.config.enabled));
-          setFilterAction(
-            modData.config.action === "block" ? "block" : "censor"
-          );
-          setStrikesBeforeTimeout(modData.config.strikesBeforeTimeout ?? 2);
-          setTimeoutMinutes(modData.config.timeoutMinutes ?? 10);
-          setCustomWordsText((modData.config.customWords ?? []).join(", "));
-          setAllowedWordsText((modData.config.allowedWords ?? []).join(", "));
+        const d = await modRes.json();
+        if (d.config) {
+          setFilterEnabled(Boolean(d.config.enabled));
+          setFilterAction(d.config.action === "block" ? "block" : "censor");
+          setStrikesBeforeTimeout(d.config.strikesBeforeTimeout ?? 2);
+          setTimeoutMinutes(d.config.timeoutMinutes ?? 10);
+          setCustomWordsText((d.config.customWords ?? []).join(", "));
+          setAllowedWordsText((d.config.allowedWords ?? []).join(", "));
         }
       }
-      if (reportsRes.ok) {
-        const repData = await reportsRes.json();
-        setReports(repData.reports ?? []);
-      }
-      if (nameReqRes && nameReqRes.ok) {
-        const nrData = await nameReqRes.json();
-        setNameRequests(nrData.requests ?? []);
+      if (nrRes && nrRes.ok) {
+        const d = await nrRes.json();
+        setNameRequests(d.requests ?? []);
       }
     } finally {
       setLoading(false);
     }
+  }, [isGlobalMod, isAdmin]);
+
+  useEffect(() => {
+    loadAll();
+  }, [loadAll]);
+
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setPaletteOpen((v) => !v);
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  const visibleNav = useMemo(
+    () => NAV_ITEMS.filter((n) => n.visible({ isGlobalMod, isAdmin })),
+    [isGlobalMod, isAdmin]
+  );
+
+  const openReportsCount = useMemo(
+    () => reports.filter((r) => r.status === "open").length,
+    [reports]
+  );
+  const pendingNamesCount = useMemo(
+    () => nameRequests.filter((r) => r.status === "pending").length,
+    [nameRequests]
+  );
+
+  const filteredReports = useMemo(() => {
+    const q = reportSearch.trim().toLowerCase();
+    return reports.filter((r) => {
+      if (reportFilter !== "all" && r.status !== reportFilter) return false;
+      if (!q) return true;
+      return (
+        r.communitySlug.toLowerCase().includes(q) ||
+        r.reportedUserName.toLowerCase().includes(q) ||
+        r.reporterEmail.toLowerCase().includes(q) ||
+        r.messageContent.toLowerCase().includes(q) ||
+        r.reason.toLowerCase().includes(q)
+      );
+    });
+  }, [reports, reportFilter, reportSearch]);
+
+  const filteredNameRequests = useMemo(() => {
+    return nameRequests.filter((r) =>
+      nameFilter === "all" ? true : r.status === nameFilter
+    );
+  }, [nameRequests, nameFilter]);
+
+  const paletteCommands: PaletteCommand[] = useMemo(() => {
+    const navCmds: PaletteCommand[] = visibleNav.map((n) => ({
+      id: `nav-${n.id}`,
+      label: n.label,
+      group: n.group,
+      onSelect: () => {
+        setActiveTab(n.id);
+        setMobileNavOpen(false);
+      },
+    }));
+    return [
+      ...navCmds,
+      {
+        id: "act-refresh",
+        label: "Refresh Console Data",
+        group: "Action",
+        description: "Re-fetch overview metrics, reports, and reviews",
+        onSelect: () => loadAll(),
+      },
+    ];
+  }, [visibleNav, loadAll]);
+
+  async function handleReportAction(
+    id: string,
+    action: "resolve" | "dismiss" | "delete_message",
+    timeoutMins?: number
+  ) {
+    const res = await fetch(`/api/admin/reports/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        action,
+        timeoutMinutes: timeoutMins ?? 0,
+      }),
+    });
+    const d = await res.json();
+    if (!res.ok) {
+      pushToast(d.error || "Failed to update report.", "error");
+      return;
+    }
+    pushToast(
+      action === "delete_message"
+        ? timeoutMins
+          ? `Message deleted and author timed out ${timeoutMins}m.`
+          : "Reported message deleted."
+        : `Report marked ${d.report?.status || action}.`,
+      "success"
+    );
+    await loadAll();
   }
 
-  async function handleReviewNameRequest(
-    id: string,
-    action: "approve" | "reject"
+  async function handleBulkReports(
+    action: "resolve" | "dismiss" | "delete_message"
   ) {
-    setStatusMsg("");
+    const ids = Array.from(selectedReports);
+    if (ids.length === 0) return;
+    const res = await fetch("/api/admin/reports", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ids, action }),
+    });
+    const d = await res.json();
+    if (!res.ok) {
+      pushToast(d.error || "Bulk action failed.", "error");
+      return;
+    }
+    setSelectedReports(new Set());
+    pushToast(`Processed ${d.count ?? ids.length} report(s).`, "success");
+    await loadAll();
+  }
+
+  async function handleReviewName(id: string, action: "approve" | "reject") {
     const res = await fetch(`/api/admin/name-requests/${id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
@@ -224,191 +410,23 @@ export function AdminDashboardClient({
         reviewNote: reviewNotes[id]?.trim() || "",
       }),
     });
-    const data = await res.json();
+    const d = await res.json();
     if (!res.ok) {
-      setStatusMsg(data.error || "Could not review name change request.");
+      pushToast(d.error || "Could not review request.", "error");
       return;
     }
-    setStatusMsg(
+    pushToast(
       action === "approve"
-        ? "Name change approved and user updated."
-        : "Name change request rejected."
+        ? "Name change approved and applied."
+        : "Name change rejected.",
+      "success"
     );
-    await loadOverview();
-  }
-
-  useEffect(() => {
-    loadOverview();
-  }, []);
-
-  const filteredUsers = useMemo(() => {
-    const q = userSearch.trim().toLowerCase();
-    if (!q) return users;
-    return users.filter(
-      (u) =>
-        u.name.toLowerCase().includes(q) ||
-        u.email.toLowerCase().includes(q) ||
-        u.department.toLowerCase().includes(q)
-    );
-  }, [users, userSearch]);
-
-  const filteredPosts = useMemo(() => {
-    const q = postSearch.trim().toLowerCase();
-    if (!q) return posts;
-    return posts.filter(
-      (p) =>
-        p.title.toLowerCase().includes(q) ||
-        (p.author?.name ?? "").toLowerCase().includes(q) ||
-        (p.community?.name ?? "").toLowerCase().includes(q)
-    );
-  }, [posts, postSearch]);
-
-  function startEditSpace(c: AdminCommunityRow) {
-    setEditingSlug(c.slug);
-    setName(c.name);
-    setSlug(c.slug);
-    setType(c.type);
-    setDescription(c.description);
-    setFlairsInput(c.flairs.join(", "));
-  }
-
-  function resetSpaceForm() {
-    setEditingSlug(null);
-    setName("");
-    setSlug("");
-    setType("department");
-    setDescription("");
-    setFlairsInput("Notes, Doubt, Project, Resource");
-  }
-
-  async function handleSaveSpace(e: React.FormEvent) {
-    e.preventDefault();
-    setStatusMsg("");
-    setSavingSpace(true);
-    try {
-      const flairs = flairsInput
-        .split(",")
-        .map((f) => f.trim())
-        .filter(Boolean);
-
-      if (editingSlug) {
-        const res = await fetch(`/api/communities/${editingSlug}`, {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ name, type, description, flairs }),
-        });
-        const data = await res.json();
-        if (!res.ok) {
-          setStatusMsg(data.error || "Could not update space.");
-          return;
-        }
-        setCommunities((prev) =>
-          prev.map((c) =>
-            c.slug === editingSlug ? { ...c, ...data.community } : c
-          )
-        );
-        setStatusMsg(`Updated space "${name}".`);
-        resetSpaceForm();
-      } else {
-        const res = await fetch("/api/communities", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            name,
-            slug: slug || name,
-            type,
-            description,
-            flairs,
-          }),
-        });
-        const data = await res.json();
-        if (!res.ok) {
-          setStatusMsg(data.error || "Could not create space.");
-          return;
-        }
-        setCommunities((prev) => [...prev, data.community]);
-        setStats((s) => ({ ...s, communitiesCount: s.communitiesCount + 1 }));
-        setStatusMsg(`Created space "${data.community.name}".`);
-        resetSpaceForm();
-      }
-    } finally {
-      setSavingSpace(false);
-    }
-  }
-
-  async function handleDeleteSpace(targetSlug: string) {
-    setStatusMsg("");
-    const res = await fetch(`/api/communities/${targetSlug}`, {
-      method: "DELETE",
-    });
-    if (res.ok) {
-      setCommunities((prev) => prev.filter((c) => c.slug !== targetSlug));
-      setStats((s) => ({
-        ...s,
-        communitiesCount: Math.max(0, s.communitiesCount - 1),
-      }));
-      setStatusMsg(`Deleted space "::${targetSlug}".`);
-    }
-  }
-
-  async function handleModeratePost(
-    postId: string,
-    updates: { isPinned?: boolean; isLocked?: boolean }
-  ) {
-    const res = await fetch(`/api/posts/${postId}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(updates),
-    });
-    if (res.ok) {
-      const data = await res.json();
-      setPosts((prev) =>
-        prev.map((p) =>
-          p._id === postId
-            ? { ...p, isPinned: data.isPinned, isLocked: data.isLocked }
-            : p
-        )
-      );
-    }
-  }
-
-  async function handleDeletePost(postId: string) {
-    const res = await fetch(`/api/posts/${postId}`, { method: "DELETE" });
-    if (res.ok) {
-      setPosts((prev) => prev.filter((p) => p._id !== postId));
-      setStats((s) => ({ ...s, postsCount: Math.max(0, s.postsCount - 1) }));
-      setStatusMsg("Post deleted.");
-    }
-  }
-
-  async function handleUpdateUser(
-    id: string,
-    updates: {
-      role?: "student" | "faculty" | "mod" | "admin";
-      isBanned?: boolean;
-      timeoutMinutes?: number;
-    }
-  ) {
-    setStatusMsg("");
-    const res = await fetch(`/api/admin/users/${id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(updates),
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      setStatusMsg(data.error || "Failed to update user.");
-      return;
-    }
-    setUsers((prev) =>
-      prev.map((u) => (u._id === id ? { ...u, ...data.user } : u))
-    );
+    await loadAll();
   }
 
   async function handleSaveFilter(e: React.FormEvent) {
     e.preventDefault();
     setSavingFilter(true);
-    setStatusMsg("");
     try {
       const customWords = customWordsText
         .split(",")
@@ -425,1043 +443,911 @@ export function AdminDashboardClient({
         body: JSON.stringify({
           enabled: filterEnabled,
           action: filterAction,
-          strikesBeforeTimeout: Number(strikesBeforeTimeout),
-          timeoutMinutes: Number(timeoutMinutes),
+          strikesBeforeTimeout: Number(strikesBeforeTimeout) || 2,
+          timeoutMinutes: Number(timeoutMinutes) || 10,
           customWords,
           allowedWords,
         }),
       });
-      const data = await res.json();
+      const d = await res.json();
       if (!res.ok) {
-        setStatusMsg(data.error || "Failed to save moderation settings.");
+        pushToast(d.error || "Failed to save filter settings.", "error");
         return;
       }
-      setStatusMsg("Saved word filter and timeout rules.");
+      pushToast("AutoMod & word filter settings saved.", "success");
     } finally {
       setSavingFilter(false);
     }
   }
 
-  async function handleReportAction(
-    reportId: string,
-    action: "resolve" | "dismiss" | "delete_message"
-  ) {
-    setStatusMsg("");
-    const res = await fetch(`/api/admin/reports/${reportId}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action }),
-    });
-    if (res.ok) {
-      const data = await res.json();
-      setReports((prev) =>
-        prev.map((r) =>
-          r._id === reportId
-            ? { ...r, status: data.report.status, resolvedBy: data.report.resolvedBy }
-            : r
-        )
-      );
-      setStatusMsg(
-        action === "delete_message"
-          ? "Reported message deleted and report resolved."
-          : `Report marked as ${data.report.status}.`
-      );
+  async function handleRunFilterTest() {
+    if (!testInput.trim()) return;
+    setTestingFilter(true);
+    try {
+      const res = await fetch("/api/admin/moderation/test", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          text: testInput,
+          enabled: filterEnabled,
+          action: filterAction,
+          customWords: customWordsText
+            .split(",")
+            .map((w) => w.trim())
+            .filter(Boolean),
+          allowedWords: allowedWordsText
+            .split(",")
+            .map((w) => w.trim())
+            .filter(Boolean),
+        }),
+      });
+      const d = await res.json();
+      if (res.ok) setTestResult(d);
+    } finally {
+      setTestingFilter(false);
     }
   }
 
-  const actorRank = isSuperAdmin ? 4 : isAdmin ? 3 : 2;
-  const openReportsCount = reports.filter((r) => r.status === "open").length;
+  const currentNavLabel =
+    visibleNav.find((n) => n.id === activeTab)?.label || "Console";
+  const roleLabel = isSuperAdmin
+    ? "Super Admin"
+    : isAdmin
+      ? "Admin"
+      : isGlobalMod
+        ? "Moderator"
+        : "Channel Mod";
 
-  return (
-    <div className="min-h-screen bg-[#f5f5f5] text-[#111111]">
-      <header className="sticky top-0 z-20 flex h-[52px] items-center justify-between border-b border-zinc-200 bg-white px-4 sm:px-6">
-        <div className="flex items-center gap-3">
-          <Link href="/" className="flex items-center gap-2">
-            <img
-              src="/portal-logo.png"
-              alt="The Portal"
-              className="h-10 w-10 object-contain"
-            />
-            <span className="text-[15px] font-bold tracking-tight text-zinc-900">
+  const sidebarContent = (
+    <div className="flex h-full flex-col bg-white text-zinc-700">
+      <div className="flex h-14 shrink-0 items-center justify-between border-b border-zinc-200 px-4">
+        <Link href="/" className="flex items-center gap-2">
+          <img
+            src="/portal-logo.png"
+            alt="The Portal"
+            className="h-7 w-7 object-contain"
+          />
+          <div className="leading-tight">
+            <p className="text-xs font-bold tracking-tight text-zinc-950">
               The Portal
-            </span>
-          </Link>
-          <span className="rounded bg-[#5c8a73] px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-white">
-            {isSuperAdmin ? "Super Admin" : isAdmin ? "Admin" : "Moderator"}
-          </span>
-        </div>
-
-        <div className="flex items-center gap-3">
-          <span className="hidden font-mono text-xs text-zinc-500 sm:inline">
-            {adminEmail}
-          </span>
-          <Link
-            href="/"
-            className="inline-flex items-center gap-1.5 rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-xs font-semibold text-zinc-700 hover:bg-zinc-50"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            Back to Feed
-          </Link>
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
-        <div className="mb-6">
-          <h1 className="text-2xl font-bold tracking-tight text-zinc-950">
-            Moderation & Administration
-          </h1>
-          <p className="mt-1 text-sm text-zinc-500">
-            Manage spaces, bad-word filtering, timeouts, user roles, and audit
-            logs.
-          </p>
-        </div>
-
-        {/* Stats */}
-        <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <div className="rounded-lg border border-zinc-200 bg-white p-4">
-            <div className="flex items-center justify-between text-zinc-400">
-              <span className="text-xs font-medium text-zinc-500">Users</span>
-              <Users className="h-4 w-4 text-[#5c8a73]" />
-            </div>
-            <p className="mt-2 font-mono text-2xl font-bold text-zinc-900">
-              {stats.usersCount}
+            </p>
+            <p className="font-mono text-[9px] uppercase tracking-wider text-[#5c8a73]">
+              Command Console
             </p>
           </div>
-          <div className="rounded-lg border border-zinc-200 bg-white p-4">
-            <div className="flex items-center justify-between text-zinc-400">
-              <span className="text-xs font-medium text-zinc-500">Spaces</span>
-              <Layers className="h-4 w-4 text-[#5c8a73]" />
-            </div>
-            <p className="mt-2 font-mono text-2xl font-bold text-zinc-900">
-              {stats.communitiesCount}
-            </p>
-          </div>
-          <div className="rounded-lg border border-zinc-200 bg-white p-4">
-            <div className="flex items-center justify-between text-zinc-400">
-              <span className="text-xs font-medium text-zinc-500">Posts</span>
-              <FileText className="h-4 w-4 text-[#5c8a73]" />
-            </div>
-            <p className="mt-2 font-mono text-2xl font-bold text-zinc-900">
-              {stats.postsCount}
-            </p>
-          </div>
-          <div className="rounded-lg border border-zinc-200 bg-white p-4">
-            <div className="flex items-center justify-between text-zinc-400">
-              <span className="text-xs font-medium text-zinc-500">
-                Comments
-              </span>
-              <MessageSquare className="h-4 w-4 text-[#5c8a73]" />
-            </div>
-            <p className="mt-2 font-mono text-2xl font-bold text-zinc-900">
-              {stats.commentsCount}
-            </p>
-          </div>
-        </div>
+        </Link>
+        <button
+          type="button"
+          onClick={() => setMobileNavOpen(false)}
+          className="rounded p-1 text-zinc-400 hover:bg-zinc-100 lg:hidden"
+        >
+          <X className="h-4 w-4" />
+        </button>
+      </div>
 
-        {statusMsg && (
-          <div className="mb-4 rounded-md border border-[#d1b0b3] bg-[#d1b0b3]/20 px-4 py-2.5 text-xs font-medium text-zinc-800">
-            {statusMsg}
-          </div>
-        )}
-
-        {/* Section Tabs */}
-        <div className="mb-4 flex flex-wrap items-center gap-5 border-b border-zinc-200 text-sm font-semibold">
-          {isAdmin && (
-            <button
-              onClick={() => setActiveTab("spaces")}
-              className={`pb-2.5 transition ${
-                activeTab === "spaces"
-                  ? "border-b-2 border-[#5c8a73] text-zinc-950"
-                  : "text-zinc-500 hover:text-zinc-800"
-              }`}
-            >
-              Spaces ({communities.length})
-            </button>
-          )}
-          {isGlobalMod && (
-            <button
-              onClick={() => setActiveTab("posts")}
-              className={`pb-2.5 transition ${
-                activeTab === "posts"
-                  ? "border-b-2 border-[#5c8a73] text-zinc-950"
-                  : "text-zinc-500 hover:text-zinc-800"
-              }`}
-            >
-              Moderation ({posts.length})
-            </button>
-          )}
-          <button
-            onClick={() => setActiveTab("reports")}
-            className={`inline-flex items-center gap-1.5 pb-2.5 transition ${
-              activeTab === "reports"
-                ? "border-b-2 border-[#5c8a73] text-zinc-950"
-                : "text-zinc-500 hover:text-zinc-800"
-            }`}
-          >
-            <Flag className="h-3.5 w-3.5" />
-            Reports
-            {openReportsCount > 0 && (
-              <span className="rounded-full bg-amber-600 px-1.5 py-0.5 font-mono text-[10px] text-white">
-                {openReportsCount}
-              </span>
-            )}
-          </button>
-          {isAdmin && (
-            <button
-              onClick={() => setActiveTab("nameRequests")}
-              className={`inline-flex items-center gap-1.5 pb-2.5 transition ${
-                activeTab === "nameRequests"
-                  ? "border-b-2 border-[#5c8a73] text-zinc-950"
-                  : "text-zinc-500 hover:text-zinc-800"
-              }`}
-            >
-              <Pencil className="h-3.5 w-3.5" />
-              Name Reviews
-              {nameRequests.filter((r) => r.status === "pending").length > 0 && (
-                <span className="rounded-full bg-amber-600 px-1.5 py-0.5 font-mono text-[10px] text-white">
-                  {nameRequests.filter((r) => r.status === "pending").length}
-                </span>
-              )}
-            </button>
-          )}
-          {isGlobalMod && (
-            <>
-              <button
-                onClick={() => setActiveTab("filter")}
-                className={`inline-flex items-center gap-1.5 pb-2.5 transition ${
-                  activeTab === "filter"
-                    ? "border-b-2 border-[#5c8a73] text-zinc-950"
-                    : "text-zinc-500 hover:text-zinc-800"
-                }`}
-              >
-                <Filter className="h-3.5 w-3.5" />
-                Word Filter &amp; Timeouts
-              </button>
-              <button
-                onClick={() => setActiveTab("users")}
-                className={`pb-2.5 transition ${
-                  activeTab === "users"
-                    ? "border-b-2 border-[#5c8a73] text-zinc-950"
-                    : "text-zinc-500 hover:text-zinc-800"
-                }`}
-              >
-                Users ({users.length})
-              </button>
-              <button
-                onClick={() => {
-                  setActiveTab("audit");
-                  loadOverview();
-                }}
-                className={`inline-flex items-center gap-1.5 pb-2.5 transition ${
-                  activeTab === "audit"
-                    ? "border-b-2 border-[#5c8a73] text-zinc-950"
-                    : "text-zinc-500 hover:text-zinc-800"
-                }`}
-              >
-                <History className="h-3.5 w-3.5" />
-                Audit Log
-              </button>
-            </>
-          )}
-        </div>
-
-        {loading ? (
-          <div className="rounded-lg border border-zinc-200 bg-white p-10 text-center text-sm text-zinc-500">
-            Loading administration data...
-          </div>
-        ) : activeTab === "spaces" && isAdmin ? (
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-            {/* Create / Edit Space Form */}
-            <div className="rounded-lg border border-zinc-200 border-t-[3px] border-t-[#5c8a73] bg-white p-5">
-              <div className="flex items-center justify-between">
-                <h2 className="text-sm font-bold text-zinc-900">
-                  {editingSlug ? `Edit ::${editingSlug}` : "Create Space"}
-                </h2>
-                {editingSlug && (
-                  <button
-                    type="button"
-                    onClick={resetSpaceForm}
-                    className="text-xs font-medium text-zinc-500 hover:text-zinc-800"
-                  >
-                    Cancel
-                  </button>
-                )}
-              </div>
-              <p className="mt-1 text-xs text-zinc-500">
-                Create or update Campus, Department, Batch, or Club spaces.
+      <nav className="flex-1 space-y-4 overflow-y-auto px-3 py-4">
+        {NAV_GROUPS.map((group) => {
+          const items = visibleNav.filter((n) => n.group === group);
+          if (items.length === 0) return null;
+          return (
+            <div key={group}>
+              <p className="mb-1 px-2.5 text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
+                {group}
               </p>
-
-              <form onSubmit={handleSaveSpace} className="mt-4 space-y-3">
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-zinc-700">
-                    Space Name
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    placeholder="Computer Science"
-                    className="w-full rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-sm focus:border-[#5c8a73] focus:outline-none"
-                  />
-                </div>
-
-                <div className="grid grid-cols-2 gap-2.5">
-                  <div>
-                    <label className="mb-1 block text-xs font-medium text-zinc-700">
-                      Slug
-                    </label>
-                    <input
-                      type="text"
-                      disabled={Boolean(editingSlug)}
-                      value={slug}
-                      onChange={(e) => setSlug(e.target.value)}
-                      placeholder="cse"
-                      className="w-full rounded-md border border-zinc-300 bg-white px-3 py-1.5 font-mono text-xs disabled:bg-zinc-100 focus:border-[#5c8a73] focus:outline-none"
-                    />
-                  </div>
-                  <div>
-                    <label className="mb-1 block text-xs font-medium text-zinc-700">
-                      Category
-                    </label>
-                    <select
-                      value={type}
-                      onChange={(e) =>
-                        setType(e.target.value as CommunityType)
-                      }
-                      className="w-full rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 text-sm focus:border-[#5c8a73] focus:outline-none"
-                    >
-                      <option value="college">Campus</option>
-                      <option value="department">Department</option>
-                      <option value="year">Batch / Cohort</option>
-                      <option value="club">Club</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-zinc-700">
-                    Description
-                  </label>
-                  <textarea
-                    required
-                    rows={2}
-                    value={description}
-                    onChange={(e) => setDescription(e.target.value)}
-                    placeholder="Notes, discussions, and project help..."
-                    className="w-full rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-sm focus:border-[#5c8a73] focus:outline-none"
-                  />
-                </div>
-
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-zinc-700">
-                    Tags (comma separated)
-                  </label>
-                  <input
-                    type="text"
-                    value={flairsInput}
-                    onChange={(e) => setFlairsInput(e.target.value)}
-                    className="w-full rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-xs focus:border-[#5c8a73] focus:outline-none"
-                  />
-                </div>
-
-                <button
-                  type="submit"
-                  disabled={savingSpace}
-                  className="inline-flex w-full items-center justify-center gap-1.5 rounded-md bg-[#5c8a73] py-2 text-xs font-semibold text-white hover:bg-[#4d7661] disabled:opacity-60"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                  {savingSpace
-                    ? "Saving..."
-                    : editingSlug
-                      ? "Save Changes"
-                      : "Create Space"}
-                </button>
-              </form>
-            </div>
-
-            {/* Existing Spaces */}
-            <div className="rounded-lg border border-zinc-200 bg-white lg:col-span-2">
-              <div className="border-b border-zinc-200 px-5 py-3.5">
-                <h2 className="text-sm font-bold text-zinc-900">
-                  Existing Spaces
-                </h2>
-              </div>
-              {communities.length === 0 ? (
-                <div className="p-8 text-center text-xs text-zinc-400">
-                  No spaces created yet. Use the form on the left to add your
-                  first Campus, Department, Batch, or Club space.
-                </div>
-              ) : (
-                <div className="divide-y divide-zinc-100">
-                  {communities.map((c) => (
-                    <div
-                      key={c._id}
-                      className="flex items-center justify-between gap-4 px-5 py-3.5"
-                    >
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2">
-                          <Link
-                            href={`/?space=${c.slug}`}
-                            className="text-sm font-semibold text-zinc-900 hover:text-[#5c8a73]"
-                          >
-                            {c.name}
-                          </Link>
-                          <span className="rounded bg-zinc-100 px-1.5 py-0.5 font-mono text-[10px] text-zinc-500">
-                            ::{c.slug}
-                          </span>
-                          <span className="rounded bg-[#d1b0b3]/25 px-1.5 py-0.5 font-mono text-[10px] uppercase text-[#6b4347]">
-                            {c.type}
-                          </span>
-                        </div>
-                        <p className="mt-0.5 line-clamp-1 text-xs text-zinc-500">
-                          {c.description}
-                        </p>
-                      </div>
-
-                      <div className="flex shrink-0 items-center gap-2">
-                        <span className="font-mono text-xs text-zinc-500">
-                          {c.memberCount}
-                        </span>
-                        <button
-                          onClick={() => startEditSpace(c)}
-                          className="rounded p-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-800"
-                          title="Edit space"
-                        >
-                          <Pencil className="h-3.5 w-3.5" />
-                        </button>
-                        <button
-                          onClick={() => handleDeleteSpace(c.slug)}
-                          className="rounded p-1.5 text-zinc-400 hover:bg-red-50 hover:text-red-600"
-                          title="Delete space"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-        ) : activeTab === "posts" ? (
-          <div className="rounded-lg border border-zinc-200 bg-white">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 px-5 py-3.5">
-              <h2 className="text-sm font-bold text-zinc-900">
-                Content Moderation
-              </h2>
-              <div className="relative w-full sm:w-64">
-                <Search className="absolute left-3 top-2 h-3.5 w-3.5 text-zinc-400" />
-                <input
-                  type="text"
-                  value={postSearch}
-                  onChange={(e) => setPostSearch(e.target.value)}
-                  placeholder="Search posts or authors..."
-                  className="w-full rounded-md border border-zinc-300 bg-white py-1 pl-8 pr-3 text-xs focus:border-[#5c8a73] focus:outline-none"
-                />
-              </div>
-            </div>
-
-            {filteredPosts.length === 0 ? (
-              <div className="p-8 text-center text-xs text-zinc-400">
-                No posts found.
-              </div>
-            ) : (
-              <div className="divide-y divide-zinc-100">
-                {filteredPosts.map((p) => (
-                  <div
-                    key={p._id}
-                    className="flex flex-wrap items-center justify-between gap-4 px-5 py-3.5"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <Link
-                          href={`/post/${p._id}`}
-                          className="text-sm font-semibold text-zinc-900 hover:text-[#5c8a73]"
-                        >
-                          {p.title}
-                        </Link>
-                        {p.isPinned && (
-                          <span className="rounded bg-[#5c8a73] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-white">
-                            PINNED
-                          </span>
-                        )}
-                        {p.isLocked && (
-                          <span className="rounded bg-zinc-700 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-white">
-                            LOCKED
-                          </span>
-                        )}
-                      </div>
-                      <p className="mt-0.5 text-xs text-zinc-500">
-                        {p.community?.name || "Campus"} ·{" "}
-                        {p.author?.name || "Student"} · {p.score} votes ·{" "}
-                        {p.commentsCount} comments
-                      </p>
-                    </div>
-
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        onClick={() =>
-                          handleModeratePost(p._id, { isPinned: !p.isPinned })
-                        }
-                        className={`inline-flex items-center gap-1 rounded border px-2.5 py-1 text-xs font-medium transition ${
-                          p.isPinned
-                            ? "border-[#5c8a73] bg-[#5c8a73] text-white"
-                            : "border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50"
-                        }`}
-                      >
-                        <Pin className="h-3 w-3" />
-                        {p.isPinned ? "Unpin" : "Pin"}
-                      </button>
-
-                      <button
-                        onClick={() =>
-                          handleModeratePost(p._id, { isLocked: !p.isLocked })
-                        }
-                        className={`inline-flex items-center gap-1 rounded border px-2.5 py-1 text-xs font-medium transition ${
-                          p.isLocked
-                            ? "border-zinc-700 bg-zinc-700 text-white"
-                            : "border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50"
-                        }`}
-                      >
-                        {p.isLocked ? (
-                          <>
-                            <Unlock className="h-3 w-3" />
-                            Unlock
-                          </>
-                        ) : (
-                          <>
-                            <Lock className="h-3 w-3" />
-                            Lock
-                          </>
-                        )}
-                      </button>
-
-                      <button
-                        onClick={() => handleDeletePost(p._id)}
-                        className="inline-flex items-center gap-1 rounded border border-zinc-200 bg-white px-2.5 py-1 text-xs font-medium text-zinc-600 hover:border-red-300 hover:bg-red-50 hover:text-red-600"
-                      >
-                        <Trash2 className="h-3 w-3" />
-                        Delete
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        ) : activeTab === "reports" ? (
-          <div className="rounded-lg border border-zinc-200 bg-white">
-            <div className="border-b border-zinc-200 px-5 py-3.5">
-              <h2 className="text-sm font-bold text-zinc-900">
-                Live Chat Reports
-              </h2>
-              <p className="text-xs text-zinc-500">
-                Visible to channel moderators, global moderators, admins, and
-                super admins.
-              </p>
-            </div>
-            {reports.length === 0 ? (
-              <div className="p-8 text-center text-xs text-zinc-400">
-                No reported messages.
-              </div>
-            ) : (
-              <div className="divide-y divide-zinc-100">
-                {reports.map((r) => (
-                  <div
-                    key={r._id}
-                    className="flex flex-wrap items-start justify-between gap-4 px-5 py-4"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2 text-xs">
-                        <span className="rounded bg-zinc-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-zinc-700">
-                          ::{r.communitySlug}
-                        </span>
-                        <span className="font-semibold text-zinc-900">
-                          {r.reportedUserName}
-                        </span>
-                        <span
-                          className={`rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase ${
-                            r.status === "open"
-                              ? "bg-amber-100 text-amber-800"
-                              : r.status === "resolved"
-                                ? "bg-emerald-100 text-emerald-800"
-                                : "bg-zinc-100 text-zinc-500"
-                          }`}
-                        >
-                          {r.status}
-                        </span>
-                      </div>
-                      <p className="mt-1.5 rounded border border-zinc-200 bg-zinc-50 px-3 py-2 text-sm text-zinc-800">
-                        {r.messageContent}
-                      </p>
-                      <p className="mt-1.5 text-xs text-zinc-500">
-                        Reason: <strong>{r.reason}</strong> · Reported by{" "}
-                        {r.reporterEmail}
-                      </p>
-                    </div>
-
-                    {r.status === "open" && (
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <button
-                          onClick={() =>
-                            handleReportAction(r._id, "delete_message")
-                          }
-                          className="rounded border border-red-200 bg-red-50 px-2.5 py-1 text-xs font-semibold text-red-700 hover:bg-red-100"
-                        >
-                          Delete &amp; Resolve
-                        </button>
-                        <button
-                          onClick={() => handleReportAction(r._id, "resolve")}
-                          className="rounded border border-zinc-200 bg-white px-2.5 py-1 text-xs font-semibold text-zinc-700 hover:bg-zinc-50"
-                        >
-                          Resolve
-                        </button>
-                        <button
-                          onClick={() => handleReportAction(r._id, "dismiss")}
-                          className="rounded px-2.5 py-1 text-xs font-medium text-zinc-500 hover:bg-zinc-100"
-                        >
-                          Dismiss
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        ) : activeTab === "filter" ? (
-          <div className="rounded-lg border border-zinc-200 border-t-[3px] border-t-[#5c8a73] bg-white p-6">
-            <h2 className="text-base font-bold text-zinc-900">
-              Bad-Word Filter & Auto-Timeout Rules
-            </h2>
-            <p className="mt-1 text-xs text-zinc-500">
-              Built-in English, Hindi, and Hinglish profanity detection applies
-              to all posts, comments, and live chat messages.
-            </p>
-
-            <form onSubmit={handleSaveFilter} className="mt-5 space-y-4">
-              <label className="flex items-center gap-2.5 text-sm font-medium text-zinc-800">
-                <input
-                  type="checkbox"
-                  checked={filterEnabled}
-                  onChange={(e) => setFilterEnabled(e.target.checked)}
-                  className="h-4 w-4 accent-[#5c8a73]"
-                />
-                Enable automatic bad-word filter
-              </label>
-
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-zinc-700">
-                    Filter Action
-                  </label>
-                  <select
-                    value={filterAction}
-                    onChange={(e) =>
-                      setFilterAction(
-                        e.target.value === "block" ? "block" : "censor"
-                      )
-                    }
-                    className="w-full rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-sm focus:border-[#5c8a73] focus:outline-none"
-                  >
-                    <option value="censor">Censor words (***)</option>
-                    <option value="block">Block message completely</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-zinc-700">
-                    Strikes before Timeout
-                  </label>
-                  <input
-                    type="number"
-                    min={1}
-                    max={10}
-                    value={strikesBeforeTimeout}
-                    onChange={(e) =>
-                      setStrikesBeforeTimeout(Number(e.target.value))
-                    }
-                    className="w-full rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-sm focus:border-[#5c8a73] focus:outline-none"
-                  />
-                </div>
-
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-zinc-700">
-                    Timeout Duration (minutes)
-                  </label>
-                  <input
-                    type="number"
-                    min={1}
-                    max={10080}
-                    value={timeoutMinutes}
-                    onChange={(e) => setTimeoutMinutes(Number(e.target.value))}
-                    className="w-full rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-sm focus:border-[#5c8a73] focus:outline-none"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="mb-1 block text-xs font-medium text-zinc-700">
-                  Additional Custom Blocked Words (comma separated)
-                </label>
-                <textarea
-                  rows={2}
-                  value={customWordsText}
-                  onChange={(e) => setCustomWordsText(e.target.value)}
-                  placeholder="word1, word2, phrase3"
-                  className="w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm focus:border-[#5c8a73] focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="mb-1 block text-xs font-medium text-zinc-700">
-                  Allowed Whitelist Words (comma separated)
-                </label>
-                <textarea
-                  rows={2}
-                  value={allowedWordsText}
-                  onChange={(e) => setAllowedWordsText(e.target.value)}
-                  placeholder="Words that should never be flagged"
-                  className="w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm focus:border-[#5c8a73] focus:outline-none"
-                />
-              </div>
-
-              <button
-                type="submit"
-                disabled={savingFilter}
-                className="rounded-md bg-[#5c8a73] px-5 py-2 text-xs font-semibold text-white hover:bg-[#4d7661] disabled:opacity-60"
-              >
-                {savingFilter ? "Saving..." : "Save Filter Settings"}
-              </button>
-            </form>
-          </div>
-        ) : activeTab === "nameRequests" && isAdmin ? (
-          <div className="rounded-lg border border-zinc-200 bg-white">
-            <div className="border-b border-zinc-200 px-5 py-3.5">
-              <h2 className="text-sm font-bold text-zinc-900">
-                Display Name Change Requests
-              </h2>
-              <p className="text-[11px] text-zinc-500">
-                Users with verified campus emails cannot rename themselves
-                without admin approval.
-              </p>
-            </div>
-            {nameRequests.length === 0 ? (
-              <div className="p-8 text-center text-xs text-zinc-400">
-                No name change requests yet.
-              </div>
-            ) : (
-              <div className="divide-y divide-zinc-100">
-                {nameRequests.map((nr) => (
-                  <div
-                    key={nr._id}
-                    className="flex flex-wrap items-start justify-between gap-4 px-5 py-4"
-                  >
-                    <div className="min-w-0 flex-1 space-y-1">
-                      <div className="flex flex-wrap items-center gap-2 text-xs">
-                        <span className="font-semibold text-zinc-900">
-                          {nr.currentName}
-                        </span>
-                        <span className="text-zinc-400">-&gt;</span>
-                        <span className="rounded bg-[#5c8a73]/15 px-2 py-0.5 font-semibold text-[#3d5e4d]">
-                          {nr.requestedName}
-                        </span>
-                        <span
-                          className={`rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase ${
-                            nr.status === "pending"
-                              ? "bg-amber-100 text-amber-800"
-                              : nr.status === "approved"
-                                ? "bg-emerald-100 text-emerald-800"
-                                : "bg-red-100 text-red-700"
-                          }`}
-                        >
-                          {nr.status}
-                        </span>
-                      </div>
-                      <p className="font-mono text-[11px] text-zinc-500">
-                        {nr.user.email} · {nr.user.department || "GEN"} &apos;
-                        {nr.user.batchYear?.slice(-2) || "27"}
-                      </p>
-                      {nr.reason && (
-                        <p className="text-xs text-zinc-600">
-                          Reason: {nr.reason}
-                        </p>
-                      )}
-                      {nr.status !== "pending" && nr.reviewedByEmail && (
-                        <p className="text-[11px] text-zinc-400">
-                          Reviewed by {nr.reviewedByEmail}
-                          {nr.reviewNote ? ` (${nr.reviewNote})` : ""}
-                        </p>
-                      )}
-                    </div>
-
-                    {nr.status === "pending" && (
-                      <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-                        <input
-                          type="text"
-                          value={reviewNotes[nr._id] || ""}
-                          onChange={(e) =>
-                            setReviewNotes((prev) => ({
-                              ...prev,
-                              [nr._id]: e.target.value,
-                            }))
-                          }
-                          placeholder="Optional note..."
-                          className="w-full rounded border border-zinc-300 bg-white px-2.5 py-1 text-xs focus:border-[#5c8a73] focus:outline-none sm:w-44"
-                        />
-                        <button
-                          type="button"
-                          onClick={() =>
-                            handleReviewNameRequest(nr._id, "approve")
-                          }
-                          className="rounded-md bg-[#5c8a73] px-3 py-1 text-xs font-semibold text-white hover:bg-[#4d7661]"
-                        >
-                          Approve
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            handleReviewNameRequest(nr._id, "reject")
-                          }
-                          className="rounded-md border border-red-200 bg-red-50 px-3 py-1 text-xs font-semibold text-red-700 hover:bg-red-100"
-                        >
-                          Reject
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        ) : activeTab === "users" ? (
-          <div className="rounded-lg border border-zinc-200 bg-white">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 px-5 py-3.5">
-              <div>
-                <h2 className="text-sm font-bold text-zinc-900">
-                  Registered Users
-                </h2>
-                <p className="text-[11px] text-zinc-500">
-                  You cannot modify your own role or anyone of equal or higher
-                  rank.
-                </p>
-              </div>
-              <div className="relative w-full sm:w-64">
-                <Search className="absolute left-3 top-2 h-3.5 w-3.5 text-zinc-400" />
-                <input
-                  type="text"
-                  value={userSearch}
-                  onChange={(e) => setUserSearch(e.target.value)}
-                  placeholder="Search name, email, dept..."
-                  className="w-full rounded-md border border-zinc-300 bg-white py-1 pl-8 pr-3 text-xs focus:border-[#5c8a73] focus:outline-none"
-                />
-              </div>
-            </div>
-
-            {filteredUsers.length === 0 ? (
-              <div className="p-8 text-center text-xs text-zinc-400">
-                No matching users found.
-              </div>
-            ) : (
-              <div className="divide-y divide-zinc-100">
-                {filteredUsers.map((u) => {
-                  const isSelf = u._id === actorId;
-                  const targetRank = u.isSuperAdmin
-                    ? 4
-                    : u.role === "admin"
-                      ? 3
-                      : u.role === "mod"
-                        ? 2
-                        : u.role === "faculty"
-                          ? 1
-                          : 0;
-                  const canEdit =
-                    !isSelf && !u.isSuperAdmin && actorRank > targetRank;
-                  const isTimedOut =
-                    Boolean(u.timeoutUntil) &&
-                    new Date(u.timeoutUntil!).getTime() > Date.now();
-                  const remainingMins = isTimedOut
-                    ? Math.max(
-                        1,
-                        Math.ceil(
-                          (new Date(u.timeoutUntil!).getTime() - Date.now()) /
-                            60000
-                        )
-                      )
-                    : 0;
-
+              <div className="space-y-0.5">
+                {items.map((item) => {
+                  const Icon = item.Icon;
+                  const active = activeTab === item.id;
+                  const badge =
+                    item.id === "reports"
+                      ? openReportsCount
+                      : item.id === "nameRequests"
+                        ? pendingNamesCount
+                        : 0;
                   return (
-                    <div
-                      key={u._id}
-                      className="flex flex-wrap items-center justify-between gap-4 px-5 py-3"
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => {
+                        setActiveTab(item.id);
+                        setMobileNavOpen(false);
+                      }}
+                      className={`flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-[13px] transition ${
+                        active
+                          ? "border-l-2 border-[#5c8a73] bg-[#5c8a73]/10 font-semibold text-zinc-950"
+                          : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900"
+                      }`}
                     >
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-sm font-semibold text-zinc-900">
-                            {u.name}
-                          </span>
-                          {isSelf && (
-                            <span className="rounded bg-zinc-100 px-1.5 py-0.5 font-mono text-[10px] text-zinc-600">
-                              YOU
-                            </span>
-                          )}
-                          {u.isSuperAdmin ? (
-                            <span className="inline-flex items-center gap-1 rounded bg-zinc-900 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-white">
-                              <Shield className="h-2.5 w-2.5" />
-                              SUPER ADMIN
-                            </span>
-                          ) : u.role === "admin" ? (
-                            <span className="inline-flex items-center gap-1 rounded bg-[#5c8a73] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-white">
-                              <Shield className="h-2.5 w-2.5" />
-                              ADMIN
-                            </span>
-                          ) : u.role === "mod" ? (
-                            <span className="inline-flex items-center gap-1 rounded bg-amber-600 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-white">
-                              MOD
-                            </span>
-                          ) : null}
-                          {isTimedOut && (
-                            <span className="inline-flex items-center gap-1 rounded bg-amber-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-amber-800">
-                              <Clock className="h-2.5 w-2.5" />
-                              TIMED OUT ({remainingMins}m)
-                            </span>
-                          )}
-                          {u.isBanned && (
-                            <span className="rounded bg-red-600 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-white">
-                              BANNED
-                            </span>
-                          )}
-                        </div>
-                        <p className="text-xs text-zinc-500">
-                          {u.email} · {u.department} &apos;
-                          {u.batchYear?.slice(-2) || "27"}
-                        </p>
-                      </div>
-
-                      {canEdit ? (
-                        <div className="flex flex-wrap items-center gap-2">
-                          {isAdmin && (
-                            <select
-                              value={u.role}
-                              onChange={(e) =>
-                                handleUpdateUser(u._id, {
-                                  role: e.target.value as
-                                    | "student"
-                                    | "faculty"
-                                    | "mod"
-                                    | "admin",
-                                })
-                              }
-                              className="rounded-md border border-zinc-300 bg-white px-2.5 py-1 text-xs font-medium text-zinc-800 focus:border-[#5c8a73] focus:outline-none"
-                            >
-                              <option value="student">Student</option>
-                              <option value="faculty">Faculty</option>
-                              <option value="mod">Moderator</option>
-                              {isSuperAdmin && (
-                                <option value="admin">Admin</option>
-                              )}
-                            </select>
-                          )}
-
-                          <button
-                            onClick={() =>
-                              handleUpdateUser(u._id, {
-                                timeoutMinutes: isTimedOut ? 0 : 15,
-                              })
-                            }
-                            className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-semibold transition ${
-                              isTimedOut
-                                ? "border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100"
-                                : "border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-50"
-                            }`}
-                          >
-                            <Clock className="h-3.5 w-3.5" />
-                            {isTimedOut ? "Clear Timeout" : "Timeout 15m"}
-                          </button>
-
-                          {isAdmin && (
-                            <button
-                              onClick={() =>
-                                handleUpdateUser(u._id, {
-                                  isBanned: !u.isBanned,
-                                })
-                              }
-                              className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-semibold transition ${
-                                u.isBanned
-                                  ? "border-emerald-300 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
-                                  : "border-zinc-300 bg-white text-zinc-700 hover:border-red-300 hover:bg-red-50 hover:text-red-700"
-                              }`}
-                            >
-                              {u.isBanned ? (
-                                <>
-                                  <CheckCircle2 className="h-3.5 w-3.5" />
-                                  Unban
-                                </>
-                              ) : (
-                                <>
-                                  <Ban className="h-3.5 w-3.5" />
-                                  Ban
-                                </>
-                              )}
-                            </button>
-                          )}
-                        </div>
-                      ) : (
-                        <span className="font-mono text-[11px] text-zinc-400">
-                          Protected
+                      <span className="inline-flex min-w-0 items-center gap-2.5">
+                        <Icon
+                          className={`h-4 w-4 shrink-0 ${
+                            active ? "text-[#5c8a73]" : "text-zinc-400"
+                          }`}
+                        />
+                        <span className="truncate">{item.label}</span>
+                      </span>
+                      {badge > 0 && (
+                        <span className="shrink-0 rounded-full bg-amber-600 px-1.5 py-0.5 font-mono text-[10px] font-bold leading-none text-white">
+                          {badge > 99 ? "99+" : badge}
                         </span>
                       )}
-                    </div>
+                    </button>
                   );
                 })}
               </div>
+            </div>
+          );
+        })}
+      </nav>
+
+      <div className="shrink-0 border-t border-zinc-200 bg-zinc-50 p-3">
+        <div className="flex items-center gap-2">
+          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-zinc-900 font-mono text-[10px] font-bold text-white">
+            <Shield className="h-3.5 w-3.5" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-xs font-semibold text-zinc-900">
+              {roleLabel}
+            </p>
+            <p className="truncate font-mono text-[10px] text-zinc-500">
+              {adminEmail}
+            </p>
+          </div>
+        </div>
+        <Link
+          href="/"
+          className="mt-2.5 flex w-full items-center justify-center gap-1.5 rounded-md border border-zinc-300 bg-white py-1.5 text-xs font-semibold text-zinc-800 transition hover:bg-zinc-100"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" />
+          Back to Portal
+        </Link>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="flex min-h-screen bg-[#f5f5f5] text-[#111111]">
+      {/* Desktop Sidebar */}
+      <aside className="sticky top-0 hidden h-screen w-60 shrink-0 border-r border-zinc-200 lg:block">
+        {sidebarContent}
+      </aside>
+
+      {/* Mobile Drawer */}
+      <div
+        className={`fixed inset-0 z-40 lg:hidden ${
+          mobileNavOpen ? "pointer-events-auto" : "pointer-events-none"
+        }`}
+      >
+        <div
+          className={`fixed inset-0 bg-black/35 transition-opacity duration-200 ${
+            mobileNavOpen ? "opacity-100" : "opacity-0"
+          }`}
+          onClick={() => setMobileNavOpen(false)}
+        />
+        <div
+          className={`fixed inset-y-0 left-0 w-64 border-r border-zinc-200 bg-white transition-transform duration-200 ease-out ${
+            mobileNavOpen ? "translate-x-0" : "-translate-x-full"
+          }`}
+        >
+          {sidebarContent}
+        </div>
+      </div>
+
+      {/* Main Column */}
+      <div className="flex min-w-0 flex-1 flex-col">
+        {/* Top Command Header */}
+        <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between gap-3 border-b border-zinc-200 bg-white px-4 sm:px-6">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => setMobileNavOpen(true)}
+              className="rounded-md p-1.5 text-zinc-600 hover:bg-zinc-100 lg:hidden"
+              aria-label="Open navigation"
+            >
+              <Menu className="h-5 w-5" />
+            </button>
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5 text-xs text-zinc-400">
+                <span className="hidden sm:inline">Admin Console</span>
+                <span className="hidden sm:inline">/</span>
+                <span className="truncate text-sm font-bold text-zinc-950">
+                  {currentNavLabel}
+                </span>
+              </div>
+            </div>
+            {overview?.siteConfig.readOnlyMode && (
+              <span className="hidden items-center gap-1 rounded bg-red-100 px-2 py-0.5 font-mono text-[10px] font-semibold text-red-700 sm:inline-flex">
+                <Lock className="h-2.5 w-2.5" /> READ-ONLY
+              </span>
             )}
           </div>
-        ) : (
-          <div className="rounded-lg border border-zinc-200 bg-white">
-            <div className="border-b border-zinc-200 px-5 py-3.5">
-              <h2 className="text-sm font-bold text-zinc-900">
-                Moderation Audit Log
-              </h2>
-            </div>
-            {auditLogs.length === 0 ? (
-              <div className="p-8 text-center text-xs text-zinc-400">
-                No admin actions recorded yet.
-              </div>
-            ) : (
-              <div className="divide-y divide-zinc-100">
-                {auditLogs.map((l) => (
-                  <div
-                    key={l._id}
-                    className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-xs"
-                  >
-                    <div>
-                      <span className="font-semibold text-zinc-900">
-                        {l.actorEmail}
-                      </span>{" "}
-                      <span className="rounded bg-zinc-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-zinc-700">
-                        {l.action}
-                      </span>{" "}
-                      <span className="text-zinc-600">
-                        {l.targetType}: <strong>{l.targetLabel}</strong>
-                      </span>
-                      {l.details && (
-                        <span className="ml-2 font-mono text-[11px] text-zinc-500">
-                          ({l.details})
-                        </span>
+
+          <div className="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setPaletteOpen(true)}
+              className="inline-flex items-center gap-2 rounded-md border border-zinc-200 bg-zinc-50 px-2.5 py-1.5 text-xs text-zinc-500 transition hover:border-zinc-300 hover:bg-white hover:text-zinc-800"
+            >
+              <Search className="h-3.5 w-3.5" />
+              <span className="hidden md:inline">Quick Jump...</span>
+              <kbd className="hidden rounded border border-zinc-200 bg-white px-1 py-0.2 font-mono text-[9px] text-zinc-400 md:inline">
+                Ctrl K
+              </kbd>
+            </button>
+
+            <button
+              type="button"
+              onClick={loadAll}
+              className="rounded-md border border-zinc-200 bg-white p-1.5 text-zinc-600 hover:bg-zinc-50"
+              title="Refresh data"
+            >
+              <RefreshCw
+                className={`h-4 w-4 ${loading ? "animate-spin text-[#5c8a73]" : ""}`}
+              />
+            </button>
+
+            <span className="hidden rounded-md bg-zinc-900 px-2.5 py-1 font-mono text-[10px] font-semibold uppercase text-white sm:inline-block">
+              {roleLabel}
+            </span>
+          </div>
+        </header>
+
+        {/* Main Content Viewport */}
+        <main className="mx-auto w-full max-w-6xl flex-1 p-4 sm:p-6">
+          <div key={activeTab} className="animate-[tab-fade_0.16s_ease-out]">
+            {activeTab === "overview" && isGlobalMod && (
+              overview ? (
+                <AdminOverviewView
+                  data={overview}
+                  isAdmin={isAdmin}
+                  onNavigate={setActiveTab}
+                />
+              ) : (
+                <div className="grid gap-3 sm:grid-cols-3">
+                  {[0, 1, 2, 3, 4, 5].map((i) => (
+                    <div
+                      key={i}
+                      className="h-24 rounded-lg border border-zinc-200 bg-white animate-pulse"
+                    />
+                  ))}
+                </div>
+              )
+            )}
+
+            {activeTab === "analytics" && isGlobalMod && overview && (
+              <AdminAnalyticsView data={overview} />
+            )}
+
+            {activeTab === "reports" && (
+              <div className="rounded-lg border border-zinc-200 bg-white">
+                <div className="border-b border-zinc-200 p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="inline-flex rounded-md border border-zinc-200 bg-zinc-50 p-0.5 text-xs font-semibold">
+                      {(["open", "resolved", "dismissed", "all"] as const).map(
+                        (st) => (
+                          <button
+                            key={st}
+                            type="button"
+                            onClick={() => {
+                              setReportFilter(st);
+                              setSelectedReports(new Set());
+                            }}
+                            className={`rounded px-3 py-1 capitalize transition ${
+                              reportFilter === st
+                                ? "bg-white text-zinc-950 shadow-sm"
+                                : "text-zinc-500 hover:text-zinc-800"
+                            }`}
+                          >
+                            {st}
+                          </button>
+                        )
                       )}
                     </div>
-                    <span className="font-mono text-[11px] text-zinc-400">
-                      {new Date(l.createdAt).toLocaleString()}
-                    </span>
+                    <div className="relative w-full sm:w-64">
+                      <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-zinc-400" />
+                      <input
+                        type="text"
+                        value={reportSearch}
+                        onChange={(e) => setReportSearch(e.target.value)}
+                        placeholder="Search reports..."
+                        className="w-full rounded-md border border-zinc-300 py-1.5 pl-8 pr-3 text-xs focus:border-[#5c8a73] focus:outline-none"
+                      />
+                    </div>
                   </div>
-                ))}
+
+                  {isGlobalMod && selectedReports.size > 0 && (
+                    <div className="mt-3 flex flex-wrap items-center gap-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs">
+                      <span className="font-semibold text-amber-900">
+                        {selectedReports.size} selected
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handleBulkReports("resolve")}
+                        className="rounded bg-white px-2.5 py-1 text-[11px] font-semibold text-emerald-700 hover:bg-emerald-50"
+                      >
+                        Resolve
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleBulkReports("dismiss")}
+                        className="rounded bg-white px-2.5 py-1 text-[11px] font-semibold text-zinc-700 hover:bg-zinc-100"
+                      >
+                        Dismiss
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleBulkReports("delete_message")}
+                        className="ml-auto rounded bg-red-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-red-700"
+                      >
+                        Delete Messages
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                {filteredReports.length === 0 ? (
+                  <div className="p-10 text-center text-xs text-zinc-400">
+                    No {reportFilter === "all" ? "" : reportFilter} reports
+                    found.
+                  </div>
+                ) : (
+                  <div className="divide-y divide-zinc-100">
+                    {filteredReports.map((r) => (
+                      <div
+                        key={r._id}
+                        className="flex flex-wrap items-start gap-3 px-4 py-4 hover:bg-zinc-50"
+                      >
+                        {isGlobalMod && r.status === "open" && (
+                          <input
+                            type="checkbox"
+                            checked={selectedReports.has(r._id)}
+                            onChange={() =>
+                              setSelectedReports((prev) => {
+                                const next = new Set(prev);
+                                if (next.has(r._id)) next.delete(r._id);
+                                else next.add(r._id);
+                                return next;
+                              })
+                            }
+                            className="mt-1 h-3.5 w-3.5 accent-[#5c8a73]"
+                          />
+                        )}
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <div className="flex flex-wrap items-center gap-2 text-xs">
+                            <span className="rounded bg-zinc-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-zinc-700">
+                              ::{r.communitySlug}
+                            </span>
+                            <span
+                              className={`rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase ${
+                                r.status === "open"
+                                  ? "bg-amber-100 text-amber-800"
+                                  : r.status === "resolved"
+                                    ? "bg-emerald-100 text-emerald-700"
+                                    : "bg-zinc-100 text-zinc-500"
+                              }`}
+                            >
+                              {r.status}
+                            </span>
+                            <span className="font-semibold text-zinc-900">
+                              {r.reportedUserName}
+                            </span>
+                            <span className="font-mono text-[10px] text-zinc-400">
+                              {new Date(r.createdAt).toLocaleString()}
+                            </span>
+                          </div>
+                          <p className="rounded border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs text-zinc-800">
+                            {r.messageContent || "(empty message)"}
+                          </p>
+                          <p className="text-[11px] text-zinc-500">
+                            Reason:{" "}
+                            <strong className="text-zinc-700">{r.reason}</strong>{" "}
+                            · Reported by {r.reporterEmail}
+                            {r.resolvedBy ? ` · Handled by ${r.resolvedBy}` : ""}
+                          </p>
+                        </div>
+
+                        {r.status === "open" && (
+                          <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleReportAction(r._id, "delete_message")
+                              }
+                              className="inline-flex items-center gap-1 rounded-md bg-red-600 px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-red-700"
+                            >
+                              <Trash2 className="h-3 w-3" /> Delete Msg
+                            </button>
+                            {isGlobalMod && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  handleReportAction(r._id, "delete_message", 60)
+                                }
+                                className="rounded-md border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-[11px] font-semibold text-amber-800 hover:bg-amber-100"
+                              >
+                                Del + 60m
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => handleReportAction(r._id, "resolve")}
+                              className="rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-700 hover:bg-emerald-100"
+                            >
+                              Resolve
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleReportAction(r._id, "dismiss")}
+                              className="rounded-md border border-zinc-200 bg-white px-2.5 py-1.5 text-[11px] font-medium text-zinc-600 hover:bg-zinc-100"
+                            >
+                              Dismiss
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
+
+            {activeTab === "nameRequests" && isAdmin && (
+              <div className="rounded-lg border border-zinc-200 bg-white">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 p-4">
+                  <div>
+                    <h2 className="text-sm font-bold text-zinc-900">
+                      Display Name Change Reviews
+                    </h2>
+                    <p className="text-[11px] text-zinc-500">
+                      Includes automatic prefix check against each student&apos;s
+                      campus email to flag impersonation risk.
+                    </p>
+                  </div>
+                  <div className="inline-flex rounded-md border border-zinc-200 bg-zinc-50 p-0.5 text-xs font-semibold">
+                    {(["pending", "approved", "rejected", "all"] as const).map(
+                      (st) => (
+                        <button
+                          key={st}
+                          type="button"
+                          onClick={() => setNameFilter(st)}
+                          className={`rounded px-3 py-1 capitalize transition ${
+                            nameFilter === st
+                              ? "bg-white text-zinc-950 shadow-sm"
+                              : "text-zinc-500 hover:text-zinc-800"
+                          }`}
+                        >
+                          {st}
+                        </button>
+                      )
+                    )}
+                  </div>
+                </div>
+
+                {filteredNameRequests.length === 0 ? (
+                  <div className="p-10 text-center text-xs text-zinc-400">
+                    No {nameFilter === "all" ? "" : nameFilter} name change
+                    requests.
+                  </div>
+                ) : (
+                  <div className="divide-y divide-zinc-100">
+                    {filteredNameRequests.map((nr) => {
+                      const prefixMatches = doesEmailPrefixMatchName(
+                        nr.requestedName,
+                        nr.user.email
+                      );
+                      return (
+                        <div
+                          key={nr._id}
+                          className="flex flex-wrap items-start justify-between gap-4 px-5 py-4 hover:bg-zinc-50"
+                        >
+                          <div className="min-w-0 flex-1 space-y-1">
+                            <div className="flex flex-wrap items-center gap-2 text-xs">
+                              <span className="font-semibold text-zinc-900">
+                                {nr.currentName}
+                              </span>
+                              <span className="text-zinc-400">-&gt;</span>
+                              <span className="rounded bg-[#5c8a73]/15 px-2 py-0.5 font-semibold text-[#3d5e4d]">
+                                {nr.requestedName}
+                              </span>
+                              <span
+                                className={`rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase ${
+                                  prefixMatches
+                                    ? "bg-emerald-100 text-emerald-700"
+                                    : "bg-amber-100 text-amber-800"
+                                }`}
+                              >
+                                {prefixMatches ? "EMAIL MATCH" : "PREFIX MISMATCH"}
+                              </span>
+                              <span
+                                className={`rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase ${
+                                  nr.status === "pending"
+                                    ? "bg-zinc-100 text-zinc-700"
+                                    : nr.status === "approved"
+                                      ? "bg-emerald-50 text-emerald-700"
+                                      : "bg-red-100 text-red-700"
+                                }`}
+                              >
+                                {nr.status}
+                              </span>
+                            </div>
+                            <p className="font-mono text-[11px] text-zinc-500">
+                              {nr.user.email} · {nr.user.department || "GEN"}{" "}
+                              &apos;{nr.user.batchYear?.slice(-2) || "27"}
+                            </p>
+                            {nr.reason && (
+                              <p className="text-xs text-zinc-600">
+                                Reason: {nr.reason}
+                              </p>
+                            )}
+                            {nr.status !== "pending" && nr.reviewedByEmail && (
+                              <p className="text-[11px] text-zinc-400">
+                                Reviewed by {nr.reviewedByEmail}
+                                {nr.reviewNote ? ` (${nr.reviewNote})` : ""}
+                              </p>
+                            )}
+                          </div>
+
+                          {nr.status === "pending" && (
+                            <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+                              <input
+                                type="text"
+                                value={reviewNotes[nr._id] || ""}
+                                onChange={(e) =>
+                                  setReviewNotes((prev) => ({
+                                    ...prev,
+                                    [nr._id]: e.target.value,
+                                  }))
+                                }
+                                placeholder="Optional note..."
+                                className="w-full rounded border border-zinc-300 bg-white px-2.5 py-1.5 text-xs focus:border-[#5c8a73] focus:outline-none sm:w-44"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => handleReviewName(nr._id, "approve")}
+                                className="rounded-md bg-[#5c8a73] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#4d7661]"
+                              >
+                                Approve
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleReviewName(nr._id, "reject")}
+                                className="rounded-md border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100"
+                              >
+                                Reject
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {activeTab === "content" && isGlobalMod && (
+              <AdminContentView
+                communities={overview?.communities ?? []}
+                onToast={pushToast}
+                onConfirm={setConfirmState}
+                onRefreshOverview={loadAll}
+              />
+            )}
+
+            {activeTab === "automod" && isGlobalMod && (
+              <div className="grid gap-5 lg:grid-cols-3">
+                <form
+                  onSubmit={handleSaveFilter}
+                  className="space-y-4 rounded-lg border border-zinc-200 bg-white p-5 lg:col-span-2"
+                >
+                  <div className="flex items-center justify-between gap-3">
+                    <div>
+                      <h2 className="text-sm font-bold text-zinc-900">
+                        AutoMod Word Filter &amp; Timeouts
+                      </h2>
+                      <p className="text-[11px] text-zinc-500">
+                        Covers English, Hindi, and Hinglish terms with leetspeak
+                        detection across posts, comments, live chat, and DMs.
+                      </p>
+                    </div>
+                    <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold">
+                      <input
+                        type="checkbox"
+                        checked={filterEnabled}
+                        onChange={(e) => setFilterEnabled(e.target.checked)}
+                        className="h-4 w-4 accent-[#5c8a73]"
+                      />
+                      Enabled
+                    </label>
+                  </div>
+
+                  <div className="grid gap-3 sm:grid-cols-3">
+                    <div>
+                      <label className="mb-1 block text-xs font-medium text-zinc-700">
+                        Action on Match
+                      </label>
+                      <select
+                        value={filterAction}
+                        onChange={(e) =>
+                          setFilterAction(
+                            e.target.value === "block" ? "block" : "censor"
+                          )
+                        }
+                        className="w-full rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-sm focus:border-[#5c8a73] focus:outline-none"
+                      >
+                        <option value="censor">Censor (***)</option>
+                        <option value="block">Block Submission</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-xs font-medium text-zinc-700">
+                        Strikes Before Timeout
+                      </label>
+                      <input
+                        type="number"
+                        min={1}
+                        max={10}
+                        value={strikesBeforeTimeout}
+                        onChange={(e) =>
+                          setStrikesBeforeTimeout(Number(e.target.value) || 2)
+                        }
+                        className="w-full rounded-md border border-zinc-300 px-3 py-1.5 font-mono text-sm focus:border-[#5c8a73] focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-xs font-medium text-zinc-700">
+                        Timeout Duration (min)
+                      </label>
+                      <input
+                        type="number"
+                        min={1}
+                        max={10080}
+                        value={timeoutMinutes}
+                        onChange={(e) =>
+                          setTimeoutMinutes(Number(e.target.value) || 10)
+                        }
+                        className="w-full rounded-md border border-zinc-300 px-3 py-1.5 font-mono text-sm focus:border-[#5c8a73] focus:outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-zinc-700">
+                      Custom Blocked Words (comma separated)
+                    </label>
+                    <textarea
+                      rows={3}
+                      value={customWordsText}
+                      onChange={(e) => setCustomWordsText(e.target.value)}
+                      placeholder="Add extra campus-specific words..."
+                      className="w-full rounded-md border border-zinc-300 px-3 py-2 text-sm focus:border-[#5c8a73] focus:outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-zinc-700">
+                      Allowlist Words (comma separated)
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={allowedWordsText}
+                      onChange={(e) => setAllowedWordsText(e.target.value)}
+                      placeholder="Words that should never be flagged..."
+                      className="w-full rounded-md border border-zinc-300 px-3 py-2 text-sm focus:border-[#5c8a73] focus:outline-none"
+                    />
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={savingFilter}
+                    className="inline-flex items-center gap-1.5 rounded-md bg-[#5c8a73] px-5 py-2 text-xs font-semibold text-white hover:bg-[#4d7661] disabled:opacity-60"
+                  >
+                    <Save className="h-3.5 w-3.5" />
+                    {savingFilter ? "Saving..." : "Save Filter Settings"}
+                  </button>
+                </form>
+
+                {/* Live Filter Tester */}
+                <div className="space-y-3 self-start rounded-lg border border-zinc-200 bg-white p-5">
+                  <div className="flex items-center gap-2">
+                    <FlaskConical className="h-4 w-4 text-[#5c8a73]" />
+                    <h3 className="text-sm font-bold text-zinc-900">
+                      Live Filter Tester
+                    </h3>
+                  </div>
+                  <p className="text-[11px] text-zinc-500">
+                    Dry-run any sample message against your current (even
+                    unsaved) rules without issuing strikes.
+                  </p>
+                  <textarea
+                    rows={3}
+                    value={testInput}
+                    onChange={(e) => setTestInput(e.target.value)}
+                    placeholder="Type sample text to test..."
+                    className="w-full rounded-md border border-zinc-300 px-3 py-2 text-xs focus:border-[#5c8a73] focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    disabled={testingFilter || !testInput.trim()}
+                    onClick={handleRunFilterTest}
+                    className="w-full rounded-md bg-zinc-900 py-1.5 text-xs font-semibold text-white hover:bg-zinc-800 disabled:opacity-50"
+                  >
+                    {testingFilter ? "Testing..." : "Run Dry Test"}
+                  </button>
+
+                  {testResult && (
+                    <div
+                      className={`rounded-md border p-3 text-xs ${
+                        testResult.hasViolation
+                          ? "border-amber-200 bg-amber-50 text-amber-900"
+                          : "border-emerald-200 bg-emerald-50 text-emerald-800"
+                      }`}
+                    >
+                      <p className="font-bold">
+                        {testResult.hasViolation
+                          ? `Flagged (${testResult.action.toUpperCase()})`
+                          : "Clean (No Match)"}
+                      </p>
+                      {testResult.matchedWords.length > 0 && (
+                        <p className="mt-1 font-mono text-[11px]">
+                          Matched: {testResult.matchedWords.join(", ")}
+                        </p>
+                      )}
+                      <p className="mt-1.5 rounded bg-white/80 px-2 py-1 text-[11px] text-zinc-800">
+                        {testResult.cleanText}
+                      </p>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {activeTab === "users" && isGlobalMod && (
+              <AdminUsersView
+                actorId={actorId}
+                isAdmin={isAdmin}
+                isSuperAdmin={isSuperAdmin}
+                onToast={pushToast}
+                onConfirm={setConfirmState}
+                onRefreshOverview={loadAll}
+              />
+            )}
+
+            {activeTab === "spaces" && isAdmin && (
+              <AdminSpacesView
+                communities={overview?.communities ?? []}
+                onToast={pushToast}
+                onConfirm={setConfirmState}
+                onRefreshOverview={loadAll}
+              />
+            )}
+
+            {activeTab === "emojis" && isAdmin && (
+              <AdminEmojisView
+                onToast={pushToast}
+                onConfirm={setConfirmState}
+                onRefreshOverview={loadAll}
+              />
+            )}
+
+            {activeTab === "settings" && isAdmin && overview && (
+              <AdminSiteControlsView
+                initialConfig={overview.siteConfig}
+                onToast={pushToast}
+                onRefreshOverview={loadAll}
+              />
+            )}
+
+            {activeTab === "audit" && isGlobalMod && (
+              <AdminAuditView isAdmin={isAdmin} />
+            )}
+
+            {activeTab === "health" && isAdmin && overview && (
+              <AdminHealthView data={overview} onRefresh={loadAll} />
+            )}
           </div>
-        )}
-      </main>
+        </main>
+      </div>
+
+      {/* Command Palette */}
+      <AdminCommandPalette
+        open={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+        commands={paletteCommands}
+        onJumpTab={setActiveTab}
+      />
+
+      {/* In-App Confirmation Modal */}
+      {confirmState && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 animate-[fade-in_0.12s_ease-out]"
+          onClick={() => !confirmBusy && setConfirmState(null)}
+        >
+          <div
+            className="w-full max-w-sm rounded-xl border border-zinc-200 bg-white p-5 shadow-xl animate-[pop-in_0.14s_ease-out]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start gap-3">
+              <div
+                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${
+                  confirmState.danger
+                    ? "bg-red-100 text-red-700"
+                    : "bg-[#5c8a73]/15 text-[#3d5e4d]"
+                }`}
+              >
+                {confirmState.danger ? (
+                  <AlertTriangle className="h-4 w-4" />
+                ) : (
+                  <CheckCircle2 className="h-4 w-4" />
+                )}
+              </div>
+              <div className="min-w-0">
+                <h3 className="text-sm font-bold text-zinc-950">
+                  {confirmState.title}
+                </h3>
+                <p className="mt-1 text-xs leading-relaxed text-zinc-600">
+                  {confirmState.description}
+                </p>
+              </div>
+            </div>
+            <div className="mt-4 flex justify-end gap-2">
+              <button
+                type="button"
+                disabled={confirmBusy}
+                onClick={() => setConfirmState(null)}
+                className="rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-xs font-semibold text-zinc-700 hover:bg-zinc-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={confirmBusy}
+                onClick={async () => {
+                  setConfirmBusy(true);
+                  try {
+                    await confirmState.onConfirm();
+                  } finally {
+                    setConfirmBusy(false);
+                    setConfirmState(null);
+                  }
+                }}
+                className={`rounded-md px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-60 ${
+                  confirmState.danger
+                    ? "bg-red-600 hover:bg-red-700"
+                    : "bg-[#5c8a73] hover:bg-[#4d7661]"
+                }`}
+              >
+                {confirmBusy ? "Working..." : confirmState.confirmLabel}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Toast Stack */}
+      <div className="pointer-events-none fixed bottom-4 right-4 z-50 flex flex-col gap-2">
+        {toasts.map((t) => (
+          <div
+            key={t.id}
+            className={`pointer-events-auto flex items-center gap-2 rounded-lg border px-3.5 py-2.5 text-xs font-medium shadow-lg animate-[slide-up-sheet_0.18s_ease-out] ${
+              t.tone === "success"
+                ? "border-emerald-200 bg-white text-emerald-800"
+                : t.tone === "error"
+                  ? "border-red-200 bg-white text-red-700"
+                  : "border-zinc-200 bg-white text-zinc-800"
+            }`}
+          >
+            {t.tone === "success" ? (
+              <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+            ) : t.tone === "error" ? (
+              <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-red-600" />
+            ) : (
+              <Shield className="h-3.5 w-3.5 shrink-0 text-[#5c8a73]" />
+            )}
+            <span>{t.message}</span>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

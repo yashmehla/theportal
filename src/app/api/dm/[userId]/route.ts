@@ -1,9 +1,11 @@
 import { NextResponse } from "next/server";
 import mongoose from "mongoose";
 import { auth } from "@/lib/auth";
+import { isAdminSession } from "@/lib/admin";
 import { checkVerifiedSession } from "@/lib/verify-guard";
 import { connectDB } from "@/lib/db";
 import { enforceModeration } from "@/lib/moderation";
+import { getPublicSiteConfig } from "@/lib/site-config";
 import { getPusherServer } from "@/lib/pusher";
 import { DirectMessage, getDmConversationKey } from "@/models/DirectMessage";
 import { User } from "@/models/User";
@@ -193,6 +195,14 @@ export async function POST(
     }
 
     await connectDB();
+    const siteConfig = await getPublicSiteConfig();
+    if (siteConfig.readOnlyMode && !isAdminSession(session)) {
+      return NextResponse.json(
+        { error: siteConfig.readOnlyMessage || "Portal is in read-only mode." },
+        { status: 503 }
+      );
+    }
+
     const partnerExists = await User.exists({ _id: userId });
     if (!partnerExists) {
       return NextResponse.json({ error: "User not found." }, { status: 404 });

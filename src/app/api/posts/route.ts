@@ -4,6 +4,7 @@ import { isAdminSession } from "@/lib/admin";
 import { checkVerifiedSession } from "@/lib/verify-guard";
 import { connectDB } from "@/lib/db";
 import { enforceModeration } from "@/lib/moderation";
+import { getPublicSiteConfig } from "@/lib/site-config";
 import { Community } from "@/models/Community";
 import { Membership } from "@/models/Membership";
 import { Post } from "@/models/Post";
@@ -136,11 +137,26 @@ export async function POST(req: Request) {
     }
 
     await connectDB();
+    const siteConfig = await getPublicSiteConfig();
+    if (siteConfig.readOnlyMode && !isAdminSession(session)) {
+      return NextResponse.json(
+        { error: siteConfig.readOnlyMessage || "Portal is in read-only mode." },
+        { status: 503 }
+      );
+    }
+
     const community = await Community.findOne({ slug: communitySlug });
     if (!community) {
       return NextResponse.json(
         { error: "Sub-community not found." },
         { status: 404 }
+      );
+    }
+
+    if (community.isPostLocked && !isAdminSession(session)) {
+      return NextResponse.json(
+        { error: "Posting is currently locked in this space." },
+        { status: 403 }
       );
     }
 

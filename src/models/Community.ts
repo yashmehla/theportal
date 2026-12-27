@@ -11,6 +11,9 @@ export interface ICommunity extends Document {
   flairs: string[];
   memberCount: number;
   isPrivate: boolean;
+  isChatLocked?: boolean;
+  isPostLocked?: boolean;
+  slowModeSeconds?: number;
   createdBy?: mongoose.Types.ObjectId;
   createdAt: Date;
   updatedAt: Date;
@@ -40,6 +43,9 @@ const CommunitySchema = new Schema<ICommunity>(
     },
     memberCount: { type: Number, default: 0 },
     isPrivate: { type: Boolean, default: false },
+    isChatLocked: { type: Boolean, default: false },
+    isPostLocked: { type: Boolean, default: false },
+    slowModeSeconds: { type: Number, default: 0, min: 0, max: 120 },
     createdBy: { type: Schema.Types.ObjectId, ref: "User" },
   },
   { timestamps: true }

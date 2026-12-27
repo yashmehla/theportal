@@ -88,6 +88,15 @@ export function PortalShell({
   const [dmPartnerId, setDmPartnerId] = useState<string | null>(null);
   const [dmUnread, setDmUnread] = useState(0);
   const [chatUnread, setChatUnread] = useState<Record<string, number>>({});
+  const [siteConfig, setSiteConfig] = useState<{
+    announcementEnabled: boolean;
+    announcementText: string;
+    announcementType: "info" | "success" | "warning" | "urgent";
+    announcementLink: string;
+    readOnlyMode: boolean;
+    readOnlyMessage: string;
+  } | null>(null);
+  const [bannerDismissed, setBannerDismissed] = useState(false);
   const [keyboardOpen, setKeyboardOpen] = useState(false);
   const urlInitializedRef = useRef(false);
   const swipeRef = useRef<{ x: number; y: number; time: number } | null>(null);
@@ -174,6 +183,15 @@ export function PortalShell({
       })
       .catch(() => {})
       .finally(() => setLoadingCommunities(false));
+
+    fetch("/api/site-config")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.config) {
+          setSiteConfig(d.config);
+        }
+      })
+      .catch(() => {});
 
     if (user) {
       fetch("/api/dm")
@@ -933,6 +951,62 @@ export function PortalShell({
           )}
         </div>
       </header>
+
+      {siteConfig?.readOnlyMode && (
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-red-200 bg-red-50 px-4 py-2 text-xs font-medium text-red-900">
+          <span className="inline-flex items-center gap-1.5">
+            <Lock className="h-3.5 w-3.5 shrink-0" />
+            {siteConfig.readOnlyMessage ||
+              "The Portal is temporarily in read-only mode for maintenance."}
+          </span>
+        </div>
+      )}
+
+      {siteConfig?.announcementEnabled &&
+        siteConfig.announcementText &&
+        !bannerDismissed && (
+          <div
+            className={`flex items-center justify-between gap-3 border-b px-4 py-2 text-xs font-medium ${
+              siteConfig.announcementType === "urgent"
+                ? "border-red-200 bg-red-50 text-red-900"
+                : siteConfig.announcementType === "warning"
+                  ? "border-amber-200 bg-amber-50 text-amber-900"
+                  : siteConfig.announcementType === "success"
+                    ? "border-[#5c8a73]/30 bg-[#5c8a73]/10 text-[#2d483a]"
+                    : "border-zinc-200 bg-zinc-50 text-zinc-800"
+            }`}
+          >
+            <div className="min-w-0 flex-1">
+              <span>{siteConfig.announcementText}</span>
+              {siteConfig.announcementLink && (
+                <a
+                  href={siteConfig.announcementLink}
+                  target={
+                    siteConfig.announcementLink.startsWith("http")
+                      ? "_blank"
+                      : undefined
+                  }
+                  rel={
+                    siteConfig.announcementLink.startsWith("http")
+                      ? "noreferrer"
+                      : undefined
+                  }
+                  className="ml-2 font-semibold underline"
+                >
+                  Open
+                </a>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={() => setBannerDismissed(true)}
+              className="shrink-0 rounded p-0.5 opacity-60 hover:opacity-100"
+              aria-label="Dismiss announcement"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        )}
 
       {isUnverified && (
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-amber-200 bg-amber-50 px-4 py-2.5 text-xs text-amber-900">

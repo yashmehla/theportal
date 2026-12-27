@@ -6,7 +6,7 @@ import {
 import { User } from "@/models/User";
 
 // Curated English, Hindi/Hinglish, and Indian profanity/slur stems (whole-word matched)
-const DEFAULT_BAD_WORDS = [
+export const DEFAULT_BAD_WORDS = [
   // English
   "fuck",
   "fucker",

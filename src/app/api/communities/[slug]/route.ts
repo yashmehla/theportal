@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
-import { isAdminSession } from "@/lib/admin";
+import { isAdminSession, logAdminAction } from "@/lib/admin";
 import { connectDB } from "@/lib/db";
 import { ChatMessage } from "@/models/ChatMessage";
 import { Comment } from "@/models/Comment";
@@ -36,6 +36,19 @@ export async function PATCH(
         .map((f: unknown) => String(f).trim())
         .filter(Boolean);
     }
+    if (typeof body.isChatLocked === "boolean") {
+      updates.isChatLocked = body.isChatLocked;
+    }
+    if (typeof body.isPostLocked === "boolean") {
+      updates.isPostLocked = body.isPostLocked;
+    }
+    if (
+      typeof body.slowModeSeconds === "number" &&
+      body.slowModeSeconds >= 0 &&
+      body.slowModeSeconds <= 120
+    ) {
+      updates.slowModeSeconds = Math.floor(body.slowModeSeconds);
+    }
 
     await connectDB();
     const community = await Community.findOneAndUpdate(
@@ -46,6 +59,20 @@ export async function PATCH(
 
     if (!community) {
       return NextResponse.json({ error: "Space not found." }, { status: 404 });
+    }
+
+    if (session?.user?.id) {
+      await logAdminAction({
+        actorId: session.user.id,
+        actorEmail: session.user.email || "",
+        action: "UPDATE_SPACE",
+        targetType: "space",
+        targetLabel: `::${slug}`,
+        details: Object.entries(updates)
+          .map(([k, v]) => `${k}=${Array.isArray(v) ? v.join("|") : v}`)
+          .join(", ")
+          .slice(0, 200),
+      });
     }
 
     return NextResponse.json({ community });
@@ -88,6 +115,17 @@ export async function DELETE(
       ChatMessage.deleteMany({ communityId: community._id }),
       Community.deleteOne({ _id: community._id }),
     ]);
+
+    if (session?.user?.id) {
+      await logAdminAction({
+        actorId: session.user.id,
+        actorEmail: session.user.email || "",
+        action: "DELETE_SPACE",
+        targetType: "space",
+        targetLabel: `::${slug}`,
+        details: `deleted ${ids.length} posts`,
+      });
+    }
 
     return NextResponse.json({ deleted: true });
   } catch (err) {

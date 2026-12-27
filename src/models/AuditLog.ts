@@ -1,10 +1,20 @@
 import mongoose, { Schema, type Document, type Model } from "mongoose";
 
+export type AuditTargetType =
+  | "user"
+  | "post"
+  | "comment"
+  | "space"
+  | "chat"
+  | "emoji"
+  | "config"
+  | "report";
+
 export interface IAuditLog extends Document {
   actorId: mongoose.Types.ObjectId;
   actorEmail: string;
   action: string;
-  targetType: "user" | "post" | "comment" | "space" | "chat";
+  targetType: AuditTargetType;
   targetLabel: string;
   details?: string;
   createdAt: Date;
@@ -17,7 +27,7 @@ const AuditLogSchema = new Schema<IAuditLog>(
     action: { type: String, required: true },
     targetType: {
       type: String,
-      enum: ["user", "post", "comment", "space", "chat"],
+      enum: ["user", "post", "comment", "space", "chat", "emoji", "config", "report"],
       required: true,
     },
     targetLabel: { type: String, required: true },

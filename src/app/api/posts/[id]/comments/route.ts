@@ -5,6 +5,7 @@ import { isAdminSession } from "@/lib/admin";
 import { checkVerifiedSession } from "@/lib/verify-guard";
 import { connectDB } from "@/lib/db";
 import { enforceModeration } from "@/lib/moderation";
+import { getPublicSiteConfig } from "@/lib/site-config";
 import { Comment } from "@/models/Comment";
 import { Post } from "@/models/Post";
 import { Vote } from "@/models/Vote";
@@ -37,6 +38,14 @@ export async function POST(
     }
 
     await connectDB();
+    const siteConfig = await getPublicSiteConfig();
+    if (siteConfig.readOnlyMode && !isAdminSession(session)) {
+      return NextResponse.json(
+        { error: siteConfig.readOnlyMessage || "Portal is in read-only mode." },
+        { status: 503 }
+      );
+    }
+
     const post = await Post.findById(id);
     if (!post) {
       return NextResponse.json({ error: "Post not found." }, { status: 404 });

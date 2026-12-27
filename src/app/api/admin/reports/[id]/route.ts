@@ -1,12 +1,13 @@
 import { NextResponse } from "next/server";
 import mongoose from "mongoose";
 import { auth } from "@/lib/auth";
-import { isModOrAdminSession, logAdminAction } from "@/lib/admin";
+import { canManageUser, isModOrAdminSession, logAdminAction } from "@/lib/admin";
 import { connectDB } from "@/lib/db";
 import { getPusherServer } from "@/lib/pusher";
 import { ChatMessage } from "@/models/ChatMessage";
 import { ChatReport } from "@/models/ChatReport";
 import { Membership } from "@/models/Membership";
+import { User } from "@/models/User";
 
 export async function PATCH(
   req: Request,
@@ -25,6 +26,10 @@ export async function PATCH(
 
     const body = await req.json();
     const action = body.action as "resolve" | "dismiss" | "delete_message";
+    const timeoutMinutes =
+      typeof body.timeoutMinutes === "number" && body.timeoutMinutes > 0
+        ? Math.min(10080, Math.floor(body.timeoutMinutes))
+        : 0;
 
     await connectDB();
     const report = await ChatReport.findById(id);
@@ -79,6 +84,28 @@ export async function PATCH(
     report.resolvedBy = session.user.email || "";
     await report.save();
 
+    let timedOutLabel = "";
+    if (timeoutMinutes > 0 && isGlobalMod) {
+      const targetUser = await User.findById(report.reportedUserId);
+      if (targetUser) {
+        const perm = canManageUser({
+          actorId: session.user.id,
+          actorRole: (session.user as unknown as { role?: string }).role,
+          actorEmail: session.user.email || "",
+          targetId: targetUser._id.toString(),
+          targetRole: targetUser.role,
+          targetEmail: targetUser.email,
+        });
+        if (perm.allowed) {
+          targetUser.timeoutUntil = new Date(
+            Date.now() + timeoutMinutes * 60000
+          );
+          await targetUser.save();
+          timedOutLabel = `, timed out ${timeoutMinutes}m`;
+        }
+      }
+    }
+
     await logAdminAction({
       actorId: session.user.id,
       actorEmail: session.user.email || "",
@@ -88,7 +115,7 @@ export async function PATCH(
           : `REPORT_${report.status.toUpperCase()}`,
       targetType: "chat",
       targetLabel: `::${report.communitySlug}`,
-      details: report.messageContent.slice(0, 50),
+      details: `${report.messageContent.slice(0, 50)}${timedOutLabel}`,
     });
 
     return NextResponse.json({

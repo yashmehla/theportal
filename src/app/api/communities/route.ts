@@ -35,6 +35,9 @@ export async function GET() {
       flairs: c.flairs,
       memberCount: c.memberCount,
       isPrivate: c.isPrivate,
+      isChatLocked: Boolean(c.isChatLocked),
+      isPostLocked: Boolean(c.isPostLocked),
+      slowModeSeconds: Number(c.slowModeSeconds || 0),
       joined: joinedIds.has(c._id.toString()),
     }));
 
