@@ -110,7 +110,7 @@ function CommentNode({
           <span>{new Date(comment.createdAt).toLocaleString()}</span>
         </div>
 
-        <p className="mt-2 whitespace-pre-wrap text-[14px] leading-relaxed text-zinc-800 dark:text-zinc-200">
+        <p className="mt-2 whitespace-pre-wrap break-words [overflow-wrap:anywhere] text-[14px] leading-relaxed text-zinc-800 dark:text-zinc-200">
           {comment.content}
         </p>
 
@@ -552,8 +552,8 @@ export function ThreadPageClient({
         ) : (
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
             {/* Left 2 cols: Full Post + Comment Tree */}
-            <div className="lg:col-span-2">
-              <article className="flex rounded-lg border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
+            <div className="min-w-0 lg:col-span-2">
+              <article className="flex min-w-0 overflow-hidden rounded-lg border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
                 {/* Vote Rail */}
                 <div className="flex w-12 shrink-0 flex-col items-center gap-0.5 border-r border-zinc-100 py-4 dark:border-zinc-800">
                   <button
@@ -624,11 +624,11 @@ export function ThreadPageClient({
                     </span>
                   </div>
 
-                  <h1 className="mt-2.5 text-2xl font-bold leading-snug tracking-tight text-zinc-950 dark:text-zinc-50">
+                  <h1 className="mt-2.5 break-words [overflow-wrap:anywhere] text-2xl font-bold leading-snug tracking-tight text-zinc-950 dark:text-zinc-50">
                     {post.title}
                   </h1>
 
-                  <div className="mt-4 whitespace-pre-wrap text-[15px] leading-relaxed text-zinc-800 dark:text-zinc-200">
+                  <div className="mt-4 whitespace-pre-wrap break-words [overflow-wrap:anywhere] text-[15px] leading-relaxed text-zinc-800 dark:text-zinc-200">
                     {post.content}
                   </div>
 
@@ -637,10 +637,10 @@ export function ThreadPageClient({
                       href={post.mediaUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="mt-4 inline-flex items-center gap-1.5 rounded-md border border-zinc-200 bg-zinc-50 px-3 py-2 font-mono text-xs font-medium text-[#5c8a73] hover:border-[#5c8a73] dark:border-zinc-700 dark:bg-zinc-800 dark:text-[#7fb399]"
+                      className="mt-4 inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-md border border-zinc-200 bg-zinc-50 px-3 py-2 font-mono text-xs font-medium text-[#5c8a73] hover:border-[#5c8a73] dark:border-zinc-700 dark:bg-zinc-800 dark:text-[#7fb399]"
                     >
-                      <ExternalLink className="h-3.5 w-3.5" />
-                      {post.mediaUrl}
+                      <ExternalLink className="h-3.5 w-3.5 shrink-0" />
+                      <span className="min-w-0 break-all">{post.mediaUrl}</span>
                     </a>
                   )}
 

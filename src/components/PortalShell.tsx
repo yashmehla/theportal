@@ -1101,7 +1101,7 @@ export function PortalShell({
                 ? "flex h-full w-full flex-1 flex-col overflow-hidden animate-[tab-fade_0.18s_ease-out]"
                 : activeTab === "chat" && activeCommunity
                   ? "mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col animate-[tab-fade_0.18s_ease-out]"
-                  : "mx-auto max-w-3xl animate-[tab-fade_0.18s_ease-out]"
+                  : "mx-auto w-full min-w-0 max-w-3xl animate-[tab-fade_0.18s_ease-out]"
             }
           >
             {/* Active Community Header */}
@@ -1335,7 +1335,7 @@ export function PortalShell({
                     {posts.map((post) => (
                       <article
                         key={post._id}
-                        className="flex transition hover:bg-zinc-50/60 dark:hover:bg-zinc-800/40"
+                        className="flex min-w-0 transition hover:bg-zinc-50/60 dark:hover:bg-zinc-800/40"
                       >
                         {/* Left Vote Rail */}
                         <div className="flex w-11 shrink-0 flex-col items-center gap-0.5 py-3.5">
@@ -1425,22 +1425,22 @@ export function PortalShell({
 
                           <Link
                             href={`/post/${post._id}`}
-                            className="mt-1.5 block w-full text-left"
+                            className="mt-1.5 block w-full min-w-0 text-left"
                           >
-                            <h2 className="text-[16px] font-semibold leading-snug tracking-tight text-zinc-900 hover:text-[#4d7661] dark:text-zinc-100 dark:hover:text-[#7fb399]">
+                            <h2 className="break-words [overflow-wrap:anywhere] text-[16px] font-semibold leading-snug tracking-tight text-zinc-900 hover:text-[#4d7661] dark:text-zinc-100 dark:hover:text-[#7fb399]">
                               {post.title}
                             </h2>
-                            <p className="mt-1 line-clamp-2 whitespace-pre-wrap text-[14px] leading-relaxed text-zinc-600 dark:text-zinc-400">
+                            <p className="mt-1 line-clamp-2 whitespace-pre-wrap break-words [overflow-wrap:anywhere] text-[14px] leading-relaxed text-zinc-600 dark:text-zinc-400">
                               {post.content}
                             </p>
                           </Link>
 
-                          <div className="mt-2.5 flex flex-wrap items-center gap-4 text-xs font-medium text-zinc-500 dark:text-zinc-400">
+                          <div className="mt-2.5 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 text-xs font-medium text-zinc-500 dark:text-zinc-400">
                             <Link
                               href={`/post/${post._id}`}
-                              className="inline-flex items-center gap-1.5 rounded px-1.5 py-1 transition hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
+                              className="inline-flex shrink-0 items-center gap-1.5 rounded px-1.5 py-1 transition hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
                             >
-                              <MessageSquare className="h-3.5 w-3.5" />
+                              <MessageSquare className="h-3.5 w-3.5 shrink-0" />
                               <span className="tabular-nums">
                                 {post.commentsCount}{" "}
                                 {post.commentsCount === 1
@@ -1454,10 +1454,10 @@ export function PortalShell({
                                 href={post.mediaUrl}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="inline-flex items-center gap-1 rounded px-1.5 py-1 text-[#5c8a73] hover:bg-zinc-100 dark:text-[#7fb399] dark:hover:bg-zinc-800"
+                                className="inline-flex max-w-full min-w-0 items-center gap-1 rounded px-1.5 py-1 text-[#5c8a73] hover:bg-zinc-100 dark:text-[#7fb399] dark:hover:bg-zinc-800"
                               >
-                                <ExternalLink className="h-3.5 w-3.5" />
-                                Link
+                                <ExternalLink className="h-3.5 w-3.5 shrink-0" />
+                                <span className="truncate">Link</span>
                               </a>
                             )}
 

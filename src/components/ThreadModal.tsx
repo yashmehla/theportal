@@ -72,7 +72,7 @@ function CommentNode({
           <span>{new Date(comment.createdAt).toLocaleDateString()}</span>
         </div>
 
-        <p className="mt-1.5 whitespace-pre-wrap text-[14px] leading-relaxed text-zinc-800 dark:text-zinc-200">
+        <p className="mt-1.5 whitespace-pre-wrap break-words [overflow-wrap:anywhere] text-[14px] leading-relaxed text-zinc-800 dark:text-zinc-200">
           {comment.content}
         </p>
 
@@ -277,7 +277,7 @@ export function ThreadModal({
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-6">
+        <div className="min-w-0 flex-1 overflow-y-auto overflow-x-hidden p-6">
           {loading || !post ? (
             <p className="py-16 text-center text-sm text-zinc-500 dark:text-zinc-400">
               Loading post...
@@ -305,11 +305,11 @@ export function ThreadModal({
                 </span>
               </div>
 
-              <h2 className="mt-2.5 text-xl font-bold leading-snug tracking-tight text-zinc-950 dark:text-zinc-50">
+              <h2 className="mt-2.5 break-words [overflow-wrap:anywhere] text-xl font-bold leading-snug tracking-tight text-zinc-950 dark:text-zinc-50">
                 {post.title}
               </h2>
 
-              <p className="mt-3 whitespace-pre-wrap text-[15px] leading-relaxed text-zinc-700 dark:text-zinc-300">
+              <p className="mt-3 whitespace-pre-wrap break-words [overflow-wrap:anywhere] text-[15px] leading-relaxed text-zinc-700 dark:text-zinc-300">
                 {post.content}
               </p>
 
@@ -318,10 +318,10 @@ export function ThreadModal({
                   href={post.mediaUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="mt-4 inline-flex items-center gap-1.5 rounded-md border border-zinc-200 bg-zinc-50 px-3 py-1.5 font-mono text-xs font-medium text-[#5c8a73] hover:border-[#5c8a73] dark:border-zinc-700 dark:bg-zinc-800 dark:text-[#7fb399]"
+                  className="mt-4 inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-md border border-zinc-200 bg-zinc-50 px-3 py-1.5 font-mono text-xs font-medium text-[#5c8a73] hover:border-[#5c8a73] dark:border-zinc-700 dark:bg-zinc-800 dark:text-[#7fb399]"
                 >
-                  <ExternalLink className="h-3.5 w-3.5" />
-                  {post.mediaUrl}
+                  <ExternalLink className="h-3.5 w-3.5 shrink-0" />
+                  <span className="min-w-0 break-all">{post.mediaUrl}</span>
                 </a>
               )}
 
